@@ -69,6 +69,18 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
   min-width: 0;
 }
 
+.banner {
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  padding: .85rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--surface);
+  font-size: .9375rem;
+}
+.banner p + p { margin-top: .3rem; }
+.banner.info { border-color: var(--accent); background: var(--accent-wash); color: var(--ink); }
+.banner.danger { border-color: var(--incorrect); background: #fdf2f3; color: var(--incorrect); }
+
 .eyebrow { color: var(--accent); font-size: .9375rem; font-weight: 700; margin-bottom: .45rem; }
 .lesson-facts {
   display: flex;
@@ -81,6 +93,8 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
 }
 .lesson-facts dt { font-size: .875rem; }
 .lesson-facts dd { color: var(--ink); font-size: 1.25rem; font-weight: 750; }
+.fact-sub { font-size: .9rem; font-weight: 500; color: var(--muted); }
+.inline-note { color: var(--muted); margin-block: 1rem; }
 .primary { inline-size: 100%; min-height: 3rem; background: var(--accent); color: #fff; }
 .primary:hover:not(:disabled) { filter: brightness(.88); }
 .primary:disabled { background: #e5e9f2; color: #49556d; }
@@ -141,6 +155,29 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
 .review li { margin-bottom: .25rem; overflow-wrap: anywhere; }
 .review li span { display: block; color: var(--muted); }
 .muted { color: var(--muted); }
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(23, 35, 58, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.dialog {
+  width: min(100%, 26rem);
+}
+.dialog h2 { font-size: 1.25rem; margin-bottom: .65rem; }
+.dialog p { color: var(--muted); }
+.dialog p + p { margin-top: .45rem; }
+.dialog-warn { color: var(--incorrect); font-weight: 650; }
+.dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-top: 1.25rem;
+}
 
 .sr-only {
   position: absolute;

@@ -1,0 +1,2065 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { getPlatformProxy } from 'wrangler';
+import { SIX_HOURS_MS } from '../shared/date.ts';
+import { answerTiles, deriveSessionProgress, isQuestion } from '../shared/learning.ts';
+import type {
+  AnswerResponsePayload,
+  AnswerValue,
+  AppStatePayload,
+  ConflictResponsePayload,
+  ContentData,
+  Lesson,
+  Question,
+} from '../shared/types.ts';
+import { createApp } from '../worker/app.ts';
+import type { D1Database, D1PreparedStatement, D1Result, WorkerEnv } from '../worker/d1.ts';
+import devWorker from '../worker/dev.ts';
+import prodWorker from '../worker/index.ts';
+
+const execFileAsync = promisify(execFile);
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const ALLOWED_ORIGIN = 'http://127.0.0.1:5173';
+
+function makeLesson(lessonNumber: number): Lesson {
+  const prefix = `L${String(lessonNumber).padStart(2, '0')}`;
+  const words = Array.from({ length: 15 }, (_, index) => {
+    const n = String(index + 1).padStart(2, '0');
+    return {
+      id: `${prefix}-W${n}`,
+      english: `l${lessonNumber}word${index + 1}`,
+      partOfSpeech: '명사',
+      meaning: `${lessonNumber}강 뜻 ${index + 1}`,
+    };
+  });
+  const patterns = [
+    { id: `${prefix}-P01`, form: 'I see', description: '설명 1' },
+    { id: `${prefix}-P02`, form: 'You have', description: '설명 2' },
+  ];
+  const sentences = Array.from({ length: 8 }, (_, index) => {
+    const n = String(index + 1).padStart(2, '0');
+    const w = words[index];
+    const first = index < 4 ? 'I' : 'You';
+    const verb = index < 4 ? 'see' : 'have';
+    return {
+      id: `${prefix}-S${n}`,
+      english: `${first} ${verb} ${w.english}.`,
+      meaning: `${lessonNumber}강 문장 ${index + 1}`,
+      patternId: index < 4 ? `${prefix}-P01` : `${prefix}-P02`,
+      arrangement: { firstWord: first, tiles: [w.english, verb] },
+    };
+  });
+  const explanations = sentences.map((sentence) => ({
+    sentenceId: sentence.id,
+    text: `${sentence.id} 설명`,
+  }));
+  return {
+    number: lessonNumber,
+    title: `${lessonNumber}강 제목`,
+    functionWords: ['I', 'You', 'see', 'have'],
+    patterns,
+    words,
+    sentences,
+    explanations,
+  };
+}
+
+function makeContent(lessonCount: number): ContentData {
+  return {
+    lessons: Array.from({ length: lessonCount }, (_, i) => makeLesson(i + 1)),
+  };
+}
+
+type DbMetrics = {
+  calls: number;
+  batchCalls: number;
+  rowsRead: number;
+  rowsWritten: number;
+};
+
+function wrapDbWithMetrics(rawDb: D1Database): { db: D1Database; metrics: DbMetrics } {
+  const metrics: DbMetrics = { calls: 0, batchCalls: 0, rowsRead: 0, rowsWritten: 0 };
+
+  function recordResult(result: D1Result<unknown> | null | undefined) {
+    if (!result || !result.meta) return;
+    metrics.rowsRead += result.meta.rows_read ?? 0;
+    metrics.rowsWritten += result.meta.rows_written ?? 0;
+  }
+
+  const stmtMap = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+
+  function wrapStatement(stmt: D1PreparedStatement): D1PreparedStatement {
+    const wrapped: D1PreparedStatement = {
+      bind(...values: unknown[]) {
+        return wrapStatement(stmt.bind(...values));
+      },
+      async first<T = Record<string, unknown>>() {
+        metrics.calls++;
+        const allRes = await stmt.all<T>();
+        recordResult(allRes);
+        return allRes.results[0] ?? null;
+      },
+      async all<T = Record<string, unknown>>() {
+        metrics.calls++;
+        const res = await stmt.all<T>();
+        recordResult(res);
+        return res;
+      },
+      async run<T = Record<string, unknown>>() {
+        metrics.calls++;
+        const res = await stmt.run<T>();
+        recordResult(res);
+        return res;
+      },
+    };
+    stmtMap.set(wrapped, stmt);
+    return wrapped;
+  }
+
+  const db: D1Database = {
+    prepare(query: string) {
+      return wrapStatement(rawDb.prepare(query));
+    },
+    async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+      metrics.calls++;
+      metrics.batchCalls++;
+      const unwrapped = statements.map((s) => stmtMap.get(s) ?? s);
+      const results = await rawDb.batch<T>(unwrapped);
+      for (const res of results) recordResult(res);
+      return results;
+    },
+    exec(query: string) {
+      metrics.calls++;
+      return rawDb.exec(query);
+    },
+  };
+  return { db, metrics };
+}
+
+function createInterceptedDb(
+  rawDb: D1Database,
+  onBeforeBatch: (batchIndex: number, statements: D1PreparedStatement[]) => Promise<void> | void,
+): D1Database {
+  let batchIndex = 0;
+  return {
+    prepare: (sql) => rawDb.prepare(sql),
+    exec: (sql) => rawDb.exec(sql),
+    async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+      batchIndex++;
+      await onBeforeBatch(batchIndex, statements);
+      return rawDb.batch<T>(statements);
+    },
+  };
+}
+
+async function applyMigrations(db: D1Database) {
+  const sql = await readFile(join(ROOT, 'migrations', '0001_init.sql'), 'utf8');
+  const statements = sql
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  for (const statement of statements) {
+    await db.prepare(statement).run();
+  }
+}
+
+async function createTestHarness(options?: {
+  content?: ContentData;
+  initialNow?: number;
+  userId?: string | null;
+}) {
+  const proxy = await getPlatformProxy<WorkerEnv>({
+    configPath: join(ROOT, 'wrangler.dev.jsonc'),
+    persist: false,
+  });
+  await applyMigrations(proxy.env.DB);
+  const { db, metrics } = wrapDbWithMetrics(proxy.env.DB);
+
+  let currentNow = options?.initialNow ?? Date.UTC(2026, 11, 1, 1, 0, 0); // 2026-12-01 10:00 KST
+  let currentUser: string | null = options?.userId !== undefined ? options.userId : 'user-a';
+  const content = options?.content ?? makeContent(2);
+
+  let seed = 1;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const app = createApp({
+    authenticate: () => currentUser,
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content,
+    now: () => currentNow,
+    random,
+  });
+
+  const env: WorkerEnv = { DB: db };
+
+  function buildRequest(
+    path: string,
+    init?: {
+      method?: string;
+      body?: string;
+      origin?: string | null;
+      contentType?: string | null;
+      headers?: Record<string, string>;
+    },
+  ) {
+    const method = init?.method ?? 'GET';
+    const headers = new Headers(init?.headers);
+    if (method === 'POST') {
+      if (init?.origin !== null) headers.set('Origin', init?.origin ?? ALLOWED_ORIGIN);
+      if (init?.contentType !== null) headers.set('Content-Type', init?.contentType ?? 'application/json');
+    }
+    return new Request(`http://127.0.0.1:8787${path}`, {
+      method,
+      headers,
+      body: method === 'POST' ? (init?.body ?? '{}') : undefined,
+    });
+  }
+
+  function request(
+    path: string,
+    init?: {
+      method?: string;
+      body?: string;
+      origin?: string | null;
+      contentType?: string | null;
+      headers?: Record<string, string>;
+      customDb?: D1Database;
+    },
+  ) {
+    const targetEnv: WorkerEnv = init?.customDb ? { DB: init.customDb } : env;
+    return app.fetch(buildRequest(path, init), targetEnv);
+  }
+
+  return {
+    app,
+    env,
+    rawDb: proxy.env.DB,
+    metrics,
+    setNow(ms: number) {
+      currentNow = ms;
+    },
+    advance(ms: number) {
+      currentNow += ms;
+    },
+    setUser(user: string | null) {
+      currentUser = user;
+    },
+    buildRequest,
+    request,
+    async dispose() {
+      await proxy.dispose();
+    },
+  };
+}
+
+function responseForQuestion(question: Question, correct: boolean): AnswerValue {
+  if (question.kind === 'sentence') {
+    const target = answerTiles(question.sentence);
+    const pool = [...question.tiles];
+    if (correct) {
+      return target.map((text) => pool.splice(pool.findIndex((t) => t.text === text), 1)[0].id);
+    }
+    return [...question.tiles.map((t) => t.id)].reverse();
+  }
+  const expected =
+    question.kind === 'review' && question.direction === 'ko-to-en'
+      ? question.word.english
+      : question.word.meaning;
+  const idx = question.options.findIndex((opt) => (correct ? opt === expected : opt !== expected));
+  assert(idx >= 0);
+  return idx;
+}
+
+test('첫날부터 다음 날 복습, 이어하기, 강의 완료 시점, 마무리 최대 2번, 하루에 학습 하나 전체 흐름', async (t) => {
+  const h = await createTestHarness({ content: makeContent(2) });
+  t.after(() => h.dispose());
+
+  const state1Res = await h.request('/api/state');
+  assert.equal(state1Res.status, 200);
+  assert.equal(state1Res.headers.get('Cache-Control'), 'no-store');
+  const state1 = (await state1Res.json()) as AppStatePayload;
+  assert.equal(state1.today, '2026-12-01');
+  assert.equal(state1.dueReviewCount, 0);
+  assert.equal(state1.nextLesson?.number, 1);
+  assert.equal(state1.session, null);
+
+  const startRes = await h.request('/api/session', { method: 'POST' });
+  assert.equal(startRes.status, 200);
+  const started = (await startRes.json()) as AppStatePayload;
+  assert(started.session);
+  const sessionId = started.session.sessionId;
+  const originalPlanJson = JSON.stringify(started.session.plan);
+
+  let currentSession = started.session;
+  const firstQuestion = currentSession.plan.steps.find(isQuestion)!;
+  const firstWrongKey = firstQuestion.baseKey;
+
+  for (let i = 0; i < 3; i++) {
+    h.advance(5_000);
+    const derived = deriveSessionProgress(currentSession.plan, currentSession.answers);
+    assert(derived.nextQuestion);
+    const makeCorrect = derived.nextQuestion.baseKey !== firstWrongKey;
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, makeCorrect),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    const data = (await ansRes.json()) as AnswerResponsePayload;
+    assert.equal(data.correct, makeCorrect);
+    currentSession = data.session;
+  }
+
+  const reloadRes = await h.request('/api/state');
+  const reloaded = (await reloadRes.json()) as AppStatePayload;
+  assert.equal(reloaded.session?.sessionId, sessionId);
+  assert.equal(JSON.stringify(reloaded.session?.plan), originalPlanJson);
+  assert.equal(reloaded.session?.answers.length, 3);
+
+  const lpBefore = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM lesson_progress WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(lpBefore?.c, 0);
+
+  while (true) {
+    const derived = deriveSessionProgress(currentSession.plan, currentSession.answers);
+    if (derived.initialCompleted) break;
+    assert(derived.nextQuestion);
+    h.advance(3_000);
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    currentSession = ((await ansRes.json()) as AnswerResponsePayload).session;
+  }
+
+  assert.equal(currentSession.status, 'active');
+  assert(currentSession.lessonCompletedAt !== null);
+  const lpAfter = await h.rawDb
+    .prepare('SELECT lesson_number FROM lesson_progress WHERE user_id = ?')
+    .bind('user-a')
+    .all<{ lesson_number: number }>();
+  assert.deepEqual(lpAfter.results, [{ lesson_number: 1 }]);
+  const wpCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ? AND stage = 0 AND next_review_day = ?')
+    .bind('user-a', '2026-12-02')
+    .first<{ c: number }>();
+  assert.equal(wpCount?.c, 15);
+
+  for (const expectedRound of [1, 2] as const) {
+    const derived = deriveSessionProgress(currentSession.plan, currentSession.answers);
+    assert.equal(derived.round, expectedRound);
+    assert(derived.nextQuestion);
+    h.advance(200_000);
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, false),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    const data = (await ansRes.json()) as AnswerResponsePayload;
+    currentSession = data.session;
+    if (expectedRound === 2) {
+      assert.equal(currentSession.status, 'completed');
+      assert.deepEqual(data.nextReview, { day: '2026-12-02', count: 15 });
+    }
+  }
+
+  const sameDayAgain = await h.request('/api/session', { method: 'POST' });
+  const sameDayState = (await sameDayAgain.json()) as AppStatePayload;
+  assert.equal(sameDayState.session?.sessionId, sessionId);
+  assert.equal(sameDayState.session?.status, 'completed');
+
+  h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
+  const day2StartRes = await h.request('/api/session', { method: 'POST' });
+  const day2State = (await day2StartRes.json()) as AppStatePayload;
+  assert(day2State.session);
+  assert.equal(day2State.session.day, '2026-12-02');
+  assert.equal(day2State.session.plan.lesson?.number, 2);
+  const reviewSteps = day2State.session.plan.steps.filter((s) => s.kind === 'review');
+  assert.equal(reviewSteps.length, 15);
+  assert(reviewSteps.every((s) => s.kind === 'review' && s.direction === 'en-to-ko'));
+
+  let day2Session = day2State.session;
+  const firstReviewWordId = reviewSteps[0].kind === 'review' ? reviewSteps[0].word.id : '';
+  const secondReviewWordId = reviewSteps[1].kind === 'review' ? reviewSteps[1].word.id : '';
+
+  while (day2Session.status !== 'completed') {
+    const derived = deriveSessionProgress(day2Session.plan, day2Session.answers);
+    assert(derived.nextQuestion);
+    const shouldFail =
+      derived.round === 0 &&
+      derived.nextQuestion.kind === 'review' &&
+      derived.nextQuestion.word.id === firstReviewWordId;
+    h.advance(2_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: day2Session.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, !shouldFail),
+      }),
+    });
+    assert.equal(res.status, 200);
+    day2Session = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  const wp1 = await h.rawDb
+    .prepare('SELECT stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', firstReviewWordId)
+    .first<{ stage: number; mastered: number; next_review_day: string; review_count: number }>();
+  assert.deepEqual(wp1, { stage: 0, mastered: 0, next_review_day: '2026-12-03', review_count: 1 });
+
+  const wp2 = await h.rawDb
+    .prepare('SELECT stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', secondReviewWordId)
+    .first<{ stage: number; mastered: number; next_review_day: string; review_count: number }>();
+  assert.deepEqual(wp2, { stage: 1, mastered: 0, next_review_day: '2026-12-05', review_count: 1 });
+
+  h.setNow(Date.UTC(2026, 11, 3, 1, 0, 0));
+  const day3Res = await h.request('/api/session', { method: 'POST' });
+  const day3 = (await day3Res.json()) as AppStatePayload;
+  assert.equal(day3.session?.plan.lesson, null);
+  const firstReviewDay3 = day3.session?.plan.steps.find(
+    (s) => s.kind === 'review' && s.word.id === firstReviewWordId,
+  );
+  assert(firstReviewDay3 && firstReviewDay3.kind === 'review');
+  assert.equal(firstReviewDay3.direction, 'ko-to-en');
+});
+
+test('할 일이 없으면 세션을 만들지 않고, 콘텐츠에서 빠진 단어는 80개 계산 전에 제외한다', async (t) => {
+  const content = makeContent(6);
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  for (let n = 1; n <= 6; n++) {
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', n, 1000)
+      .run();
+  }
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)')
+    .bind('user-a', 'L01-W01', '2026-12-05')
+    .run();
+
+  const startNothing = await h.request('/api/session', { method: 'POST' });
+  const nothingState = (await startNothing.json()) as AppStatePayload;
+  assert.equal(nothingState.session, null);
+  assert.deepEqual(nothingState.nextReview, { day: '2026-12-05', count: 1 });
+  const sessionCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(sessionCount?.c, 0);
+
+  await h.rawDb
+    .prepare('DELETE FROM lesson_progress WHERE user_id = ? AND lesson_number = 6')
+    .bind('user-a')
+    .run();
+  await h.rawDb.prepare('DELETE FROM word_progress WHERE user_id = ?').bind('user-a').run();
+
+  const allWords = content.lessons.slice(0, 5).flatMap((l) => l.words).concat(content.lessons[5].words.slice(0, 5));
+  assert.equal(allWords.length, 80);
+  for (const w of allWords) {
+    await h.rawDb
+      .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+      .bind('user-a', w.id, '2026-12-01')
+      .run();
+  }
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L99-W01', '2026-11-01')
+    .run();
+
+  const stateRes = await h.request('/api/state');
+  const state = (await stateRes.json()) as AppStatePayload;
+  assert.equal(state.totalDueReviewCount, 80);
+  assert.equal(state.dueReviewCount, 80);
+  assert.equal(state.nextLesson?.number, 6);
+  const missingRow = await h.rawDb
+    .prepare('SELECT word_id FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L99-W01')
+    .first<{ word_id: string }>();
+  assert.equal(missingRow?.word_id, 'L99-W01');
+});
+
+test('자정 6시간 직전과 정확히 6시간 만료, GET 무쓰기, 만료 후 강의 처음부터 다시 시작', async (t) => {
+  const startAt = Date.UTC(2026, 11, 1, 13, 0, 0);
+  const h = await createTestHarness({ content: makeContent(1), initialNow: startAt });
+  t.after(() => h.dispose());
+
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+
+  const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  const s1 = started.session!;
+  const reviewQ = s1.plan.steps[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  const beforeExpiry = startAt + SIX_HOURS_MS - 1;
+  h.setNow(beforeExpiry);
+  const beforeExpiryAnswerId = crypto.randomUUID();
+  const ansRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: s1.sessionId,
+      slot: reviewQ.slot,
+      answerId: beforeExpiryAnswerId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(ansRes.status, 200);
+
+  h.setNow(beforeExpiry + SIX_HOURS_MS);
+  const writesBeforeGet = h.metrics.rowsWritten;
+  const getAfterExpiry = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(getAfterExpiry.session, null);
+  assert.equal(h.metrics.rowsWritten, writesBeforeGet);
+
+  const rawStatus = await h.rawDb
+    .prepare('SELECT status FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', s1.sessionId)
+    .first<{ status: string }>();
+  assert.equal(rawStatus?.status, 'active');
+
+  const nextDerived = deriveSessionProgress(s1.plan, [
+    { slot: reviewQ.slot, answerId: beforeExpiryAnswerId, correct: true, answeredAt: beforeExpiry },
+  ]);
+  const lateAns = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: s1.sessionId,
+      slot: nextDerived.expectedSlot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(nextDerived.nextQuestion!, true),
+    }),
+  });
+  assert.equal(lateAns.status, 409);
+
+  const replayAfterExpiry = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: s1.sessionId,
+      slot: reviewQ.slot,
+      answerId: beforeExpiryAnswerId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(replayAfterExpiry.status, 200);
+
+  const day2 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert(day2.session);
+  assert.notEqual(day2.session.sessionId, s1.sessionId);
+  assert.equal(day2.session.day, '2026-12-02');
+  assert.equal(day2.session.plan.lesson?.number, 1);
+  assert.equal(day2.session.plan.steps.filter((s) => s.kind === 'review').length, 0);
+
+  const expiredRow = await h.rawDb
+    .prepare('SELECT status, version FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', s1.sessionId)
+    .first<{ status: string; version: number }>();
+  assert.equal(expiredRow?.status, 'expired');
+  assert.equal(expiredRow?.version, 2);
+});
+
+test('동시 요청, 중복 answerId, 순서 오류, 이전 버전 저장 시도 차단', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const [sRes1, sRes2] = await Promise.all([
+    h.request('/api/session', { method: 'POST' }),
+    h.request('/api/session', { method: 'POST' }),
+  ]);
+  assert.equal(sRes1.status, 200);
+  assert.equal(sRes2.status, 200);
+  const sA = (await sRes1.json()) as AppStatePayload;
+  const sB = (await sRes2.json()) as AppStatePayload;
+  assert.equal(sA.session?.sessionId, sB.session?.sessionId);
+
+  const session = sA.session!;
+  const questions = session.plan.steps.filter(isQuestion);
+  const q0 = questions[0];
+  const q1 = questions[1];
+
+  const ooo = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q1.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(q1, true),
+    }),
+  });
+  assert.equal(ooo.status, 409);
+  const oooBody = (await ooo.json()) as ConflictResponsePayload;
+  assert.equal(oooBody.state.session?.sessionId, session.sessionId);
+
+  const sameId = crypto.randomUUID();
+  const [same1, same2] = await Promise.all([
+    h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId: sameId,
+        response: responseForQuestion(q0, true),
+      }),
+    }),
+    h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId: sameId,
+        response: responseForQuestion(q0, true),
+      }),
+    }),
+  ]);
+  assert.equal(same1.status, 200);
+  assert.equal(same2.status, 200);
+
+  const reuseDiffSlot = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q1.slot,
+      answerId: sameId,
+      response: responseForQuestion(q1, true),
+    }),
+  });
+  assert.equal(reuseDiffSlot.status, 409);
+
+  const [diff1, diff2] = await Promise.all([
+    h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q1.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q1, true),
+      }),
+    }),
+    h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q1.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q1, false),
+      }),
+    }),
+  ]);
+  assert.deepEqual([diff1.status, diff2.status].sort(), [200, 409]);
+
+  // Stale session version between read and write -> batch aborts via changes() <> 1, rolls back answer, returns 409.
+  const beforeStale = ((await (await h.request('/api/state')).json()) as AppStatePayload).session!;
+  const staleQ = deriveSessionProgress(beforeStale.plan, beforeStale.answers).nextQuestion!;
+  const staleAnswerId = crypto.randomUUID();
+  const racingDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      await h.rawDb
+        .prepare('UPDATE sessions SET version = version + 1 WHERE user_id = ? AND session_id = ?')
+        .bind('user-a', beforeStale.sessionId)
+        .run();
+    }
+  });
+  const staleRes = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: racingDb,
+    body: JSON.stringify({
+      sessionId: beforeStale.sessionId,
+      slot: staleQ.slot,
+      answerId: staleAnswerId,
+      response: responseForQuestion(staleQ, true),
+    }),
+  });
+  assert.equal(staleRes.status, 409);
+  const staleSaved = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', staleAnswerId)
+    .first<{ c: number }>();
+  assert.equal(staleSaved?.c, 0);
+});
+
+test('1. 같은 답 재전송 중 원 요청이 끼어들어도 409가 아니라 저장된 결과를 200으로 돌려준다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const q0 = session.plan.steps.find(isQuestion)!;
+  const sharedId = crypto.randomUUID();
+  const payload = JSON.stringify({
+    sessionId: session.sessionId,
+    slot: q0.slot,
+    answerId: sharedId,
+    response: responseForQuestion(q0, true),
+  });
+
+  // Intercept: verify submitAnswer does ONE read batch (zero detached .all() calls before write) and commit original request before write batch!
+  let detachedAllCalls = 0;
+  let replayBatchCount = 0;
+  const rawStmtMap = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+  function wrapStmtForReplay(rawStmt: D1PreparedStatement): D1PreparedStatement {
+    const wrapped: D1PreparedStatement = {
+      bind(...values: unknown[]) {
+        return wrapStmtForReplay(rawStmt.bind(...values));
+      },
+      first: <T = Record<string, unknown>>() => rawStmt.first<T>(),
+      run: <T = Record<string, unknown>>() => rawStmt.run<T>(),
+      async all<T = Record<string, unknown>>() {
+        detachedAllCalls++;
+        await h.request('/api/answer', { method: 'POST', body: payload });
+        return rawStmt.all<T>();
+      },
+    };
+    rawStmtMap.set(wrapped, rawStmt);
+    return wrapped;
+  }
+  const interceptedDb: D1Database = {
+    prepare: (sql) => wrapStmtForReplay(h.rawDb.prepare(sql)),
+    exec: (sql) => h.rawDb.exec(sql),
+    async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]) {
+      replayBatchCount++;
+      if (replayBatchCount === 2) {
+        // Original request commits between replay's read batch and write batch!
+        const origRes = await h.request('/api/answer', { method: 'POST', body: payload });
+        assert.equal(origRes.status, 200);
+      }
+      return h.rawDb.batch<T>(stmts.map((s) => rawStmtMap.get(s) ?? s));
+    },
+  };
+
+  const replayRes = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: interceptedDb,
+    body: payload,
+  });
+  assert.equal(replayRes.status, 200);
+  const body = (await replayRes.json()) as AnswerResponsePayload;
+  assert.equal(body.correct, true);
+  assert.equal(body.session.answers.length, 1);
+  assert.equal(body.session.answers[0].answerId, sharedId);
+  assert.equal(detachedAllCalls, 0);
+});
+
+test('2. 기존 단어 기록이 있어도 강의를 마칠 수 있고, 상태 변화 없는 제약 오류는 500이 된다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  // Pre-seed L01-W01 with existing progress (stage=2, next_review_day='2026-12-10', review_count=3).
+  await h.rawDb
+    .prepare(
+      'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 3)',
+    )
+    .bind('user-a', 'L01-W01', '2026-12-10')
+    .run();
+
+  let session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  assert.equal(session.plan.lesson?.number, 1);
+
+  // Answer every question of Lesson 1 correctly -> MUST succeed with 200 (not repeated 409!).
+  while (session.status !== 'completed') {
+    const derived = deriveSessionProgress(session.plan, session.answers);
+    assert(derived.nextQuestion);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    session = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  // Existing L01-W01 record MUST remain untouched, while the other 14 words are newly added!
+  const existingWp = await h.rawDb
+    .prepare('SELECT stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ stage: number; mastered: number; next_review_day: string; review_count: number }>();
+  assert.deepEqual(existingWp, {
+    stage: 2,
+    mastered: 0,
+    next_review_day: '2026-12-10',
+    review_count: 3,
+  });
+  const totalWp = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(totalWp?.c, 15);
+
+  // 2b. Constraint error with ZERO state change in DB MUST return 500 (not 409 and not silent retry)!
+  h.setUser('user-constraint');
+  await h.rawDb
+    .prepare(
+      "CREATE TRIGGER fail_insert_session_constraint BEFORE INSERT ON sessions WHEN NEW.user_id = 'user-constraint' BEGIN SELECT RAISE(ABORT, 'NOT NULL constraint failed: sessions.status'); END",
+    )
+    .run();
+  const failedStart = await h.request('/api/session', { method: 'POST' });
+  assert.equal(failedStart.status, 500);
+  await h.rawDb.prepare('DROP TRIGGER fail_insert_session_constraint').run();
+
+  const okStart = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const q0 = okStart.plan.steps.find(isQuestion)!;
+  await h.rawDb
+    .prepare(
+      "CREATE TRIGGER fail_update_session_constraint BEFORE UPDATE ON sessions WHEN NEW.user_id = 'user-constraint' BEGIN SELECT RAISE(ABORT, 'NOT NULL constraint failed: sessions.version'); END",
+    )
+    .run();
+  const failedAns = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: okStart.sessionId,
+      slot: q0.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(q0, true),
+    }),
+  });
+  assert.equal(failedAns.status, 500);
+  await h.rawDb.prepare('DROP TRIGGER fail_update_session_constraint').run();
+});
+
+test('3. 조회·이어하기·재전송·409는 단일 읽기 batch를 쓰고, 자정 이후 완료한 이전 날짜 학습도 올바르게 돌려준다', async (t) => {
+  const startAt = Date.UTC(2026, 11, 1, 13, 0, 0); // 2026-12-01 22:00 KST
+  const h = await createTestHarness({ content: makeContent(2), initialNow: startAt });
+  t.after(() => h.dispose());
+
+  let session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const q0 = session.plan.steps.find(isQuestion)!;
+  const firstAnsId = crypto.randomUUID();
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId: firstAnsId,
+        response: responseForQuestion(q0, true),
+      }),
+    })).status,
+    200,
+  );
+
+  // Verify GET /api/state, POST /api/session (resume), and active idempotent replay each execute ONLY 1 DB batch!
+  for (const check of [
+    () => h.request('/api/state'),
+    () => h.request('/api/session', { method: 'POST' }),
+    () =>
+      h.request('/api/answer', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: session.sessionId,
+          slot: q0.slot,
+          answerId: firstAnsId,
+          response: responseForQuestion(q0, true),
+        }),
+      }),
+  ]) {
+    const beforeBatches = h.metrics.batchCalls;
+    const beforeCalls = h.metrics.calls;
+    const res = await check();
+    assert.equal(res.status, 200);
+    assert.equal(h.metrics.batchCalls - beforeBatches, 1);
+    assert.equal(h.metrics.calls - beforeCalls, 1);
+  }
+
+  // Verify 409 returns consistent state from a single read batch (1 initial batch + 1 getAppState batch, no split queries).
+  const before409Calls = h.metrics.calls;
+  const before409Batches = h.metrics.batchCalls;
+  const res409 = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q0.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(q0, true),
+    }),
+  });
+  assert.equal(res409.status, 409);
+  assert.equal(h.metrics.batchCalls - before409Batches, 2);
+  assert.equal(h.metrics.calls - before409Calls, 2);
+
+  // Cross midnight (2026-12-02 01:00 KST, within 6h) and finish the 2026-12-01 session!
+  h.setNow(Date.UTC(2026, 11, 1, 16, 0, 0));
+  session = ((await (await h.request('/api/state')).json()) as AppStatePayload).session!;
+  let lastAnswerId = '';
+  let lastSlot = '';
+  let lastResponse: AnswerValue = 0;
+  let finalData: AnswerResponsePayload | null = null;
+
+  while (session.status !== 'completed') {
+    const derived = deriveSessionProgress(session.plan, session.answers);
+    assert(derived.nextQuestion);
+    lastAnswerId = crypto.randomUUID();
+    lastSlot = derived.expectedSlot!;
+    lastResponse = responseForQuestion(derived.nextQuestion, true);
+    h.advance(1_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: lastSlot,
+        answerId: lastAnswerId,
+        response: lastResponse,
+      }),
+    });
+    assert.equal(res.status, 200);
+    finalData = (await res.json()) as AnswerResponsePayload;
+    session = finalData.session;
+  }
+
+  assert(finalData);
+  assert.equal(finalData.session.day, '2026-12-01');
+  assert.equal(finalData.session.status, 'completed');
+  assert.deepEqual(finalData.nextReview, { day: '2026-12-02', count: 15 });
+  assert.equal(finalData.completedState?.completedLessonCount, 1);
+  assert.equal(finalData.completedState?.today, '2026-12-02');
+
+  // Replaying final answerId after midnight returns consistent completed session + nextReview from ONE batch.
+  const replayCompletedRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: lastSlot,
+      answerId: lastAnswerId,
+      response: lastResponse,
+    }),
+  });
+  assert.equal(replayCompletedRes.status, 200);
+  const replayCompleted = (await replayCompletedRes.json()) as AnswerResponsePayload;
+  assert.equal(replayCompleted.session.day, '2026-12-01');
+  assert.equal(replayCompleted.session.status, 'completed');
+  assert.equal(replayCompleted.session.answers.length, finalData.session.answers.length);
+  assert.deepEqual(replayCompleted.nextReview, { day: '2026-12-02', count: 15 });
+
+  // Subsequent GET /api/state shows today (2026-12-02) ready with 15 due reviews + Lesson 2.
+  const todayState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(todayState.today, '2026-12-02');
+  assert.equal(todayState.session, null);
+  assert.equal(todayState.dueReviewCount, 15);
+  assert.equal(todayState.nextLesson?.number, 2);
+});
+
+test('4. 복습 기록이나 세션 행이 없어 0행 UPDATE가 되면 같은 batch의 답변도 모두 취소된다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  // Seed 1 due review word.
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+
+  const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const reviewQ = session.plan.steps[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  // 4a. Delete word_progress row right before write batch -> 0-row UPDATE word_progress aborts ENTIRE batch (no orphan answer!).
+  const missingWpAnswerId = crypto.randomUUID();
+  const deleteWpBeforeWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      await h.rawDb
+        .prepare('DELETE FROM word_progress WHERE user_id = ? AND word_id = ?')
+        .bind('user-a', reviewQ.word.id)
+        .run();
+    }
+  });
+  const missingWpRes = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: deleteWpBeforeWrite,
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: reviewQ.slot,
+      answerId: missingWpAnswerId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(missingWpRes.status, 409);
+  const orphanAnswers = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', missingWpAnswerId)
+    .first<{ c: number }>();
+  assert.equal(orphanAnswers?.c, 0);
+  const verAfterMissingWp = await h.rawDb
+    .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', session.sessionId)
+    .first<{ version: number }>();
+  assert.equal(verAfterMissingWp?.version, 0);
+
+  // 4b. Restore word_progress, then expire session right before write batch -> 0-row UPDATE sessions aborts ENTIRE batch (both answer & word_progress rolled back!).
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+  const expiredSessAnswerId = crypto.randomUUID();
+  const expireSessionBeforeWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      await h.rawDb
+        .prepare("UPDATE sessions SET status = 'expired' WHERE user_id = ? AND session_id = ?")
+        .bind('user-a', session.sessionId)
+        .run();
+    }
+  });
+  const expiredSessRes = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: expireSessionBeforeWrite,
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: reviewQ.slot,
+      answerId: expiredSessAnswerId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(expiredSessRes.status, 409);
+  const orphanExpiredAnswers = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', expiredSessAnswerId)
+    .first<{ c: number }>();
+  assert.equal(orphanExpiredAnswers?.c, 0);
+  const wpStillUntouched1 = await h.rawDb
+    .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ review_count: number }>();
+  assert.equal(wpStillUntouched1?.review_count, 0);
+
+  // 4c. Restore active status, then delete session row right before write batch -> entire batch aborts (0 answers, word_progress unchanged!).
+  await h.rawDb
+    .prepare("UPDATE sessions SET status = 'active' WHERE user_id = ? AND session_id = ?")
+    .bind('user-a', session.sessionId)
+    .run();
+  const missingSessAnswerId = crypto.randomUUID();
+  const deleteSessionBeforeWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      await h.rawDb
+        .prepare('DELETE FROM sessions WHERE user_id = ? AND session_id = ?')
+        .bind('user-a', session.sessionId)
+        .run();
+    }
+  });
+  const missingSessRes = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: deleteSessionBeforeWrite,
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: reviewQ.slot,
+      answerId: missingSessAnswerId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(missingSessRes.status, 409);
+  const orphanSessAnswers = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', missingSessAnswerId)
+    .first<{ c: number }>();
+  assert.equal(orphanSessAnswers?.c, 0);
+  const wpStillUntouched2 = await h.rawDb
+    .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ review_count: number }>();
+  assert.equal(wpStillUntouched2?.review_count, 0);
+});
+
+test('5. answerId가 UUID가 아니면 400을 돌려주고 crypto.randomUUID()는 통과한다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const q0 = session.plan.steps.find(isQuestion)!;
+
+  for (const badId of ['', 'ans-1', 'not-a-uuid', '12345678-1234-1234-1234-12345678901z']) {
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId: badId,
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(res.status, 400, `Expected 400 for non-UUID answerId=${JSON.stringify(badId)}`);
+  }
+
+  const goodRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q0.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(q0, true),
+    }),
+  });
+  assert.equal(goodRes.status, 200);
+});
+
+test('1-복습삭제. 복습 기록이 삭제된 경우: (a) 읽은 뒤 삭제 후 재답변, (b) 처음부터 없음 완료, (c) 없는 상태 후 생성 경합', async (t) => {
+  // (a) & (b): Record deleted after initial read -> 409 (0 answers) -> retry with new ID -> 200 & advances, and session can finish without recreating deleted record!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', 1, 500)
+      .run();
+    for (const wordId of ['L01-W01', 'L01-W02']) {
+      await h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+        )
+        .bind('user-a', wordId, '2026-12-01')
+        .run();
+    }
+
+    const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const r0 = session.plan.steps[0];
+    const r1 = session.plan.steps[1];
+    assert.equal(r0.kind, 'review');
+    assert.equal(r1.kind, 'review');
+
+    // (a) Delete L01-W01 right before write batch -> 409 and 0 answers saved.
+    const firstId = crypto.randomUUID();
+    const deleteBeforeWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('DELETE FROM word_progress WHERE user_id = ? AND word_id = ?')
+          .bind('user-a', r0.word.id)
+          .run();
+      }
+    });
+    const res409 = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: deleteBeforeWrite,
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: r0.slot,
+        answerId: firstId,
+        response: responseForQuestion(r0, true),
+      }),
+    });
+    assert.equal(res409.status, 409);
+    const ansAfter409 = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(ansAfter409?.c, 0);
+
+    // Retry with new ID -> record is already absent at read time -> 200, advances to r1, record stays absent!
+    const retryRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: r0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(r0, true),
+      }),
+    });
+    assert.equal(retryRes.status, 200);
+    const afterR0 = ((await retryRes.json()) as AnswerResponsePayload).session;
+    assert.equal(deriveSessionProgress(afterR0.plan, afterR0.answers).expectedSlot, r1.slot);
+    const stillMissingR0 = await h.rawDb
+      .prepare('SELECT word_id FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', r0.word.id)
+      .first<{ word_id: string }>();
+    assert.equal(stillMissingR0, null);
+
+    // (b) Delete L01-W02 BEFORE answering -> session finishes cleanly to status='completed' without recreating either deleted row!
+    await h.rawDb
+      .prepare('DELETE FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', r1.word.id)
+      .run();
+    const finishRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: r1.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(r1, true),
+      }),
+    });
+    assert.equal(finishRes.status, 200);
+    const finished = ((await finishRes.json()) as AnswerResponsePayload).session;
+    assert.equal(finished.status, 'completed');
+    const wpRemaining = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(wpRemaining?.c, 0);
+  }
+
+  // (c) Read as absent, then row is created before write batch -> 409, answer/version/new row all untouched; next attempt updates the new row!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', 1, 500)
+      .run();
+    await h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+      )
+      .bind('user-a', 'L01-W01', '2026-12-01')
+      .run();
+
+    const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const r0 = session.plan.steps[0];
+    assert.equal(r0.kind, 'review');
+
+    // Delete L01-W01 before initial read so submitAnswer reads wpRow = null.
+    await h.rawDb
+      .prepare('DELETE FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', r0.word.id)
+      .run();
+
+    // Right before write batch, re-create L01-W01 with distinct values -> ASSERT_WORD_PROGRESS_ABSENT_SQL must abort batch -> 409!
+    const recreateBeforeWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 3)',
+          )
+          .bind('user-a', r0.word.id, '2026-12-08')
+          .run();
+      }
+    });
+
+    const raceRes = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: recreateBeforeWrite,
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: r0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(r0, true),
+      }),
+    });
+    assert.equal(raceRes.status, 409);
+
+    const ansCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(ansCount?.c, 0);
+    const sessVer = await h.rawDb
+      .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+      .bind('user-a', session.sessionId)
+      .first<{ version: number }>();
+    assert.equal(sessVer?.version, 0);
+    const wpUntouched = await h.rawDb
+      .prepare('SELECT stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', r0.word.id)
+      .first<{ stage: number; mastered: number; next_review_day: string; review_count: number }>();
+    assert.deepEqual(wpUntouched, {
+      stage: 2,
+      mastered: 0,
+      next_review_day: '2026-12-08',
+      review_count: 3,
+    });
+
+    // Answering again now reads the recreated row and updates it normally (stage 2 -> 3, +14d -> 2026-12-15, count 3 -> 4)!
+    const followUp = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: r0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(r0, true),
+      }),
+    });
+    assert.equal(followUp.status, 200);
+    const wpUpdated = await h.rawDb
+      .prepare('SELECT stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', r0.word.id)
+      .first<{ stage: number; mastered: number; next_review_day: string; review_count: number }>();
+    assert.deepEqual(wpUpdated, {
+      stage: 3,
+      mastered: 0,
+      next_review_day: '2026-12-15',
+      review_count: 4,
+    });
+  }
+});
+
+test('3-UUID대소문자. 소문자로 저장 후 대문자로 같은 문제 재전송은 200(1행), 다른 문제는 409다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const questions = session.plan.steps.filter(isQuestion);
+  const q0 = questions[0];
+  const q1 = questions[1];
+
+  const lowerId = crypto.randomUUID().toLowerCase();
+  const upperId = lowerId.toUpperCase();
+  assert.notEqual(lowerId, upperId);
+
+  const first = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q0.slot,
+      answerId: lowerId,
+      response: responseForQuestion(q0, true),
+    }),
+  });
+  assert.equal(first.status, 200);
+
+  // Resend same question with UPPERCASE UUID -> 200 and still 1 row in answers!
+  const replayUpper = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q0.slot,
+      answerId: upperId,
+      response: responseForQuestion(q0, true),
+    }),
+  });
+  assert.equal(replayUpper.status, 200);
+  const rows = await h.rawDb
+    .prepare('SELECT answer_id FROM answers WHERE user_id = ?')
+    .bind('user-a')
+    .all<{ answer_id: string }>();
+  assert.deepEqual(rows.results, [{ answer_id: lowerId }]);
+
+  // Reuse UPPERCASE UUID on a DIFFERENT question -> 409!
+  const otherSlotUpper = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q1.slot,
+      answerId: upperId,
+      response: responseForQuestion(q1, true),
+    }),
+  });
+  assert.equal(otherSlotUpper.status, 409);
+});
+
+test('10a. 만료 경합(순서 고정): 늦은 답이 먼저 저장되면 새 학습 생성은 기존 학습을 이어받는다', async (t) => {
+  const startAt = Date.UTC(2026, 11, 1, 13, 0, 0);
+  const h = await createTestHarness({ content: makeContent(1), initialNow: startAt });
+  t.after(() => h.dispose());
+
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+
+  const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const reviewQ = s1.plan.steps[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  const appBefore = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS - 1,
+    random: () => 0.3,
+  });
+  const appAtExpiry = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS,
+    random: () => 0.3,
+  });
+
+  // Pause POST /api/session right before its write batch (batch #2) and run the late answer to completion first!
+  let lateAnsRes!: Response;
+  const sessionDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      lateAnsRes = await appBefore.fetch(
+        new Request('http://127.0.0.1:8787/api/answer', {
+          method: 'POST',
+          headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: s1.sessionId,
+            slot: reviewQ.slot,
+            answerId: crypto.randomUUID(),
+            response: responseForQuestion(reviewQ, true),
+          }),
+        }),
+        { DB: h.rawDb },
+      );
+    }
+  });
+
+  const newSessRes = await appAtExpiry.fetch(
+    new Request('http://127.0.0.1:8787/api/session', {
+      method: 'POST',
+      headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+      body: '{}',
+    }),
+    { DB: sessionDb },
+  );
+
+  assert.equal(lateAnsRes.status, 200);
+  assert.equal(newSessRes.status, 200);
+  const newSessBody = (await newSessRes.json()) as AppStatePayload;
+  assert.equal(newSessBody.session?.sessionId, s1.sessionId);
+  assert.equal(newSessBody.session?.status, 'active');
+
+  const sessions = await h.rawDb
+    .prepare('SELECT session_id, status FROM sessions WHERE user_id = ?')
+    .bind('user-a')
+    .all<{ session_id: string; status: string }>();
+  assert.deepEqual(sessions.results, [{ session_id: s1.sessionId, status: 'active' }]);
+
+  const ansCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(ansCount?.c, 1);
+
+  const wp = await h.rawDb
+    .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ review_count: number }>();
+  assert.equal(wp?.review_count, 1);
+});
+
+test('10b. 만료 경합(순서 고정): 새 학습이 먼저 저장되면 늦은 답은 409가 되고 복습이 중복 반영되지 않는다', async (t) => {
+  const startAt = Date.UTC(2026, 11, 1, 13, 0, 0);
+  const h = await createTestHarness({ content: makeContent(1), initialNow: startAt });
+  t.after(() => h.dispose());
+
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+
+  const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const reviewQ = s1.plan.steps[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  const appBefore = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS - 1,
+    random: () => 0.3,
+  });
+  const appAtExpiry = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS,
+    random: () => 0.3,
+  });
+
+  // Pause POST /api/answer right before its write batch (batch #2) and run POST /api/session to completion first!
+  let newSessRes!: Response;
+  const answerDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    if (batchIndex === 2) {
+      newSessRes = await appAtExpiry.fetch(
+        new Request('http://127.0.0.1:8787/api/session', {
+          method: 'POST',
+          headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+          body: '{}',
+        }),
+        { DB: h.rawDb },
+      );
+    }
+  });
+
+  const lateAnsRes = await appBefore.fetch(
+    new Request('http://127.0.0.1:8787/api/answer', {
+      method: 'POST',
+      headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: s1.sessionId,
+        slot: reviewQ.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(reviewQ, true),
+      }),
+    }),
+    { DB: answerDb },
+  );
+
+  assert.equal(newSessRes.status, 200);
+  const newSessBody = (await newSessRes.json()) as AppStatePayload;
+  const s2Id = newSessBody.session?.sessionId;
+  assert(s2Id && s2Id !== s1.sessionId);
+
+  assert.equal(lateAnsRes.status, 409);
+  const conflictBody = (await lateAnsRes.json()) as ConflictResponsePayload;
+  assert.equal(conflictBody.state.session?.sessionId, s2Id);
+
+  const sessions = await h.rawDb
+    .prepare('SELECT session_id, status FROM sessions WHERE user_id = ? ORDER BY day ASC')
+    .bind('user-a')
+    .all<{ session_id: string; status: string }>();
+  assert.deepEqual(sessions.results, [
+    { session_id: s1.sessionId, status: 'expired' },
+    { session_id: s2Id, status: 'active' },
+  ]);
+
+  const ansCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(ansCount?.c, 0);
+
+  const wp = await h.rawDb
+    .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ review_count: number }>();
+  assert.equal(wp?.review_count, 0);
+});
+
+test('10c. 만료 경합(동시 실행): 두 요청을 동시에 보내도 새 학습 응답이 성공하고 복습이 중복 반영되지 않는다', async (t) => {
+  const startAt = Date.UTC(2026, 11, 1, 13, 0, 0);
+  const h = await createTestHarness({ content: makeContent(1), initialNow: startAt });
+  t.after(() => h.dispose());
+
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+
+  const day1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  const s1 = day1.session!;
+  const reviewQ = s1.plan.steps[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  const appBefore = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS - 1,
+    random: () => 0.3,
+  });
+  const appAtExpiry = createApp({
+    authenticate: () => 'user-a',
+    allowedOrigins: [ALLOWED_ORIGIN],
+    content: makeContent(1),
+    now: () => startAt + SIX_HOURS_MS,
+    random: () => 0.3,
+  });
+
+  const [ansRes, newSessionRes] = await Promise.all([
+    appBefore.fetch(
+      new Request('http://127.0.0.1:8787/api/answer', {
+        method: 'POST',
+        headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: s1.sessionId,
+          slot: reviewQ.slot,
+          answerId: crypto.randomUUID(),
+          response: responseForQuestion(reviewQ, true),
+        }),
+      }),
+      h.env,
+    ),
+    appAtExpiry.fetch(
+      new Request('http://127.0.0.1:8787/api/session', {
+        method: 'POST',
+        headers: { Origin: ALLOWED_ORIGIN, 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+      h.env,
+    ),
+  ]);
+
+  assert.equal(newSessionRes.status, 200);
+  const wp = await h.rawDb
+    .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ review_count: number }>();
+  const newSessBody = (await newSessionRes.json()) as AppStatePayload;
+
+  if (ansRes.status === 200) {
+    assert.equal(wp?.review_count, 1);
+    assert.equal(newSessBody.session?.sessionId, s1.sessionId);
+  } else {
+    assert.equal(ansRes.status, 409);
+    assert.equal(wp?.review_count, 0);
+    assert(newSessBody.session && newSessBody.session.sessionId !== s1.sessionId);
+  }
+});
+
+test('11. batch 마지막 문장이 실패하면 전체가 취소되고 같은 UUID로 재시도하면 성공한다', async (t) => {
+  // Independent fresh DB with 1 due review word (L01-W01) + 1 uncompleted lesson (2강) to verify rollback of ALL 5 changes:
+  // answers, review word_progress UPDATE, lesson_progress INSERT, new words INSERT, and sessions UPDATE!
+  const h = await createTestHarness({ content: makeContent(2) });
+  t.after(() => h.dispose());
+
+  await h.rawDb
+    .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+    .bind('user-a', 1, 500)
+    .run();
+  await h.rawDb
+    .prepare(
+      'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+    )
+    .bind('user-a', 'L01-W01', '2026-12-01')
+    .run();
+  await h.rawDb
+    .prepare(
+      "CREATE TRIGGER fail_forced_last_stmt BEFORE INSERT ON lesson_progress WHEN NEW.user_id = '__forced_last_stmt__' BEGIN SELECT RAISE(ABORT, 'forced_last_stmt_failure'); END",
+    )
+    .run();
+
+  let session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const questions = session.plan.steps.filter(isQuestion);
+  const reviewQ = questions[0];
+  assert.equal(reviewQ.kind, 'review');
+
+  function makeAppendFailingLastDb() {
+    let batchCount = 0;
+    let failedError: unknown = null;
+    let appendedAtIndex = -1;
+    const db: D1Database = {
+      prepare: (sql) => h.rawDb.prepare(sql),
+      exec: (sql) => h.rawDb.exec(sql),
+      async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+        batchCount++;
+        if (batchCount === 2) {
+          appendedAtIndex = statements.length;
+          const failingLast = h.rawDb.prepare(
+            "INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES ('__forced_last_stmt__', 1, 0)",
+          );
+          try {
+            return await h.rawDb.batch<T>([...statements, failingLast]);
+          } catch (error) {
+            failedError = error;
+            throw error;
+          }
+        }
+        return h.rawDb.batch<T>(statements);
+      },
+    };
+    return {
+      db,
+      getFailedError: () => failedError,
+      getAppendedAtIndex: () => appendedAtIndex,
+    };
+  }
+
+  function errorText(err: unknown): string {
+    let text = '';
+    let cur: unknown = err;
+    for (let i = 0; i < 4 && cur !== null && cur !== undefined; i++) {
+      if (cur instanceof Error) text += ' ' + cur.message;
+      else if (typeof cur === 'object' && 'message' in cur && typeof cur.message === 'string') {
+        text += ' ' + cur.message;
+      } else text += ' ' + String(cur);
+      cur = typeof cur === 'object' && 'cause' in cur ? (cur as { cause?: unknown }).cause : undefined;
+    }
+    return text;
+  }
+
+  // Case A: Review answer batch (answers INSERT + word_progress UPDATE + sessions UPDATE + appended failing LAST statement)
+  const reviewAnsId = crypto.randomUUID();
+  const reviewFailHook = makeAppendFailingLastDb();
+  const failedReview = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: reviewFailHook.db,
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: reviewQ.slot,
+      answerId: reviewAnsId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(failedReview.status, 500);
+  assert(reviewFailHook.getAppendedAtIndex() >= 5);
+  assert(errorText(reviewFailHook.getFailedError()).includes('forced_last_stmt_failure'));
+
+  // Verify COMPLETE rollback of answers, word_progress review update, and sessions version!
+  const rbReviewAns = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', reviewAnsId)
+    .first<{ c: number }>();
+  const rbReviewWp = await h.rawDb
+    .prepare('SELECT stage, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'L01-W01')
+    .first<{ stage: number; next_review_day: string; review_count: number }>();
+  const rbReviewVer = await h.rawDb
+    .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', session.sessionId)
+    .first<{ version: number }>();
+  assert.equal(rbReviewAns?.c, 0);
+  assert.deepEqual(rbReviewWp, { stage: 0, next_review_day: '2026-12-01', review_count: 0 });
+  assert.equal(rbReviewVer?.version, 0);
+
+  // Retry review with EXACT SAME UUID -> 200!
+  const retriedReview = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: reviewQ.slot,
+      answerId: reviewAnsId,
+      response: responseForQuestion(reviewQ, true),
+    }),
+  });
+  assert.equal(retriedReview.status, 200);
+  session = ((await retriedReview.json()) as AnswerResponsePayload).session;
+
+  // Advance through Lesson 2 up to the final question.
+  for (let i = 1; i < questions.length - 1; i++) {
+    const q = questions[i];
+    const r = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true),
+      }),
+    });
+    assert.equal(r.status, 200);
+    session = ((await r.json()) as AnswerResponsePayload).session;
+  }
+
+  // Case B: Final lesson answer batch (answers INSERT + lesson_progress INSERT + 15 new word_progress INSERTs + sessions completion UPDATE + snapshot SELECTs + appended failing LAST statement)
+  const lastQ = questions[questions.length - 1];
+  const lastAnswerId = crypto.randomUUID();
+  const verBeforeLast = await h.rawDb
+    .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', session.sessionId)
+    .first<{ version: number }>();
+  const finalFailHook = makeAppendFailingLastDb();
+
+  const failedLast = await h.request('/api/answer', {
+    method: 'POST',
+    customDb: finalFailHook.db,
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: lastQ.slot,
+      answerId: lastAnswerId,
+      response: responseForQuestion(lastQ, true),
+    }),
+  });
+  assert.equal(failedLast.status, 500);
+  assert(finalFailHook.getAppendedAtIndex() >= 20);
+  assert(errorText(finalFailHook.getFailedError()).includes('forced_last_stmt_failure'));
+
+  // Verify COMPLETE rollback of answers, lesson_progress (Lesson 2), 15 new words, and session completion!
+  const rolledBackAns = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+    .bind('user-a', lastAnswerId)
+    .first<{ c: number }>();
+  const rolledBackLesson2 = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM lesson_progress WHERE user_id = ? AND lesson_number = 2')
+    .bind('user-a')
+    .first<{ c: number }>();
+  const rolledBackWords = await h.rawDb
+    .prepare("SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ? AND word_id LIKE 'L02-%'")
+    .bind('user-a')
+    .first<{ c: number }>();
+  const rolledBackSess = await h.rawDb
+    .prepare('SELECT status, version FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', session.sessionId)
+    .first<{ status: string; version: number }>();
+  assert.equal(rolledBackAns?.c, 0);
+  assert.equal(rolledBackLesson2?.c, 0);
+  assert.equal(rolledBackWords?.c, 0);
+  assert.deepEqual(rolledBackSess, { status: 'active', version: verBeforeLast?.version });
+
+  // Retry final answer with EXACT SAME UUID -> 200 and ALL changes commit together!
+  const retriedLast = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: lastQ.slot,
+      answerId: lastAnswerId,
+      response: responseForQuestion(lastQ, true),
+    }),
+  });
+  assert.equal(retriedLast.status, 200);
+  const completedPayload = (await retriedLast.json()) as AnswerResponsePayload;
+  assert.equal(completedPayload.session.status, 'completed');
+
+  const committedLesson2 = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM lesson_progress WHERE user_id = ? AND lesson_number = 2')
+    .bind('user-a')
+    .first<{ c: number }>();
+  const committedWords = await h.rawDb
+    .prepare("SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ? AND word_id LIKE 'L02-%'")
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(committedLesson2?.c, 1);
+  assert.equal(committedWords?.c, 15);
+
+  const replayCompleted = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: session.sessionId,
+      slot: lastQ.slot,
+      answerId: lastAnswerId,
+      response: responseForQuestion(lastQ, true),
+    }),
+  });
+  assert.equal(replayCompleted.status, 200);
+});
+
+test('보안: 401 DB 미조회, 사용자 분리, Origin/Content-Type/4KB/입력 검증, 405/404, 실제 서비스 시작 파일 401과 dev-user 미포함', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1), userId: null });
+  t.after(() => h.dispose());
+
+  const callsBefore = h.metrics.calls;
+  const unauthRes = await h.request('/api/state');
+  assert.equal(unauthRes.status, 401);
+  assert.equal(h.metrics.calls, callsBefore);
+  assert.equal(unauthRes.headers.get('Access-Control-Allow-Origin'), null);
+
+  h.setUser('user-a');
+  const sA = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const qA = sA.plan.steps.find(isQuestion)!;
+  const sharedAnswerId = crypto.randomUUID();
+  const saveA = await h.request('/api/answer', {
+    method: 'POST',
+    headers: { 'X-User-Id': 'user-b' },
+    body: JSON.stringify({
+      userId: 'user-b',
+      sessionId: sA.sessionId,
+      slot: qA.slot,
+      answerId: sharedAnswerId,
+      response: responseForQuestion(qA, true),
+    }),
+  });
+  assert.equal(saveA.status, 200);
+
+  h.setUser('user-b');
+  const stateB = (await (await h.request('/api/state?userId=user-a', {
+    headers: { 'X-User-Id': 'user-a' },
+  })).json()) as AppStatePayload;
+  assert.equal(stateB.session, null);
+
+  const crossRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sA.sessionId,
+      slot: qA.slot,
+      answerId: crypto.randomUUID(),
+      response: 0,
+    }),
+  });
+  assert.equal(crossRes.status, 404);
+
+  const sB = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const qB = sB.plan.steps.find(isQuestion)!;
+  const saveB = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sB.sessionId,
+      slot: qB.slot,
+      answerId: sharedAnswerId,
+      response: responseForQuestion(qB, true),
+    }),
+  });
+  assert.equal(saveB.status, 200);
+
+  assert.equal((await h.request('/api/session', { method: 'POST', origin: null })).status, 403);
+  assert.equal((await h.request('/api/session', { method: 'POST', origin: 'https://evil.example' })).status, 403);
+  assert.equal((await h.request('/api/session', { method: 'POST', origin: 'null' })).status, 403);
+
+  assert.equal((await h.request('/api/session', { method: 'POST', contentType: null })).status, 415);
+  assert.equal((await h.request('/api/session', { method: 'POST', contentType: 'text/plain' })).status, 415);
+
+  const hugeBody = JSON.stringify({ padding: 'x'.repeat(5000) });
+  assert.equal((await h.request('/api/answer', { method: 'POST', body: hugeBody })).status, 413);
+  const lyingReq = new Request('http://127.0.0.1:8787/api/answer', {
+    method: 'POST',
+    headers: {
+      Origin: ALLOWED_ORIGIN,
+      'Content-Type': 'application/json',
+      'Content-Length': '10',
+    },
+    body: hugeBody,
+  });
+  assert.equal((await h.app.fetch(lyingReq, h.env)).status, 413);
+
+  assert.equal((await h.request('/api/answer', { method: 'POST', body: '{bad' })).status, 400);
+  const nextQ = deriveSessionProgress(sB.plan, [
+    { slot: qB.slot, answerId: sharedAnswerId, correct: true, answeredAt: 1000 },
+  ]).nextQuestion!;
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sB.sessionId,
+        slot: nextQ.slot,
+        answerId: crypto.randomUUID(),
+        response: 99,
+      }),
+    })).status,
+    400,
+  );
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sB.sessionId,
+        slot: nextQ.slot,
+        answerId: crypto.randomUUID(),
+        response: 'not-a-number',
+      }),
+    })).status,
+    400,
+  );
+
+  let bSession = ((await (await h.request('/api/state')).json()) as AppStatePayload).session!;
+  while (true) {
+    const d = deriveSessionProgress(bSession.plan, bSession.answers);
+    assert(d.nextQuestion);
+    if (d.nextQuestion.kind === 'sentence') break;
+    const r = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: bSession.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(d.nextQuestion, true),
+      }),
+    });
+    assert.equal(r.status, 200);
+    bSession = ((await r.json()) as AnswerResponsePayload).session;
+  }
+  const sentenceQ = deriveSessionProgress(bSession.plan, bSession.answers).nextQuestion!;
+  assert.equal(sentenceQ.kind, 'sentence');
+  for (const badTiles of [[0], [0, 0], [0, 999]]) {
+    assert.equal(
+      (await h.request('/api/answer', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: bSession.sessionId,
+          slot: sentenceQ.slot,
+          answerId: crypto.randomUUID(),
+          response: badTiles,
+        }),
+      })).status,
+      400,
+    );
+  }
+
+  const m405 = await h.request('/api/state', { method: 'POST' });
+  assert.equal(m405.status, 405);
+  assert.equal(m405.headers.get('Allow'), 'GET');
+  assert.equal((await h.request('/api/session', { method: 'GET' })).status, 405);
+  assert.equal((await h.request('/api/nope', { method: 'GET' })).status, 404);
+
+  const nonLocalDev = await devWorker.fetch(
+    new Request('https://example.com/api/state'),
+    h.env,
+  );
+  assert.equal(nonLocalDev.status, 403);
+
+  const prodLocal = await prodWorker.fetch(
+    new Request('http://localhost:8787/api/state', {
+      headers: { 'X-User-Id': 'dev-user' },
+    }),
+    h.env,
+  );
+  assert.equal(prodLocal.status, 401);
+
+  const outDir = await mkdtemp(join(ROOT, 'test', 'prod-bundle-'));
+  t.after(() => rm(outDir, { recursive: true, force: true }));
+  await execFileAsync(
+    'wrangler',
+    ['deploy', '--dry-run', '--outdir', outDir, '--config', join(ROOT, 'wrangler.jsonc')],
+    {
+      cwd: ROOT,
+      env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+    },
+  );
+  const files = await readdir(outDir);
+  assert(files.length > 0);
+  for (const file of files) {
+    if (!file.endsWith('.js') && !file.endsWith('.mjs')) continue;
+    const bundleText = await readFile(join(outDir, file), 'utf8');
+    assert(!bundleText.includes('dev-user'), `Production bundle ${file} must not contain dev-user`);
+  }
+});
+
+test('사용량: 복습 80개와 새 강의가 있는 하루가 쓰기 2,000행·읽기 100,000행 이하이다', async (t) => {
+  const content = makeContent(7);
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  for (let n = 1; n <= 6; n++) {
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', n, 1000)
+      .run();
+  }
+  const dueWords = content.lessons.slice(0, 6).flatMap((l) => l.words).slice(0, 80);
+  for (const w of dueWords) {
+    await h.rawDb
+      .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+      .bind('user-a', w.id, '2026-12-01')
+      .run();
+  }
+
+  h.metrics.rowsRead = 0;
+  h.metrics.rowsWritten = 0;
+
+  assert.equal((await h.request('/api/state')).status, 200);
+  const startState = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  let session = startState.session!;
+  assert.equal(session.plan.steps.filter((s) => s.kind === 'review').length, 80);
+  assert.equal(session.plan.lesson?.number, 7);
+
+  let answered = 0;
+  while (session.status !== 'completed') {
+    const derived = deriveSessionProgress(session.plan, session.answers);
+    assert(derived.nextQuestion);
+    h.advance(2_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    session = ((await res.json()) as AnswerResponsePayload).session;
+    answered++;
+  }
+
+  assert.equal(answered, 80 + 15 + 8);
+  console.log(
+    `[D1 usage: 80 reviews + 1 new lesson] rows_read=${h.metrics.rowsRead}, rows_written=${h.metrics.rowsWritten}`,
+  );
+  assert(
+    h.metrics.rowsWritten <= 2000,
+    `Expected rows_written <= 2000, got ${h.metrics.rowsWritten}`,
+  );
+  assert(
+    h.metrics.rowsRead <= 100000,
+    `Expected rows_read <= 100000, got ${h.metrics.rowsRead}`,
+  );
+});

@@ -1,0 +1,843 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildSessionPlan } from '../shared/learning.ts';
+import type {
+  AnswerRequestPayload,
+  AppStatePayload,
+  Lesson,
+  SessionPayload,
+  Word,
+} from '../shared/types.ts';
+import { createFetchApiClient } from '../src/api.ts';
+import type { AnswerApiResult, ApiClient, StateApiResult } from '../src/api.ts';
+import {
+  clientReducer,
+  CONFLICT_NOTICE,
+  enterActiveSession,
+  hasUnsavedAnswer,
+  initialClientState,
+  runLoadState,
+  runReturnHome,
+  runStartSession,
+  runSubmitAnswer,
+  stepKey,
+} from '../src/client.ts';
+import type { ActiveClientState, ClientAction, ClientState } from '../src/client.ts';
+
+const words: Word[] = Array.from({ length: 6 }, (_, i) => ({
+  id: 'L01-W0' + (i + 1),
+  english: 'word' + (i + 1),
+  meaning: '뜻' + (i + 1),
+}));
+
+const sampleLesson: Lesson = {
+  number: 1,
+  title: '1강',
+  words,
+  patterns: [{ id: 'L01-P01', form: 'I am', description: '설명' }],
+  sentences: [
+    {
+      id: 'L01-S01',
+      english: 'I am word1.',
+      meaning: '나는 뜻1이다.',
+      patternId: 'L01-P01',
+      arrangement: { firstWord: 'I', tiles: ['word1', 'am'] },
+    },
+  ],
+  explanations: [{ sentenceId: 'L01-S01', text: '설명' }],
+};
+
+function makeStateWithSession(answers: SessionPayload['answers'] = []): AppStatePayload {
+  const plan = buildSessionPlan({
+    reviews: [],
+    lesson: sampleLesson,
+    pools: { dueWords: [], learnedWords: [], allWords: words },
+    random: () => 0.5,
+  });
+  return {
+    today: '2026-12-01',
+    dueReviewCount: 0,
+    totalDueReviewCount: 0,
+    nextLesson: { number: 1, title: '1강', wordCount: 6, sentenceCount: 1 },
+    nextLessonSkippedByReviews: false,
+    masteredWordCount: 0,
+    completedLessonCount: 0,
+    totalLessonCount: 1,
+    nextReview: null,
+    session: {
+      sessionId: 'sess-ui-1',
+      day: '2026-12-01',
+      status: 'active',
+      startedAt: 1000,
+      lastActivityAt: 1000,
+      completedAt: null,
+      durationSeconds: null,
+      lessonCompletedAt: null,
+      plan,
+      answers,
+    },
+  };
+}
+
+function advanceToFirstQuestion(appState: AppStatePayload, entryId = 1): ActiveClientState {
+  let state: ClientState = enterActiveSession(appState, appState.session!, null, entryId);
+  assert.equal(state.view, 'active');
+  while (state.queue[state.index].kind === 'study' || state.queue[state.index].kind === 'pattern') {
+    state = clientReducer(state, { type: 'next', key: stepKey(state) });
+    assert.equal(state.view, 'active');
+  }
+  return state;
+}
+
+test('저장된 뒤에만 결과를 표시하고, 실패 후 재시도할 때 같은 answerId와 같은 답을 보낸다', async () => {
+  const appState = makeStateWithSession();
+  let state: ClientState = advanceToFirstQuestion(appState);
+  assert.equal(state.view, 'active');
+
+  const key = stepKey(state);
+  state = clientReducer(state, { type: 'choose', key, index: 1 });
+  assert.equal(state.view, 'active');
+  assert.equal(hasUnsavedAnswer(state), true);
+
+  const sentPayloads: AnswerRequestPayload[] = [];
+  let resolveSecond!: (value: AnswerApiResult) => void;
+  let callCount = 0;
+
+  const api: ApiClient = {
+    async getState() {
+      return { kind: 'ok', state: appState };
+    },
+    async startSession() {
+      return { kind: 'ok', state: appState };
+    },
+    submitAnswer(payload) {
+      sentPayloads.push(payload);
+      callCount++;
+      if (callCount === 1) {
+        return Promise.resolve({ kind: 'error', message: '저장하지 못했어요.' });
+      }
+      return new Promise((resolve) => {
+        resolveSecond = resolve;
+      });
+    },
+  };
+
+  let idCounter = 0;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): ClientState => state;
+
+  await runSubmitAnswer(state, api, dispatch, () => `00000000-0000-4000-8000-00000000000${++idCounter}`);
+  assert.equal(state.view, 'active');
+  assert.equal(state.feedback, null);
+  assert.equal(state.saveStatus, 'error');
+  assert.equal(state.pendingAttempt?.answerId, '00000000-0000-4000-8000-000000000001');
+  assert.equal(state.pendingAttempt?.response, 1);
+
+  assert.equal(clientReducer(state, { type: 'next', key }), state);
+  assert.equal(clientReducer(state, { type: 'choose', key, index: 2 }), state);
+
+  const retryPromise = runSubmitAnswer(
+    state,
+    api,
+    dispatch,
+    () => `00000000-0000-4000-8000-00000000000${++idCounter}`,
+  );
+  assert.equal(state.view, 'active');
+  assert.equal(state.saveStatus, 'saving');
+  assert.equal(state.feedback, null);
+  assert.equal(sentPayloads.length, 2);
+  assert.equal(sentPayloads[1].answerId, sentPayloads[0].answerId);
+  assert.deepEqual(sentPayloads[1].response, sentPayloads[0].response);
+
+  const updatedSession: SessionPayload = {
+    ...state.session,
+    answers: [
+      {
+        slot: sentPayloads[1].slot,
+        answerId: sentPayloads[1].answerId,
+        correct: true,
+        answeredAt: 2000,
+      },
+    ],
+  };
+  resolveSecond({
+    kind: 'ok',
+    data: {
+      correct: true,
+      session: updatedSession,
+      nextReview: null,
+      completedState: null,
+    },
+  });
+  await retryPromise;
+  assert.equal(state.view, 'active');
+  assert.equal(state.saveStatus, 'idle');
+  assert.equal(state.feedback, true);
+  assert.equal(state.pendingAttempt, null);
+  assert.equal(hasUnsavedAnswer(state), false);
+});
+
+test('409 응답을 받으면 최신 상태로 교체하고 안내 문구를 표시한다', async () => {
+  const initial = makeStateWithSession();
+  let state: ClientState = advanceToFirstQuestion(initial);
+  assert.equal(state.view, 'active');
+  state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+  assert.equal(state.view, 'active');
+
+  const firstStep = initial.session!.plan.steps[5];
+  assert.equal(firstStep.kind, 'word');
+  const synced = makeStateWithSession([
+    { slot: firstStep.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1500 },
+  ]);
+
+  const api: ApiClient = {
+    async getState() {
+      return { kind: 'ok', state: synced };
+    },
+    async startSession() {
+      return { kind: 'ok', state: synced };
+    },
+    async submitAnswer() {
+      return { kind: 'conflict', message: CONFLICT_NOTICE, state: synced };
+    },
+  };
+
+  await runSubmitAnswer(state, api, (action) => {
+    state = clientReducer(state, action);
+  });
+
+  assert.equal(state.view, 'active');
+  assert.equal(state.notice, CONFLICT_NOTICE);
+  assert.equal(state.index, 6);
+  assert.equal(state.feedback, null);
+  assert.equal(state.pendingAttempt, null);
+});
+
+test('409로 세션이 만료된 상태를 받으면 홈으로 이동하고 안내를 표시한다', () => {
+  const initial = makeStateWithSession();
+  let state = advanceToFirstQuestion(initial);
+  const key = stepKey(state);
+  const answerId = crypto.randomUUID();
+  state = clientReducer(state, {
+    type: 'save_start',
+    key,
+    entryId: state.entryId,
+    attempt: { slot: '0:lesson:L01-W01', answerId, response: 0 },
+  }) as ActiveClientState;
+  const expiredState: AppStatePayload = { ...initial, session: null };
+  const next = clientReducer(state, {
+    type: 'save_conflict',
+    key,
+    entryId: state.entryId,
+    answerId,
+    appState: expiredState,
+    message: CONFLICT_NOTICE,
+  });
+  assert.equal(next.view, 'home');
+  assert.equal(next.notice, CONFLICT_NOTICE);
+});
+
+test('다시 열면 마지막 답변 바로 뒤의 단어 카드나 문장 형태 설명부터 이어 본다', () => {
+  const initial = makeStateWithSession();
+  const steps = initial.session!.plan.steps;
+
+  const group1Questions = steps.slice(5, 10);
+  const group1Answers = group1Questions.map((step, i) => {
+    assert.equal(step.kind, 'word');
+    return { slot: step.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1000 + i };
+  });
+
+  const afterGroup1 = enterActiveSession(initial, { ...initial.session!, answers: group1Answers });
+  assert.equal(afterGroup1.view, 'active');
+  assert.equal(afterGroup1.index, 10);
+  assert.equal(afterGroup1.queue[afterGroup1.index].kind, 'study');
+
+  const word6Question = steps[11];
+  assert.equal(word6Question.kind, 'word');
+  const afterWords = enterActiveSession(initial, {
+    ...initial.session!,
+    answers: [
+      ...group1Answers,
+      { slot: word6Question.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 2000 },
+    ],
+  });
+  assert.equal(afterWords.view, 'active');
+  assert.equal(afterWords.index, 12);
+  assert.equal(afterWords.queue[afterWords.index].kind, 'pattern');
+});
+
+test('처음 불러오기 실패와 401 응답은 빈 기록이나 완료로 표시하지 않는다', () => {
+  const loading = clientReducer(initialClientState, { type: 'load_start', requestId: 1 });
+  const loadFailed = clientReducer(loading, {
+    type: 'load_error',
+    requestId: 1,
+    message: '네트워크 오류',
+  });
+  assert.equal(loadFailed.view, 'load_error');
+
+  const unauthInitial = clientReducer(loading, { type: 'load_unauthorized', requestId: 1 });
+  assert.equal(unauthInitial.view, 'auth_required');
+
+  const initial = makeStateWithSession();
+  let state: ClientState = advanceToFirstQuestion(initial);
+  const key = stepKey(state);
+  state = clientReducer(state, { type: 'choose', key, index: 0 });
+  assert.equal(state.view, 'active');
+  const answerId = crypto.randomUUID();
+  state = clientReducer(state, {
+    type: 'save_start',
+    key,
+    entryId: state.entryId,
+    attempt: { slot: '0:lesson:L01-W01', answerId, response: 0 },
+  });
+  assert.equal(state.view, 'active');
+  const unauthSaving = clientReducer(state, {
+    type: 'save_unauthorized',
+    key,
+    entryId: state.entryId,
+    answerId,
+  });
+  assert.equal(unauthSaving.view, 'active');
+  assert.deepEqual(unauthSaving.authError, { unsaved: true });
+});
+
+test('6. 응답 헤더 이후 본문이 멈춰도 제한 시간 안에 중단되어 세 API(200·409 포함) 모두 복구된다', async () => {
+  function stalledBodyFetch(status: number): { fetchImpl: typeof fetch; isAborted: () => boolean } {
+    let aborted = false;
+    const fetchImpl: typeof fetch = (_input, init) => {
+      init?.signal?.addEventListener('abort', () => {
+        aborted = true;
+      });
+      const fakeResponse = {
+        status,
+        ok: status >= 200 && status < 300,
+        body: null,
+        json: () => new Promise<unknown>(() => {}),
+      } as unknown as Response;
+      return Promise.resolve(fakeResponse);
+    };
+    return { fetchImpl, isAborted: () => aborted };
+  }
+
+  // getState 200 stalled body
+  const s1 = stalledBodyFetch(200);
+  const c1 = createFetchApiClient(s1.fetchImpl, 25);
+  assert.equal((await c1.getState()).kind, 'error');
+  assert.equal(s1.isAborted(), true);
+
+  // startSession 200 stalled body
+  const s2 = stalledBodyFetch(200);
+  const c2 = createFetchApiClient(s2.fetchImpl, 25);
+  assert.equal((await c2.startSession()).kind, 'error');
+  assert.equal(s2.isAborted(), true);
+
+  // submitAnswer 200 stalled body -> client enters saveStatus='error' and can retry with same answerId!
+  const s3 = stalledBodyFetch(200);
+  const c3 = createFetchApiClient(s3.fetchImpl, 25);
+  const appState = makeStateWithSession();
+  let state: ClientState = advanceToFirstQuestion(appState);
+  state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+  assert.equal(state.view, 'active');
+  const fixedId = crypto.randomUUID();
+  await runSubmitAnswer(
+    state,
+    c3,
+    (action) => {
+      state = clientReducer(state, action);
+    },
+    () => fixedId,
+  );
+  assert.equal(s3.isAborted(), true);
+  assert.equal(state.view, 'active');
+  assert.equal(state.saveStatus, 'error');
+  assert.equal(state.feedback, null);
+  assert.equal(state.pendingAttempt?.answerId, fixedId);
+
+  // submitAnswer 409 stalled body
+  const s4 = stalledBodyFetch(409);
+  const c4 = createFetchApiClient(s4.fetchImpl, 25);
+  const r409 = await c4.submitAnswer({
+    sessionId: 'sess-ui-1',
+    slot: '0:lesson:L01-W01',
+    answerId: crypto.randomUUID(),
+    response: 0,
+  });
+  assert.equal(r409.kind, 'error');
+  assert.equal(s4.isAborted(), true);
+});
+
+test('7. 나갔다가 같은 문제로 돌아오면 이전 저장 응답은 모두 무시되고 새 저장은 409로 정상 동기화된다', async () => {
+  const initial = makeStateWithSession();
+  let state: ClientState = advanceToFirstQuestion(initial, 1);
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): ClientState => state;
+
+  assert.equal(state.view, 'active');
+  const firstStep = state.queue[state.index];
+  assert.equal(firstStep.kind, 'word');
+
+  // Choose option 0 and begin slow save A.
+  state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+  assert.equal(state.view, 'active');
+
+  let resolveOldSave!: (res: AnswerApiResult) => void;
+  let getStateCalls = 0;
+  let submitCalls = 0;
+  const syncedAfterA = makeStateWithSession([
+    { slot: firstStep.slot, answerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', correct: true, answeredAt: 2000 },
+  ]);
+
+  const api: ApiClient = {
+    async getState() {
+      getStateCalls++;
+      // Return initial state (before A commits or as stale snapshot before A arrives).
+      return { kind: 'ok', state: initial };
+    },
+    async startSession() {
+      return { kind: 'ok', state: initial };
+    },
+    submitAnswer() {
+      submitCalls++;
+      if (submitCalls === 1) {
+        return new Promise((resolve) => {
+          resolveOldSave = resolve;
+        });
+      }
+      // Second save arrives after server already saved A -> server responds 409 with latest state!
+      return Promise.resolve({
+        kind: 'conflict',
+        message: CONFLICT_NOTICE,
+        state: syncedAfterA,
+      });
+    },
+  };
+
+  const oldSavePromise = runSubmitAnswer(
+    state,
+    api,
+    dispatch,
+    () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  );
+  assert.equal(state.view, 'active');
+  assert.equal(state.saveStatus, 'saving');
+
+  // User confirms Exit -> immediately leaves active view and refreshes state from server!
+  await runReturnHome(api, dispatch, 10);
+  assert.equal(current().view, 'home');
+  assert.equal(getStateCalls, 1);
+
+  // User clicks Continue -> re-enters the EXACT SAME question with a new entryId!
+  await runStartSession(api, dispatch, 11);
+  let reentered = current();
+  assert.equal(reentered.view, 'active');
+  while (reentered.queue[reentered.index].kind === 'study' || reentered.queue[reentered.index].kind === 'pattern') {
+    reentered = clientReducer(reentered, { type: 'next', key: stepKey(reentered) });
+    assert.equal(reentered.view, 'active');
+  }
+  state = reentered;
+  assert.equal(reentered.index, 5);
+
+  // User picks a NEW choice (index 2).
+  const newKey = stepKey(reentered);
+  state = clientReducer(reentered, { type: 'choose', key: newKey, index: 2 });
+  const chosen = current();
+  assert.equal(chosen.view, 'active');
+  assert.equal(chosen.choiceIndex, 2);
+
+  // Old save A now resolves with 200 -> MUST BE IGNORED!
+  resolveOldSave({
+    kind: 'ok',
+    data: {
+      correct: true,
+      session: syncedAfterA.session!,
+      nextReview: null,
+      completedState: null,
+    },
+  });
+  await oldSavePromise;
+  const afterOld = current();
+  assert.equal(afterOld.view, 'active');
+  assert.equal(afterOld.feedback, null);
+  assert.equal(afterOld.choiceIndex, 2);
+  assert.equal(afterOld.notice, null);
+
+  // Also verify stale error / conflict / unauthorized with old entryId or wrong answerId are ignored!
+  const staleEntry = afterOld.entryId - 1;
+  assert.equal(
+    clientReducer(afterOld, {
+      type: 'save_error',
+      key: newKey,
+      entryId: staleEntry,
+      answerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    }),
+    afterOld,
+  );
+  assert.equal(
+    clientReducer(afterOld, {
+      type: 'save_conflict',
+      key: newKey,
+      entryId: staleEntry,
+      answerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      appState: syncedAfterA,
+      message: CONFLICT_NOTICE,
+    }),
+    afterOld,
+  );
+  assert.equal(
+    clientReducer(afterOld, {
+      type: 'save_unauthorized',
+      key: newKey,
+      entryId: staleEntry,
+      answerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    }),
+    afterOld,
+  );
+
+  // Now user submits choice 2 (new answerId B) -> receives 409 from server and syncs cleanly to next question!
+  await runSubmitAnswer(
+    afterOld,
+    api,
+    dispatch,
+    () => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  );
+  const afterNew = current();
+  assert.equal(afterNew.view, 'active');
+  assert.equal(afterNew.notice, CONFLICT_NOTICE);
+  assert.equal(afterNew.index, 6);
+});
+
+test('8. StrictMode나 늦게 온 초기 조회는 학습 화면을 홈으로 되돌리지 않고 다시 시도는 정상 동작한다', async () => {
+  const homeState = makeStateWithSession();
+  let state: ClientState = initialClientState;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): ClientState => state;
+
+  let resolveFirstLoad!: (res: StateApiResult) => void;
+  let resolveSecondLoad!: (res: StateApiResult) => void;
+  let loadCount = 0;
+
+  const api: ApiClient = {
+    getState() {
+      loadCount++;
+      if (loadCount === 1) {
+        return new Promise((resolve) => {
+          resolveFirstLoad = resolve;
+        });
+      }
+      if (loadCount === 2) {
+        return new Promise((resolve) => {
+          resolveSecondLoad = resolve;
+        });
+      }
+      if (loadCount === 3) {
+        return Promise.resolve({ kind: 'error', message: '일시 오류' });
+      }
+      return Promise.resolve({ kind: 'ok', state: homeState });
+    },
+    async startSession() {
+      return { kind: 'ok', state: homeState };
+    },
+    async submitAnswer() {
+      return { kind: 'error', message: 'unused' };
+    },
+  };
+
+  // Mount 1 starts load #1 (StrictMode cleans it up by setting cancelled1 = true, OR even without cancellation!)
+  let cancelled1 = false;
+  const load1 = runLoadState(api, dispatch, 1, () => cancelled1);
+  cancelled1 = true;
+
+  // Mount 2 starts load #2 and finishes quickly.
+  const load2 = runLoadState(api, dispatch, 2, () => false);
+  resolveSecondLoad({ kind: 'ok', state: homeState });
+  await load2;
+  assert.equal(current().view, 'home');
+
+  // User starts study -> enters active view!
+  await runStartSession(api, dispatch, 3);
+  assert.equal(current().view, 'active');
+
+  // Late load #1 resolves now -> ignored via cleanup!
+  resolveFirstLoad({ kind: 'ok', state: homeState });
+  await load1;
+  assert.equal(current().view, 'active');
+
+  // Even if an uncancelled stale load_ok arrives directly while in active view -> reducer ignores it!
+  const afterStaleDispatch = clientReducer(current(), {
+    type: 'load_ok',
+    requestId: 1,
+    appState: homeState,
+  });
+  assert.equal(afterStaleDispatch.view, 'active');
+
+  // Retry from load_error works cleanly!
+  let retryState: ClientState = initialClientState;
+  const retryDispatch = (action: ClientAction) => {
+    retryState = clientReducer(retryState, action);
+  };
+  const currentRetry = (): ClientState => retryState;
+  await runLoadState(api, retryDispatch, 10);
+  assert.equal(currentRetry().view, 'load_error');
+  await runLoadState(api, retryDispatch, 11);
+  assert.equal(currentRetry().view, 'home');
+});
+
+test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) 후 홈에 그대로 있을 때만 조용히 최신 상태를 다시 조회한다', async () => {
+  const activeAppState = makeStateWithSession();
+  const completedSession: SessionPayload = {
+    ...activeAppState.session!,
+    status: 'completed',
+    completedAt: 3000,
+    durationSeconds: 12,
+  };
+  const completedAppState: AppStatePayload = {
+    ...activeAppState,
+    session: completedSession,
+    nextReview: { day: '2026-12-02', count: 15 },
+  };
+
+  // (a) Save settles with ok / error / conflict while still on Home -> silently refreshes Home to latest state without applying save response directly!
+  for (const outcome of ['ok', 'error', 'conflict'] as const) {
+    let state: ClientState = advanceToFirstQuestion(activeAppState, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    let seq = 100;
+    const nextRequestId = () => ++seq;
+
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let resolveSave!: (res: AnswerApiResult) => void;
+    let getStateCall = 0;
+    const api: ApiClient = {
+      async getState() {
+        getStateCall++;
+        // Call 1 (during exit): returns stale active state before save completes.
+        // Call 2 (after save settles): returns latest completed state!
+        return { kind: 'ok', state: getStateCall === 1 ? activeAppState : completedAppState };
+      },
+      async startSession() {
+        return { kind: 'ok', state: activeAppState };
+      },
+      submitAnswer() {
+        return new Promise((resolve) => {
+          resolveSave = resolve;
+        });
+      },
+    };
+
+    const savePromise = runSubmitAnswer(
+      state,
+      api,
+      dispatch,
+      () => crypto.randomUUID(),
+      { getCurrentState: current, nextRequestId },
+    );
+
+    await runReturnHome(api, dispatch, nextRequestId());
+    const homeBeforeSettle = current();
+    assert.equal(homeBeforeSettle.view, 'home');
+    assert.equal(homeBeforeSettle.appState.session?.status, 'active');
+    assert.equal(getStateCall, 1);
+
+    if (outcome === 'ok') {
+      resolveSave({
+        kind: 'ok',
+        data: {
+          correct: true,
+          session: completedSession,
+          nextReview: completedAppState.nextReview,
+          completedState: completedAppState,
+        },
+      });
+    } else if (outcome === 'error') {
+      resolveSave({ kind: 'error', message: '저장하지 못했어요.' });
+    } else {
+      resolveSave({ kind: 'conflict', message: CONFLICT_NOTICE, state: completedAppState });
+    }
+
+    await savePromise;
+    const homeAfterSettle = current();
+    assert.equal(homeAfterSettle.view, 'home');
+    assert.equal(homeAfterSettle.notice, null); // Save response itself never injected conflict banner or changed view!
+    assert.equal(homeAfterSettle.appState.session?.status, 'completed');
+    assert.equal(getStateCall, 2);
+  }
+
+  // (b) If user already started a new session before save settles (or while background refresh is in flight) -> screen is NOT reverted!
+  {
+    let state: ClientState = advanceToFirstQuestion(activeAppState, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    let seq = 200;
+    const nextRequestId = () => ++seq;
+
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let resolveSave!: (res: AnswerApiResult) => void;
+    let resolveBgRefresh!: (res: StateApiResult) => void;
+    let getStateCall = 0;
+    const api: ApiClient = {
+      getState() {
+        getStateCall++;
+        if (getStateCall === 1) return Promise.resolve({ kind: 'ok', state: activeAppState });
+        return new Promise((resolve) => {
+          resolveBgRefresh = resolve;
+        });
+      },
+      async startSession() {
+        return { kind: 'ok', state: activeAppState };
+      },
+      submitAnswer() {
+        return new Promise((resolve) => {
+          resolveSave = resolve;
+        });
+      },
+    };
+
+    const savePromise = runSubmitAnswer(
+      state,
+      api,
+      dispatch,
+      () => crypto.randomUUID(),
+      { getCurrentState: current, nextRequestId },
+    );
+
+    await runReturnHome(api, dispatch, nextRequestId());
+    assert.equal(current().view, 'home');
+
+    // Save settles -> triggers background refresh (which stays pending).
+    resolveSave({
+      kind: 'ok',
+      data: {
+        correct: true,
+        session: completedSession,
+        nextReview: completedAppState.nextReview,
+        completedState: completedAppState,
+      },
+    });
+    // Wait a microtask tick for background refresh to start.
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(getStateCall, 2);
+
+    // User clicks Start before background refresh finishes -> enters active view!
+    await runStartSession(api, dispatch, nextRequestId());
+    assert.equal(current().view, 'active');
+
+    // Background refresh now finishes -> MUST NOT revert active view to home!
+    resolveBgRefresh({ kind: 'ok', state: completedAppState });
+    await savePromise;
+    assert.equal(current().view, 'active');
+  }
+
+  // (c) If app unmounts before save settles -> no refresh call and no state change!
+  {
+    let state: ClientState = advanceToFirstQuestion(activeAppState, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    let seq = 300;
+    const nextRequestId = () => ++seq;
+    let unmounted = false;
+
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let resolveSave!: (res: AnswerApiResult) => void;
+    let getStateCall = 0;
+    const api: ApiClient = {
+      async getState() {
+        getStateCall++;
+        return { kind: 'ok', state: activeAppState };
+      },
+      async startSession() {
+        return { kind: 'ok', state: activeAppState };
+      },
+      submitAnswer() {
+        return new Promise((resolve) => {
+          resolveSave = resolve;
+        });
+      },
+    };
+
+    const savePromise = runSubmitAnswer(
+      state,
+      api,
+      dispatch,
+      () => crypto.randomUUID(),
+      { getCurrentState: current, nextRequestId, isCancelled: () => unmounted },
+    );
+
+    await runReturnHome(api, dispatch, nextRequestId());
+    assert.equal(getStateCall, 1);
+    unmounted = true;
+
+    resolveSave({ kind: 'error', message: 'fail' });
+    await savePromise;
+    assert.equal(getStateCall, 1);
+    assert.equal(current().view, 'home');
+  }
+
+  // (d) If background refresh fails -> already-displayed Home is NOT replaced with an error screen or error banner!
+  {
+    let state: ClientState = advanceToFirstQuestion(activeAppState, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    let seq = 400;
+    const nextRequestId = () => ++seq;
+
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let resolveSave!: (res: AnswerApiResult) => void;
+    let getStateCall = 0;
+    const api: ApiClient = {
+      async getState() {
+        getStateCall++;
+        if (getStateCall === 1) return { kind: 'ok', state: activeAppState };
+        return { kind: 'error', message: '네트워크 오류' };
+      },
+      async startSession() {
+        return { kind: 'ok', state: activeAppState };
+      },
+      submitAnswer() {
+        return new Promise((resolve) => {
+          resolveSave = resolve;
+        });
+      },
+    };
+
+    const savePromise = runSubmitAnswer(
+      state,
+      api,
+      dispatch,
+      () => crypto.randomUUID(),
+      { getCurrentState: current, nextRequestId },
+    );
+
+    await runReturnHome(api, dispatch, nextRequestId());
+    assert.equal(current().view, 'home');
+
+    resolveSave({ kind: 'error', message: '저장 실패' });
+    await savePromise;
+    const finalHome = current();
+    assert.equal(finalHome.view, 'home');
+    assert.equal(finalHome.error, null);
+    assert.equal(getStateCall, 2);
+  }
+});

@@ -10,8 +10,10 @@
     "check": "node scripts/cli.js check",
     "hash": "node scripts/cli.js hash",
     "export": "node scripts/cli.js export",
+    "db:migrate": "WRANGLER_SEND_METRICS=false wrangler d1 migrations apply DB --local --config wrangler.dev.jsonc",
     "test": "node --test test/*.test.*",
-    "dev": "npm run export && vite",
+    "test:unit": "node --test test/content.test.js test/learning.test.ts test/review.test.ts test/client.test.ts",
+    "dev": "node scripts/dev.js",
     "typecheck": "tsc --noEmit",
     "build": "npm run export && npm run typecheck && vite build"
   },
