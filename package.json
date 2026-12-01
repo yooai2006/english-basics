@@ -3,11 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "check": "node scripts/cli.js check",
     "hash": "node scripts/cli.js hash",
     "export": "node scripts/cli.js export",
-    "test": "node --test"
+    "test": "node --test test/*.test.*",
+    "dev": "npm run export && vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run export && npm run typecheck && vite build"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
   }
 }
