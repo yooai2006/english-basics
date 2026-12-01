@@ -1,0 +1,825 @@
+{
+  "number": 1,
+  "title": "사람과 물건",
+  "functionWords": [
+    "I",
+    "am",
+    "You",
+    "are",
+    "This",
+    "is",
+    "a",
+    "an",
+    "my"
+  ],
+  "sources": [
+    {
+      "id": "L01-R-W01",
+      "title": "student",
+      "url": "https://www.collinsdictionary.com/dictionary/english/student",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W02",
+      "title": "teacher",
+      "url": "https://www.collinsdictionary.com/us/dictionary/english/teacher",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W03",
+      "title": "doctor",
+      "url": "https://www.collinsdictionary.com/dictionary/english/doctor",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W04",
+      "title": "actor",
+      "url": "https://www.collinsdictionary.com/us/dictionary/english/actor",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W05",
+      "title": "pilot",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pilot",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W06",
+      "title": "writer",
+      "url": "https://www.collinsdictionary.com/us/dictionary/english/writer",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W07",
+      "title": "friend",
+      "url": "https://www.collinsdictionary.com/english-language-learning/friend",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W08",
+      "title": "apple",
+      "url": "https://www.collinsdictionary.com/dictionary/english/apple",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W09",
+      "title": "umbrella",
+      "url": "https://www.collinsdictionary.com/english-language-learning/umbrella",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W10",
+      "title": "bag",
+      "url": "https://www.collinsdictionary.com/english-language-learning/bag",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W11",
+      "title": "pen",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pen",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W12",
+      "title": "hat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hat",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W13",
+      "title": "clock",
+      "url": "https://www.collinsdictionary.com/dictionary/english/clock",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W14",
+      "title": "wallet",
+      "url": "https://www.collinsdictionary.com/us/dictionary/english/wallet",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-W15",
+      "title": "camera",
+      "url": "https://www.collinsdictionary.com/dictionary/english/camera",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-G01",
+      "title": "I am",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-G02",
+      "title": "You are",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-G03",
+      "title": "This is",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-G04",
+      "title": "a/an",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article?page=1",
+      "checkedOn": "2026-12-01"
+    },
+    {
+      "id": "L01-R-G05",
+      "title": "명사 앞의 my",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-01"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L01-P01",
+      "form": "I am",
+      "description": "이 강의에서는 내가 누구인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G01"
+        ],
+        "changes": [
+          "쓰는 범위가 분명하지 않음"
+        ],
+        "sha256": "8ba08f8f2d0d7015acfdf4609cf5a5a425a8174555ab09eaf5b69ad888714888"
+      }
+    },
+    {
+      "id": "L01-P02",
+      "form": "You are",
+      "description": "이 강의에서는 상대가 누구인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G02"
+        ],
+        "changes": [
+          "쓰는 범위가 분명하지 않음"
+        ],
+        "sha256": "d030cdd8fba3b4c3ff9fa39ebcdd2d6777c94a5ce948416619633a7a271f4cc4"
+      }
+    },
+    {
+      "id": "L01-P03",
+      "form": "This is",
+      "description": "이 강의에서는 this로 가까운 물건을 가리켜 그것이 무엇인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03"
+        ],
+        "changes": [
+          "this의 역할을 This is 전체의 역할처럼 설명함"
+        ],
+        "sha256": "f76a742ef9ad8cbf9c5195db9797ed9e3c3d419f852ac8b13f79f63d00b814f5"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L01-W01",
+      "english": "student",
+      "partOfSpeech": "명사",
+      "meaning": "학생",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W01"
+        ],
+        "changes": [],
+        "sha256": "a9d6ad2275dbdc482a4255dab370c636fc11dc80a457ab13e262a6dc83354345"
+      }
+    },
+    {
+      "id": "L01-W02",
+      "english": "teacher",
+      "partOfSpeech": "명사",
+      "meaning": "선생님",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W02"
+        ],
+        "changes": [],
+        "sha256": "ab5f43ae21e7198c2529df3524800b3af74fd428e78ceba13793b20d97e9e60c"
+      }
+    },
+    {
+      "id": "L01-W03",
+      "english": "doctor",
+      "partOfSpeech": "명사",
+      "meaning": "의사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W03"
+        ],
+        "changes": [],
+        "sha256": "0d9704113f6005ff543482fa82bd4f9691df8e02dac3eb5e1f204be0b8c5d3e6"
+      }
+    },
+    {
+      "id": "L01-W04",
+      "english": "actor",
+      "partOfSpeech": "명사",
+      "meaning": "배우",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W04"
+        ],
+        "changes": [],
+        "sha256": "12b49884aaa27c2b86d3f873d5b6d03c10ab564bdbb2c9113fd23e9d58f5e423"
+      }
+    },
+    {
+      "id": "L01-W05",
+      "english": "pilot",
+      "partOfSpeech": "명사",
+      "meaning": "비행기 조종사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W05"
+        ],
+        "changes": [
+          "무엇을 조종하는 사람인지 분명하지 않음"
+        ],
+        "sha256": "e4cf185568151b1921ca8b4f8c16a206bb6ab631839dd5232e24b2f296ea2a49"
+      }
+    },
+    {
+      "id": "L01-W06",
+      "english": "writer",
+      "partOfSpeech": "명사",
+      "meaning": "작가",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W06"
+        ],
+        "changes": [],
+        "sha256": "870cc5a25f0587cadc48ccd4344613b15e2a2c266f3f5c3bf80757c18e23b8b2"
+      }
+    },
+    {
+      "id": "L01-W07",
+      "english": "friend",
+      "partOfSpeech": "명사",
+      "meaning": "친구",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W07"
+        ],
+        "changes": [],
+        "sha256": "faacf4913abb5746fefff90a2178899e66c3e45cf992fd04c5377d23c9eb7298"
+      }
+    },
+    {
+      "id": "L01-W08",
+      "english": "apple",
+      "partOfSpeech": "명사",
+      "meaning": "사과",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W08"
+        ],
+        "changes": [],
+        "sha256": "05defff9aabb09ee2914afa1fe06e35ec776c0b9e2aed4303cc8d063dcc57b22"
+      }
+    },
+    {
+      "id": "L01-W09",
+      "english": "umbrella",
+      "partOfSpeech": "명사",
+      "meaning": "우산",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W09"
+        ],
+        "changes": [],
+        "sha256": "1ab5ff89730a9a302b6188cf0abfca270b7ea56b3467b88dd3f9fbf3cc25f236"
+      }
+    },
+    {
+      "id": "L01-W10",
+      "english": "bag",
+      "partOfSpeech": "명사",
+      "meaning": "가방",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W10"
+        ],
+        "changes": [],
+        "sha256": "0f0ff9ce0387a22fd8145dbddd35954dde8700b43901a79927e2f9412db449c9"
+      }
+    },
+    {
+      "id": "L01-W11",
+      "english": "pen",
+      "partOfSpeech": "명사",
+      "meaning": "펜",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W11"
+        ],
+        "changes": [],
+        "sha256": "375b5006c1d9fb90e714801871bf59cd472ec26fb802b621f8c0e95b1866b773"
+      }
+    },
+    {
+      "id": "L01-W12",
+      "english": "hat",
+      "partOfSpeech": "명사",
+      "meaning": "모자",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W12"
+        ],
+        "changes": [],
+        "sha256": "77c448aeee995db7a4c2d4c00331af6dc79fa1f81baa1b12c3d07866ac5ae20c"
+      }
+    },
+    {
+      "id": "L01-W13",
+      "english": "clock",
+      "partOfSpeech": "명사",
+      "meaning": "시계(손목시계 제외)",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W13"
+        ],
+        "changes": [
+          "손목시계까지 포함하는 뜻으로 배울 수 있음"
+        ],
+        "sha256": "d516d8d877f02255dbe61d54660fab3f5d30accd853444386c6d8a433f49647d"
+      }
+    },
+    {
+      "id": "L01-W14",
+      "english": "wallet",
+      "partOfSpeech": "명사",
+      "meaning": "지갑",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W14"
+        ],
+        "changes": [],
+        "sha256": "46ea9ebe7cac61eaaf72697b6d35d770886bdb95d45f2dcedc80e75017226ae6"
+      }
+    },
+    {
+      "id": "L01-W15",
+      "english": "camera",
+      "partOfSpeech": "명사",
+      "meaning": "카메라",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-W15"
+        ],
+        "changes": [],
+        "sha256": "91688710417f55cad9d8afa408b4902e9190e33fcc7f00fa28d323d29627945e"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L01-S01",
+      "english": "I am a student.",
+      "meaning": "나는 학생이다.",
+      "patternId": "L01-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "student",
+          "a",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G01",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "c9ff71e6dbe13f080fb26d14d72ac5484b16da0b9c707c20770e4e4944f206bc"
+      }
+    },
+    {
+      "id": "L01-S02",
+      "english": "I am an actor.",
+      "meaning": "나는 배우다.",
+      "patternId": "L01-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "actor",
+          "an",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G01",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "ad5c3ea9cdf211f18d36438bd016b10ee5b7fd715c2b66f7e8a8e15a7c52bfec"
+      }
+    },
+    {
+      "id": "L01-S03",
+      "english": "You are a writer.",
+      "meaning": "너는 작가다.",
+      "patternId": "L01-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "writer",
+          "a",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G02",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "1e4abca4533e0ec4aad31c2e99a89c8189f2a3253eee88170467d5d940cb8ebc"
+      }
+    },
+    {
+      "id": "L01-S04",
+      "english": "You are my friend.",
+      "meaning": "너는 내 친구다.",
+      "patternId": "L01-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "friend",
+          "my",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G02",
+          "L01-R-G05"
+        ],
+        "changes": [],
+        "sha256": "f550682329989e8c1bd207cf4786cec029fe45935ab1594c95b9bb8c9253d0e4"
+      }
+    },
+    {
+      "id": "L01-S05",
+      "english": "This is an apple.",
+      "meaning": "이것은 사과다.",
+      "patternId": "L01-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "apple",
+          "an",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "d4a4f760e804e631f7c42848a048b27a257a67b4994632a526592f5e14f9b4ce"
+      }
+    },
+    {
+      "id": "L01-S06",
+      "english": "This is my wallet.",
+      "meaning": "이것은 내 지갑이다.",
+      "patternId": "L01-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "wallet",
+          "my",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G05"
+        ],
+        "changes": [],
+        "sha256": "9762cd7192e8968a9d41bc01186f895aac8614f40d462ecce52b42514fa043ee"
+      }
+    },
+    {
+      "id": "L01-S07",
+      "english": "This is a camera.",
+      "meaning": "이것은 카메라다.",
+      "patternId": "L01-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "camera",
+          "a",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "2444c986749c8ded7013beadefa37ad22b5cb1f3f72ab08dd08e216ae67a92e1"
+      }
+    },
+    {
+      "id": "L01-S08",
+      "english": "This is an umbrella.",
+      "meaning": "이것은 우산이다.",
+      "patternId": "L01-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "umbrella",
+          "an",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [],
+        "sha256": "e45eb27eed5d26f7b5ec2f3268d0e686773658e5d06dc22b1aed63a94d801a15"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L01-E01",
+      "sentenceId": "L01-S01",
+      "text": "이 문장에서는 I 뒤에 am을 쓰고, a/an 바로 뒤에 오는 student의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G01",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "27bcaa4a306b148f77c27fa93ba5a1d0e4d2daa70a77133fccf90e7f7608b2ab"
+      }
+    },
+    {
+      "id": "L01-E02",
+      "sentenceId": "L01-S02",
+      "text": "이 문장에서는 I 뒤에 am을 쓰고, a/an 바로 뒤에 오는 actor의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G01",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "fdb60439fe0ed2137dd0ac37b2c702646ad83398af25341fa85f2b4861879cab"
+      }
+    },
+    {
+      "id": "L01-E03",
+      "sentenceId": "L01-S03",
+      "text": "이 문장에서는 You 뒤에 are를 쓰고, a/an 바로 뒤에 오는 writer의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G02",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "df9d5e518373f1028796d6a94f5c93ee1fb502bc27d5503401fe3df94f6071ad"
+      }
+    },
+    {
+      "id": "L01-E04",
+      "sentenceId": "L01-S04",
+      "text": "이 문장에서는 You 뒤에 are를 쓰고, 같은 명사 friend 앞에는 my와 a를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G02",
+          "L01-R-G04",
+          "L01-R-G05"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음"
+        ],
+        "sha256": "eb8a91d0c37bf064acee8c56c6dc5097726fdbaca8fbdfe9ce9349c19e5fef01"
+      }
+    },
+    {
+      "id": "L01-E05",
+      "sentenceId": "L01-S05",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 apple의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "6a2db42daa17f92ab877568fa02d239b24b4250373c411287582d9533dfece5c"
+      }
+    },
+    {
+      "id": "L01-E06",
+      "sentenceId": "L01-S06",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, '내 지갑'은 my wallet으로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G05"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음"
+        ],
+        "sha256": "a5cd1b8aa59d7d5451841c6d09fc1d7408b2f019f42c4dc46a3dac84d6e07540"
+      }
+    },
+    {
+      "id": "L01-E07",
+      "sentenceId": "L01-S07",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 camera의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "7a075071fee5b2c6912da15bf1250294b341d7ece1956b93b1716a686c83e55b"
+      }
+    },
+    {
+      "id": "L01-E08",
+      "sentenceId": "L01-S08",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 umbrella의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-01",
+        "sourceIds": [
+          "L01-R-G03",
+          "L01-R-G04"
+        ],
+        "changes": [
+          "항상 적용되는 규칙처럼 읽힘. 관사나 my에 관한 설명도 일부 분명하지 않았음",
+          "a/an 바로 뒤에 오는 단어가 기준이라는 점이 분명하지 않았음"
+        ],
+        "sha256": "b89bedeb9cbcb71b1aeddd23c0d1dd6d3e5ed30a6e2bb66d6fe83ce5c4be312a"
+      }
+    }
+  ]
+}
