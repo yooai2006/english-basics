@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import type { FetchImplementation, JWK } from 'jose';
 import { getPlatformProxy } from 'wrangler';
 import { SIX_HOURS_MS } from '../shared/date.ts';
 import { answerTiles, deriveSessionProgress, isQuestion } from '../shared/learning.ts';
@@ -14,10 +16,12 @@ import type {
   AppStatePayload,
   ConflictResponsePayload,
   ContentData,
+  ExportRecordsPayload,
   Lesson,
   Question,
 } from '../shared/types.ts';
 import { createApp } from '../worker/app.ts';
+import { createAccessAuthenticator } from '../worker/auth.ts';
 import type { D1Database, D1PreparedStatement, D1Result, WorkerEnv } from '../worker/d1.ts';
 import devWorker from '../worker/dev.ts';
 import prodWorker from '../worker/index.ts';
@@ -1076,7 +1080,7 @@ test('4. 복습 기록이나 세션 행이 없어 0행 UPDATE가 되면 같은 b
       response: responseForQuestion(reviewQ, true),
     }),
   });
-  assert.equal(missingSessRes.status, 409);
+  assert.equal(missingSessRes.status, 404);
   const orphanSessAnswers = await h.rawDb
     .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
     .bind('user-a', missingSessAnswerId)
@@ -2062,4 +2066,531 @@ test('사용량: 복습 80개와 새 강의가 있는 하루가 쓰기 2,000행�
     h.metrics.rowsRead <= 100000,
     `Expected rows_read <= 100000, got ${h.metrics.rowsRead}`,
   );
+});
+
+test('3단계 Access JWT 연동: 유효한 RS256 토큰으로 소문자 sub 저장, logoutUrl 구분, 이메일 미저장', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const teamDomain = 'https://example-team.cloudflareaccess.com';
+  const policyAud = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  const subUpper = 'AABBCCDD-1122-4334-8556-778899AABBCC';
+  const nowMs = Date.UTC(2026, 11, 1, 1, 0, 0);
+  const nowSec = Math.floor(nowMs / 1000);
+
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const publicJwk: JWK = { ...(await exportJWK(publicKey)), kid: 'k-1', alg: 'RS256', use: 'sig' };
+  const fetchImpl: FetchImplementation = async () =>
+    new Response(JSON.stringify({ keys: [publicJwk] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  const token = await new SignJWT({
+    iss: teamDomain,
+    aud: [policyAud],
+    sub: subUpper,
+    type: 'app',
+    email: 'private-example@example.test',
+    exp: nowSec + 300,
+    nbf: nowSec - 10,
+    iat: nowSec - 10,
+  })
+    .setProtectedHeader({ alg: 'RS256', kid: 'k-1' })
+    .sign(privateKey);
+
+  const accessApp = createApp({
+    authenticate: createAccessAuthenticator({ fetchImpl, now: () => nowMs }),
+    allowedOrigins: (req) => [new URL(req.url).origin],
+    content: makeContent(1),
+    logoutUrl: '/cdn-cgi/access/logout',
+    now: () => nowMs,
+    random: () => 0.3,
+  });
+
+  const env: WorkerEnv = { DB: h.rawDb, TEAM_DOMAIN: teamDomain, POLICY_AUD: policyAud };
+  const stateRes = await accessApp.fetch(
+    new Request('https://app.example/api/state', {
+      headers: { 'Cf-Access-Jwt-Assertion': token },
+    }),
+    env,
+  );
+  assert.equal(stateRes.status, 200);
+  const stateText = await stateRes.text();
+  assert(!stateText.includes('private-example@example.test'));
+  const state = JSON.parse(stateText) as AppStatePayload;
+  assert.equal(state.logoutUrl, '/cdn-cgi/access/logout');
+
+  const startRes = await accessApp.fetch(
+    new Request('https://app.example/api/session', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://app.example',
+        'Content-Type': 'application/json',
+        'Cf-Access-Jwt-Assertion': token,
+      },
+      body: '{}',
+    }),
+    env,
+  );
+  assert.equal(startRes.status, 200);
+
+  const stored = await h.rawDb
+    .prepare('SELECT user_id FROM sessions')
+    .all<{ user_id: string }>();
+  assert.deepEqual(stored.results, [{ user_id: subUpper.toLowerCase() }]);
+
+  // Dev worker returns logoutUrl: null.
+  const devState = (await (
+    await devWorker.fetch(new Request('http://127.0.0.1:8787/api/state'), { DB: h.rawDb })
+  ).json()) as AppStatePayload;
+  assert.equal(devState.logoutUrl, null);
+});
+
+test('3단계 기록 내려받기: 사용자 분리, 민감·원문 필드 제외, 빈 기록, 단일 batch, 헤더와 405', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  // Non-GET -> 405
+  const postExport = await h.request('/api/export', { method: 'POST' });
+  assert.equal(postExport.status, 405);
+  assert.equal(postExport.headers.get('Allow'), 'GET');
+
+  // Empty user -> 200 with empty arrays & required headers.
+  const emptyRes = await h.request('/api/export');
+  assert.equal(emptyRes.status, 200);
+  assert.equal(
+    emptyRes.headers.get('Content-Disposition'),
+    'attachment; filename="english-basics-records.json"',
+  );
+  assert.equal(emptyRes.headers.get('Cache-Control'), 'no-store');
+  const emptyBody = (await emptyRes.json()) as ExportRecordsPayload;
+  assert.deepEqual(emptyBody, {
+    format: 'english-basics-export',
+    version: 1,
+    exportedAt: '2026-12-01T01:00:00.000Z',
+    sessions: [],
+    answers: [],
+    words: [],
+    lessons: [],
+  });
+
+  // Create data for user-a and user-b.
+  const sA = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const qA = sA.plan.steps.find(isQuestion)!;
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sA.sessionId,
+        slot: qA.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(qA, true),
+      }),
+    })).status,
+    200,
+  );
+  await h.rawDb
+    .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 1234)')
+    .bind('user-a')
+    .run();
+  await h.rawDb
+    .prepare(
+      'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+    )
+    .bind('user-a', 'L01-W01', '2026-12-04')
+    .run();
+
+  h.setUser('user-b');
+  const sB = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  assert(sB.sessionId !== sA.sessionId);
+
+  // Export for user-a uses exactly ONE read batch and excludes user-b, user_id, plan_json!
+  h.setUser('user-a');
+  const batchesBefore = h.metrics.batchCalls;
+  const callsBefore = h.metrics.calls;
+  const expRes = await h.request('/api/export');
+  assert.equal(expRes.status, 200);
+  assert.equal(h.metrics.batchCalls - batchesBefore, 1);
+  assert.equal(h.metrics.calls - callsBefore, 1);
+
+  const rawText = await expRes.text();
+  assert(!rawText.includes('user-a'));
+  assert(!rawText.includes('user-b'));
+  assert(!rawText.includes(sB.sessionId));
+  assert(!rawText.includes('plan_json'));
+  assert(!rawText.includes('planJson'));
+  assert(!rawText.includes('l1word1')); // No content text from plan_json!
+
+  const parsed = JSON.parse(rawText) as ExportRecordsPayload;
+  assert.equal(parsed.format, 'english-basics-export');
+  assert.equal(parsed.version, 1);
+  assert.equal(parsed.sessions.length, 1);
+  assert.equal(parsed.sessions[0].sessionId, sA.sessionId);
+  assert.equal(parsed.answers.length, 1);
+  assert.equal(parsed.answers[0].slot, qA.slot);
+  assert.equal(parsed.words.length, 1);
+  assert.equal(parsed.lessons.length, 1);
+});
+
+test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 문장 실패 시 롤백, 재실행, 입력·Origin 검증, 삭제 후 재시작과 404', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  // Validation checks on POST /api/delete
+  assert.equal((await h.request('/api/delete', { method: 'GET' })).status, 405);
+  assert.equal(
+    (await h.request('/api/delete', {
+      method: 'POST',
+      origin: 'https://evil.example',
+      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    })).status,
+    403,
+  );
+  assert.equal(
+    (await h.request('/api/delete', {
+      method: 'POST',
+      contentType: 'text/plain',
+      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    })).status,
+    415,
+  );
+  assert.equal(
+    (await h.request('/api/delete', {
+      method: 'POST',
+      body: JSON.stringify({ confirm: 'WRONG' }),
+    })).status,
+    400,
+  );
+  assert.equal(
+    (await h.request('/api/delete', {
+      method: 'POST',
+      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS', extra: true }),
+    })).status,
+    400,
+  );
+
+  // Seed all 4 tables for BOTH user-a and user-b.
+  const sA = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const qA = sA.plan.steps.find(isQuestion)!;
+  const oldAnswerIdA = crypto.randomUUID();
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sA.sessionId,
+        slot: qA.slot,
+        answerId: oldAnswerIdA,
+        response: responseForQuestion(qA, true),
+      }),
+    })).status,
+    200,
+  );
+  await h.rawDb
+    .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 100)')
+    .bind('user-a')
+    .run();
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-a', 'L01-W01', '2026-12-02')
+    .run();
+
+  h.setUser('user-b');
+  const sB = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  const qB = sB.plan.steps.find(isQuestion)!;
+  assert.equal(
+    (await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sB.sessionId,
+        slot: qB.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(qB, true),
+      }),
+    })).status,
+    200,
+  );
+  await h.rawDb
+    .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 100)')
+    .bind('user-b')
+    .run();
+  await h.rawDb
+    .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+    .bind('user-b', 'L01-W01', '2026-12-02')
+    .run();
+
+  // If the last statement of delete batch fails -> ALL 4 tables roll back!
+  h.setUser('user-a');
+  await h.rawDb
+    .prepare(
+      "CREATE TRIGGER fail_delete_last BEFORE INSERT ON lesson_progress WHEN NEW.user_id = '__fail_del__' BEGIN SELECT RAISE(ABORT, 'delete_last_failed'); END",
+    )
+    .run();
+  const failDeleteDb: D1Database = {
+    prepare: (sql) => h.rawDb.prepare(sql),
+    exec: (sql) => h.rawDb.exec(sql),
+    async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]) {
+      const failingLast = h.rawDb.prepare(
+        "INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES ('__fail_del__', 1, 0)",
+      );
+      return h.rawDb.batch<T>([...stmts, failingLast]);
+    },
+  };
+  const failedDelRes = await h.request('/api/delete', {
+    method: 'POST',
+    customDb: failDeleteDb,
+    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+  });
+  assert.equal(failedDelRes.status, 500);
+  for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
+    const c = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(c?.c, 1, `Expected ${table} to roll back on delete failure`);
+  }
+
+  // Real delete succeeds -> all 4 tables empty for user-a, all 4 tables intact for user-b!
+  const delRes = await h.request('/api/delete', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+  });
+  assert.equal(delRes.status, 200);
+  const delState = (await delRes.json()) as AppStatePayload;
+  assert.equal(delState.session, null);
+  assert.equal(delState.completedLessonCount, 0);
+  assert.equal(delState.masteredWordCount, 0);
+
+  for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
+    const cA = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-a')
+      .first<{ c: number }>();
+    const cB = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-b')
+      .first<{ c: number }>();
+    assert.equal(cA?.c, 0, `Expected ${table} empty for user-a`);
+    assert.equal(cB?.c, 1, `Expected ${table} preserved for user-b`);
+  }
+
+  // Deleting again when already empty still returns 200!
+  const delAgain = await h.request('/api/delete', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+  });
+  assert.equal(delAgain.status, 200);
+
+  // Sending old answerId to deleted session returns 404 (same as another user's session!).
+  const replayDeleted = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sA.sessionId,
+      slot: qA.slot,
+      answerId: oldAnswerIdA,
+      response: responseForQuestion(qA, true),
+    }),
+  });
+  const otherUserSess = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sB.sessionId,
+      slot: qB.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(qB, true),
+    }),
+  });
+  assert.equal(replayDeleted.status, 404);
+  assert.equal(otherUserSess.status, 404);
+  assert.deepEqual(await replayDeleted.json(), await otherUserSess.json());
+
+  // Can start fresh from Lesson 1 after delete!
+  const freshStart = await h.request('/api/session', { method: 'POST' });
+  assert.equal(freshStart.status, 200);
+  const freshState = (await freshStart.json()) as AppStatePayload;
+  assert.equal(freshState.session?.plan.lesson?.number, 1);
+});
+
+test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 내용만 다른 경우 학습 시작 취소', async (t) => {
+  async function assertAllTablesEmpty(db: D1Database, userId: string) {
+    for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
+      const c = await db
+        .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+        .bind(userId)
+        .first<{ c: number }>();
+      assert.equal(c?.c, 0, `Expected ${table} to be empty for ${userId}`);
+    }
+  }
+
+  // (1) Answer: read -> delete -> write => answer returns 404 (FK caught), ALL 4 tables stay 0 rows!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    const s = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const q0 = s.plan.steps.find(isQuestion)!;
+    const deleteBeforeAnswerWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        const del = await h.request('/api/delete', {
+          method: 'POST',
+          body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+        });
+        assert.equal(del.status, 200);
+      }
+    });
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: deleteBeforeAnswerWrite,
+      body: JSON.stringify({
+        sessionId: s.sessionId,
+        slot: q0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(ansRes.status, 404);
+    await assertAllTablesEmpty(h.rawDb, 'user-a');
+  }
+
+  // (2) Answer: write -> delete => answer commits first, then delete wipes ALL 4 tables!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    const s = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const q0 = s.plan.steps.find(isQuestion)!;
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: s.sessionId,
+        slot: q0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    const delRes = await h.request('/api/delete', {
+      method: 'POST',
+      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    });
+    assert.equal(delRes.status, 200);
+    await assertAllTablesEmpty(h.rawDb, 'user-a');
+  }
+
+  // (3) Session start (with existing records): read -> delete -> write => 409, ALL 4 tables stay 0 rows!
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 500)')
+      .bind('user-a')
+      .run();
+    await h.rawDb
+      .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+      .bind('user-a', 'L01-W01', '2026-12-01')
+      .run();
+
+    const deleteBeforeStartWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        const del = await h.request('/api/delete', {
+          method: 'POST',
+          body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+        });
+        assert.equal(del.status, 200);
+      }
+    });
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: deleteBeforeStartWrite,
+    });
+    assert.equal(startRes.status, 409);
+    await assertAllTablesEmpty(h.rawDb, 'user-a');
+  }
+
+  // (4) Session start: write -> delete => all 4 tables empty!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    assert.equal((await h.request('/api/session', { method: 'POST' })).status, 200);
+    assert.equal(
+      (await h.request('/api/delete', {
+        method: 'POST',
+        body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+      })).status,
+      200,
+    );
+    await assertAllTablesEmpty(h.rawDb, 'user-a');
+  }
+
+  // (5) Empty state: session start read -> delete -> write => valid (equivalent to delete then start: 200 + 1 fresh session)!
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    const deleteBeforeEmptyStart = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        assert.equal(
+          (await h.request('/api/delete', {
+            method: 'POST',
+            body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+          })).status,
+          200,
+        );
+      }
+    });
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: deleteBeforeEmptyStart,
+    });
+    assert.equal(startRes.status, 200);
+    const body = (await startRes.json()) as AppStatePayload;
+    assert.equal(body.session?.plan.lesson?.number, 1);
+  }
+
+  // (6) Same counts & same sums, DIFFERENT content in word_progress -> session start MUST abort (409) and create 0 sessions!
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 500)')
+      .bind('user-a')
+      .run();
+    await h.rawDb
+      .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)')
+      .bind('user-a', 'L01-W01', '2026-12-01')
+      .run();
+    await h.rawDb
+      .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
+      .bind('user-a', 'L01-W02', '2026-12-01')
+      .run();
+
+    // Swap stage & review_count between L01-W01 and L01-W02 right before write batch:
+    // COUNT(*) = 2, SUM(stage) = 1, SUM(review_count) = 1, SUM(mastered) = 0 — ALL IDENTICAL, ONLY CONTENT DIFFERS!
+    const swapContentBeforeStart = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb.batch([
+          h.rawDb
+            .prepare('UPDATE word_progress SET stage = 0, review_count = 0 WHERE user_id = ? AND word_id = ?')
+            .bind('user-a', 'L01-W01'),
+          h.rawDb
+            .prepare('UPDATE word_progress SET stage = 1, review_count = 1 WHERE user_id = ? AND word_id = ?')
+            .bind('user-a', 'L01-W02'),
+        ]);
+      }
+    });
+
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: swapContentBeforeStart,
+    });
+    assert.equal(startRes.status, 409);
+    const sessCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(sessCount?.c, 0);
+  }
 });

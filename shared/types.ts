@@ -140,6 +140,49 @@ export type AppStatePayload = {
   totalLessonCount: number;
   nextReview: NextReviewInfo | null;
   session: SessionPayload | null;
+  logoutUrl: string | null;
+};
+
+export type ExportSessionRecord = {
+  sessionId: string;
+  day: string;
+  status: SessionStatus;
+  startedAt: number;
+  lastActivityAt: number;
+  completedAt: number | null;
+  durationSeconds: number | null;
+  lessonCompletedAt: number | null;
+};
+
+export type ExportAnswerRecord = {
+  sessionId: string;
+  slot: string;
+  answerId: string;
+  correct: boolean;
+  answeredAt: number;
+};
+
+export type ExportWordRecord = {
+  wordId: string;
+  stage: number;
+  mastered: boolean;
+  nextReviewDay: string | null;
+  reviewCount: number;
+};
+
+export type ExportLessonRecord = {
+  lessonNumber: number;
+  completedAt: number;
+};
+
+export type ExportRecordsPayload = {
+  format: 'english-basics-export';
+  version: 1;
+  exportedAt: string;
+  sessions: ExportSessionRecord[];
+  answers: ExportAnswerRecord[];
+  words: ExportWordRecord[];
+  lessons: ExportLessonRecord[];
 };
 
 export type AnswerValue = number | number[];

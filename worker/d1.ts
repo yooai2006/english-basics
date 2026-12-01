@@ -29,4 +29,6 @@ export interface D1Database {
 
 export type WorkerEnv = {
   DB: D1Database;
+  TEAM_DOMAIN?: string;
+  POLICY_AUD?: string;
 };

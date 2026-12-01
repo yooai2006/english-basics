@@ -4,6 +4,7 @@ import { isQuestion, stepProgress, summarizeSession } from '../shared/learning.t
 import { estimateStudySeconds } from '../shared/review.ts';
 import type {
   AppStatePayload,
+  ExportRecordsPayload,
   NextReviewInfo,
   Question,
   SentenceQuestion,
@@ -16,13 +17,23 @@ import {
   clientReducer,
   hasUnsavedAnswer,
   initialClientState,
+  runDeleteRecords,
+  runExportRecords,
   runLoadState,
   runReturnHome,
   runStartSession,
   runSubmitAnswer,
+  runSyncAfterDeletedSession,
   stepKey,
 } from './client.ts';
-import type { ActiveClientState, ClientAction, HomeClientState } from './client.ts';
+import type {
+  ActiveClientState,
+  ClientAction,
+  HomeClientState,
+  SettingsClientState,
+} from './client.ts';
+import { createSpeechController, speakableTextForStep } from './speech.ts';
+import type { SpeechController } from './speech.ts';
 
 const siteName = '영어 왕초보';
 
@@ -57,6 +68,40 @@ function formatNextReview(nextReview: NextReviewInfo | null): string {
   return `${nextReview.day} (${nextReview.count}개)`;
 }
 
+function downloadExportFile(data: ExportRecordsPayload): void {
+  const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'english-basics-records.json';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function reloadForLogin(): void {
+  window.location.reload();
+}
+
+function LoginExpiredBanner({ unsaved }: { unsaved: boolean }) {
+  return (
+    <div role="alert" className="banner danger">
+      <p>로그인이 만료되었어요. 다시 로그인해 주세요.</p>
+      {unsaved && <p>다시 로그인하면 저장되지 않은 답이 사라질 수 있어요.</p>}
+      <button type="button" className="secondary-btn" onClick={reloadForLogin}>
+        다시 로그인
+      </button>
+    </div>
+  );
+}
+
 function Home({
   state,
   heading,
@@ -86,7 +131,8 @@ function Home({
       : null
     : appState.nextLesson;
 
-  const hasWorkToday = Boolean(activeSession) || appState.dueReviewCount > 0 || appState.nextLesson !== null;
+  const hasWorkToday =
+    Boolean(activeSession) || appState.dueReviewCount > 0 || appState.nextLesson !== null;
 
   let title = '오늘의 학습';
   let eyebrow = appState.today;
@@ -108,11 +154,7 @@ function Home({
           <p>{state.notice}</p>
         </div>
       )}
-      {state.authError && (
-        <div role="alert" className="banner danger">
-          <p>로그인이 필요해요. 다시 로그인해 주세요.</p>
-        </div>
-      )}
+      {state.authError && <LoginExpiredBanner unsaved={false} />}
       {state.error && (
         <div role="alert" className="banner danger">
           <p>{state.error}</p>
@@ -152,9 +194,7 @@ function Home({
                 </dd>
               </div>
               {activeLesson && (
-                <>
-                  <div><dt>새 강의</dt><dd>{activeLesson.number}강 · 문장 {activeLesson.sentenceCount}개</dd></div>
-                </>
+                <div><dt>새 강의</dt><dd>{activeLesson.number}강 · 문장 {activeLesson.sentenceCount}개</dd></div>
               )}
               <div>
                 <dt>예상 시간</dt>
@@ -186,6 +226,234 @@ function Home({
   );
 }
 
+function DeleteConfirmDialog({
+  deleting,
+  onConfirm,
+  onCancel,
+  returnFocusTo,
+}: {
+  deleting: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  returnFocusTo: RefObject<HTMLButtonElement | null>;
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const returnEl = returnFocusTo.current;
+    cancelRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (!deleting) onCancel();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = [cancelRef.current, confirmRef.current].filter(
+          (el): el is HTMLButtonElement => el !== null && !el.disabled,
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (document.activeElement === first || !focusables.includes(document.activeElement as HTMLButtonElement)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !focusables.includes(document.activeElement as HTMLButtonElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      returnEl?.focus();
+    };
+  }, [deleting, onCancel, returnFocusTo]);
+
+  return (
+    <div
+      className="dialog-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (!deleting) onCancel();
+      }}
+    >
+      <div
+        className="dialog panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-dialog-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="delete-dialog-title">내 기록을 모두 삭제할까요?</h2>
+        <p className="dialog-warn">삭제하면 되돌릴 수 없으며, 모든 기기의 학습 기록이 삭제돼요.</p>
+        <p>삭제하기 전에 먼저 기록 내려받기로 백업할 수 있어요.</p>
+        <p>삭제된 데이터는 D1 복구 기능에 최대 7일 동안 남을 수 있어요.</p>
+        <p>Cloudflare Access 계정과 로그인 기록은 함께 삭제되지 않아요.</p>
+        <div className="dialog-actions">
+          <button
+            ref={cancelRef}
+            type="button"
+            className="exit"
+            disabled={deleting}
+            onClick={onCancel}
+          >
+            취소
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            className="danger-btn"
+            disabled={deleting}
+            onClick={onConfirm}
+          >
+            {deleting ? '삭제 중...' : '기록 삭제'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Settings({
+  state,
+  heading,
+  onExport,
+  onDelete,
+  onBack,
+}: {
+  state: SettingsClientState;
+  heading: Ref<HTMLHeadingElement>;
+  onExport: () => void;
+  onDelete: () => Promise<boolean>;
+  onBack: () => void;
+}) {
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const isDevDb = state.appState.logoutUrl === null;
+
+  return (
+    <>
+      {state.notice && (
+        <div role="status" className="banner info">
+          <p>{state.notice}</p>
+        </div>
+      )}
+      {state.authError && <LoginExpiredBanner unsaved={false} />}
+      <section className="panel settings">
+        <p className="eyebrow">설정 · 안내</p>
+        <h1 ref={heading} tabIndex={-1}>학습 기록과 서비스 안내</h1>
+
+        <section className="settings-section">
+          <h2>저장하는 정보</h2>
+          <p>
+            로그인 확인용 사용자 ID, 학습 날짜·상태·시각·문제 구성, 답변 ID·정답 여부·저장 시각,
+            단어별 복습 단계와 날짜, 완료한 강의와 학습 시간을 저장해요.
+          </p>
+          <p>앱의 DB에는 이메일과 고른 답을 저장하지 않아요.</p>
+        </section>
+
+        <section className="settings-section">
+          <h2>저장 환경과 Cloudflare</h2>
+          {isDevDb ? (
+            <p>
+              현재는 이 PC의 개발용 DB를 사용하고 있어요. 실제 서비스에서는 로그인과 저장에
+              Cloudflare를 사용해요.
+            </p>
+          ) : (
+            <p>로그인과 학습 기록 저장에 Cloudflare를 사용해요.</p>
+          )}
+          <p>
+            Cloudflare Access는 이메일과 로그인 기록을 따로 처리하며, 데이터가 한국에만 저장된다고
+            보장하지 않아요.
+          </p>
+          <p>
+            Cloudflare에서 사용자를 삭제했다가 다시 추가하면 기존 기록과 연결되지 않을 수 있어요.
+          </p>
+        </section>
+
+        <section className="settings-section">
+          <h2>AI 제작·검수 안내</h2>
+          <p>AI로 만들고 AI로 검수했으며, 사람이 전체를 감수하지 않았습니다.</p>
+        </section>
+
+        <section className="settings-section">
+          <h2>기록 관리</h2>
+          <p>내려받은 파일을 다시 불러오는 기능은 없어요.</p>
+          {state.exportError && (
+            <div role="alert" className="banner danger">
+              <p>{state.exportError}</p>
+            </div>
+          )}
+          {state.deleteError && (
+            <div role="alert" className="banner danger">
+              <p>{state.deleteError}</p>
+            </div>
+          )}
+          <div className="settings-actions">
+            <button
+              type="button"
+              className="secondary-btn"
+              disabled={state.exportStatus === 'loading' || state.deleteStatus === 'deleting'}
+              onClick={onExport}
+            >
+              {state.exportStatus === 'loading' ? '내려받는 중...' : '기록 내려받기'}
+            </button>
+            <button
+              ref={deleteTriggerRef}
+              type="button"
+              className="danger-btn"
+              disabled={state.deleteStatus === 'deleting'}
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              내 기록 삭제
+            </button>
+          </div>
+        </section>
+
+        {state.appState.logoutUrl && (
+          <section className="settings-section">
+            <h2>로그아웃</h2>
+            <p>로그아웃하면 같은 조직의 다른 Access 앱에서도 로그아웃될 수 있어요.</p>
+            <a className="button-link exit" href={state.appState.logoutUrl}>
+              로그아웃
+            </a>
+          </section>
+        )}
+
+        <button
+          type="button"
+          className="primary"
+          disabled={state.deleteStatus === 'deleting'}
+          onClick={onBack}
+        >
+          홈으로
+        </button>
+      </section>
+
+      {showDeleteDialog && (
+        <DeleteConfirmDialog
+          deleting={state.deleteStatus === 'deleting'}
+          returnFocusTo={deleteTriggerRef}
+          onCancel={() => setShowDeleteDialog(false)}
+          onConfirm={() => {
+            void onDelete().then(() => setShowDeleteDialog(false));
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 function Arrangement({
   step,
   state,
@@ -199,7 +467,11 @@ function Arrangement({
 }) {
   const available = useRef(new Map<number, HTMLButtonElement>());
   const pendingFocus = useRef<number | 'confirm' | null>(null);
-  const locked = state.feedback !== null || state.saveStatus !== 'idle' || state.pendingAttempt !== null;
+  const locked =
+    state.feedback !== null ||
+    state.saveStatus !== 'idle' ||
+    state.pendingAttempt !== null ||
+    state.deletedSyncError !== null;
   const selected = state.selected.map((id) => step.tiles.find((tile) => tile.id === id)!);
 
   useLayoutEffect(() => {
@@ -265,12 +537,18 @@ function Study({
   state,
   heading,
   dispatch,
+  speech,
+  speechAvailable,
   onSubmit,
+  onRetryDeletedSync,
 }: {
   state: ActiveClientState;
   heading: Ref<HTMLHeadingElement>;
   dispatch: Dispatch<ClientAction>;
+  speech: SpeechController;
+  speechAvailable: boolean;
   onSubmit: () => void;
+  onRetryDeletedSync: () => void;
 }) {
   const { label, current, total } = stepProgress(state.queue, state.index, state.round);
   const key = stepKey(state);
@@ -282,8 +560,29 @@ function Study({
 
   const question = isQuestion(step);
   const answered = state.feedback !== null;
-  const inputLocked = answered || state.saveStatus !== 'idle' || state.pendingAttempt !== null;
+  const inputLocked =
+    answered ||
+    state.saveStatus !== 'idle' ||
+    state.pendingAttempt !== null ||
+    state.deletedSyncError !== null;
   const allowNext = !question || answered;
+
+  const speakable = speechAvailable ? speakableTextForStep(step, answered) : null;
+  const promptSpeakable =
+    speakable && (step.kind === 'study' || step.kind === 'word' || (step.kind === 'review' && step.direction === 'en-to-ko'))
+      ? speakable
+      : null;
+  const answerSpeakable =
+    speakable && answered && (step.kind === 'sentence' || (step.kind === 'review' && step.direction === 'ko-to-en'))
+      ? speakable
+      : null;
+
+  useEffect(() => {
+    speech.stop();
+    return () => {
+      speech.stop();
+    };
+  }, [key, speech]);
 
   const instruction =
     step.kind === 'study'
@@ -332,10 +631,13 @@ function Study({
           <p>{state.notice}</p>
         </div>
       )}
-      {state.authError && (
+      {state.authError && <LoginExpiredBanner unsaved={state.authError.unsaved} />}
+      {state.deletedSyncError && (
         <div role="alert" className="banner danger">
-          <p>로그인이 필요해요. 다시 로그인해 주세요.</p>
-          {state.authError.unsaved && <p>저장되지 않은 답이 있어요.</p>}
+          <p>{state.deletedSyncError}</p>
+          <button type="button" className="secondary-btn" onClick={onRetryDeletedSync}>
+            다시 시도
+          </button>
         </div>
       )}
       <div className="progress">
@@ -345,15 +647,26 @@ function Study({
       <section className="panel study">
         <div className="prompt">
           <p className="eyebrow">{instruction}</p>
-          {step.kind === 'sentence' ? (
-            <h1 ref={heading} tabIndex={-1}>{step.sentence.meaning}</h1>
-          ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
-            <h1 ref={heading} tabIndex={-1}>{step.word.meaning}</h1>
-          ) : (
-            <h1 ref={heading} tabIndex={-1} lang="en">
-              {step.kind === 'pattern' ? step.pattern.form : step.word.english}
-            </h1>
-          )}
+          <div className="prompt-row">
+            {step.kind === 'sentence' ? (
+              <h1 ref={heading} tabIndex={-1}>{step.sentence.meaning}</h1>
+            ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
+              <h1 ref={heading} tabIndex={-1}>{step.word.meaning}</h1>
+            ) : (
+              <h1 ref={heading} tabIndex={-1} lang="en">
+                {step.kind === 'pattern' ? step.pattern.form : step.word.english}
+              </h1>
+            )}
+            {promptSpeakable && (
+              <button
+                type="button"
+                className="speak-btn"
+                onClick={() => speech.speak(promptSpeakable)}
+              >
+                발음 듣기
+              </button>
+            )}
+          </div>
         </div>
         <div className="interaction">
           {step.kind === 'study' && <p className="meaning">{step.word.meaning}</p>}
@@ -395,7 +708,7 @@ function Study({
           {question && state.saveStatus === 'error' && !state.authError && (
             <div ref={feedbackRef} className="feedback incorrect">
               <p className="verdict">저장하지 못했어요</p>
-              <p>네트워크 상태를 확인한 뒤 다시 저장해 주세요.</p>
+              <p>{state.saveErrorMessage ?? '네트워크 상태를 확인한 뒤 다시 저장해 주세요.'}</p>
             </div>
           )}
           {question && answered && (
@@ -414,6 +727,15 @@ function Study({
                   step.word.meaning
                 )}
               </p>
+              {answerSpeakable && (
+                <button
+                  type="button"
+                  className="speak-btn"
+                  onClick={() => speech.speak(answerSpeakable)}
+                >
+                  발음 듣기
+                </button>
+              )}
               {step.kind === 'sentence' && <p><MixedText text={step.explanation} /></p>}
             </div>
           )}
@@ -425,7 +747,7 @@ function Study({
             ref={confirm}
             className="primary"
             type="button"
-            disabled={!allowNext && !canConfirmAnswer(state)}
+            disabled={state.deletedSyncError !== null || (!allowNext && !canConfirmAnswer(state))}
             onKeyDown={(event) => {
               if (event.repeat) event.preventDefault();
             }}
@@ -434,6 +756,7 @@ function Study({
                 if (question && lockedAt.current?.key === key && performance.now() - lockedAt.current.time < 400) {
                   return;
                 }
+                speech.stop();
                 dispatch({ type: 'next', key });
                 return;
               }
@@ -582,8 +905,16 @@ function ExitDialog({
   );
 }
 
-export function App({ apiClient }: { apiClient?: ApiClient }) {
+export function App({
+  apiClient,
+  speechController,
+}: {
+  apiClient?: ApiClient;
+  speechController?: SpeechController;
+}) {
   const api = useMemo(() => apiClient ?? createFetchApiClient(), [apiClient]);
+  const speech = useMemo(() => speechController ?? createSpeechController(), [speechController]);
+  const [speechAvailable, setSpeechAvailable] = useState(() => speech.getVoice() !== null);
   const [state, dispatch] = useReducer(clientReducer, initialClientState);
   const [showExit, setShowExit] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -596,8 +927,15 @@ export function App({ apiClient }: { apiClient?: ApiClient }) {
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
+      speech.stop();
     };
-  }, []);
+  }, [speech]);
+
+  useEffect(() => {
+    const refreshVoice = () => setSpeechAvailable(speech.getVoice() !== null);
+    refreshVoice();
+    return speech.subscribe(refreshVoice);
+  }, [speech]);
 
   const nextRequestId = useCallback(() => {
     requestSeq.current += 1;
@@ -641,16 +979,37 @@ export function App({ apiClient }: { apiClient?: ApiClient }) {
   }, [api, nextRequestId]);
 
   const handleReturnHome = useCallback(() => {
+    speech.stop();
     setShowExit(false);
     const requestId = nextRequestId();
     return runReturnHome(api, dispatch, requestId, () => unmountedRef.current);
-  }, [api, nextRequestId]);
+  }, [api, nextRequestId, speech]);
 
   return (
     <>
       <header className="topbar">
         <div className="wrap topbar-inner">
           <span className="brand">{siteName}</span>
+          {state.view === 'home' && (
+            <button
+              className="exit"
+              type="button"
+              disabled={state.starting}
+              onClick={() => dispatch({ type: 'open_settings' })}
+            >
+              설정·안내
+            </button>
+          )}
+          {state.view === 'settings' && (
+            <button
+              className="exit"
+              type="button"
+              disabled={state.deleteStatus === 'deleting'}
+              onClick={() => dispatch({ type: 'close_settings' })}
+            >
+              홈으로
+            </button>
+          )}
           {state.view === 'active' && (
             <button className="exit" type="button" onClick={() => setShowExit(true)}>
               나가기
@@ -678,11 +1037,14 @@ export function App({ apiClient }: { apiClient?: ApiClient }) {
             <section className="panel">
               <h1 ref={heading} tabIndex={-1}>다시 로그인해 주세요</h1>
               <p className="inline-note">
-                로그인이 필요해요. 다시 로그인한 뒤 이용해 주세요.
+                로그인이 만료되었어요. 다시 로그인한 뒤 이용해 주세요.
               </p>
               {state.unsaved && (
-                <p className="inline-note">저장되지 않은 답이 있어요.</p>
+                <p className="inline-note">다시 로그인하면 저장되지 않은 답이 사라질 수 있어요.</p>
               )}
+              <button className="primary" type="button" onClick={reloadForLogin}>
+                다시 로그인
+              </button>
             </section>
           )}
           {state.view === 'home' && (
@@ -693,17 +1055,46 @@ export function App({ apiClient }: { apiClient?: ApiClient }) {
               onOpenComplete={() => dispatch({ type: 'open_complete' })}
             />
           )}
+          {state.view === 'settings' && (
+            <Settings
+              state={state}
+              heading={heading}
+              onExport={() =>
+                void runExportRecords(
+                  state,
+                  api,
+                  dispatch,
+                  downloadExportFile,
+                  () => unmountedRef.current,
+                )
+              }
+              onDelete={() =>
+                runDeleteRecords(state, api, dispatch, () => unmountedRef.current)
+              }
+              onBack={() => dispatch({ type: 'close_settings' })}
+            />
+          )}
           {state.view === 'active' && (
             <Study
               state={state}
               heading={heading}
               dispatch={dispatch}
+              speech={speech}
+              speechAvailable={speechAvailable}
               onSubmit={() =>
                 void runSubmitAnswer(state, api, dispatch, undefined, {
                   getCurrentState: () => stateRef.current,
                   nextRequestId,
                   isCancelled: () => unmountedRef.current,
                 })
+              }
+              onRetryDeletedSync={() =>
+                void runSyncAfterDeletedSession(
+                  state,
+                  api,
+                  dispatch,
+                  () => unmountedRef.current,
+                )
               }
             />
           )}

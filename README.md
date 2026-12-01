@@ -40,5 +40,10 @@ Node.js 22에서 실행합니다.
 
 | 용도 | 시작 파일 | 설정 파일 | 동작 차이 |
 | --- | --- | --- | --- |
-| 실제 서비스 | `worker/index.ts` | `wrangler.jsonc` | 3단계에서 Access 로그인을 연결할 때까지 모든 `/api/*` 요청에 401을 반환합니다. 개발용 코드를 불러오지 않으며 `build/` 정적 파일과 `/api/*` Worker 우선 실행 설정을 포함합니다. |
+| 실제 서비스 | `worker/index.ts` | `wrangler.jsonc` | `Cf-Access-Jwt-Assertion` 헤더의 Cloudflare Access JWT(`RS256`)를 `TEAM_DOMAIN`과 `POLICY_AUD` 환경 값으로 검증합니다. 환경 값이 없거나 형식이 다르면 네트워크를 쓰지 않고 401을 반환합니다. 개발용 코드를 불러오지 않으며 `build/` 정적 파일과 `/api/*` Worker 우선 실행 설정을 포함합니다. |
 | 개발용 | `worker/dev.ts` | `wrangler.dev.jsonc` | 요청 주소가 `localhost` 또는 `127.0.0.1`일 때만 고정 사용자(`dev-user`)로 동작하며 그 외 주소는 403으로 거부합니다. 허용 출처는 `http://127.0.0.1:5173`, `http://localhost:5173`만 허용하고 정적 파일 설정은 포함하지 않습니다. |
+
+실제 서비스 환경 값 이름:
+- `TEAM_DOMAIN`: `https://<팀 이름>.cloudflareaccess.com` (경로·포트·끝 슬래시 없음)
+- `POLICY_AUD`: 소문자 16진수 64자리 Access 애플리케이션 AUD
+- 배포용 로컬 설정은 git에서 제외된 `wrangler.local.jsonc`에 두고 저장소에 커밋하지 않습니다.

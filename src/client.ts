@@ -3,6 +3,7 @@ import type {
   AnswerResponsePayload,
   AnswerValue,
   AppStatePayload,
+  ExportRecordsPayload,
   SessionPayload,
   Step,
 } from '../shared/types.ts';
@@ -10,6 +11,8 @@ import type { ApiClient } from './api.ts';
 
 export const CONFLICT_NOTICE =
   '다른 기기에서 진행한 내용이 있거나 학습이 만료되어 최신 상태로 바꿨어요.';
+export const DELETED_SESSION_NOTICE = '학습 기록이 삭제되어 최신 상태로 바꿨어요.';
+export const DELETED_ALL_NOTICE = '모든 학습 기록을 삭제했어요.';
 
 export type PendingAttempt = {
   slot: string;
@@ -34,7 +37,9 @@ export type ActiveClientState = ClientMeta & {
   selected: number[];
   feedback: boolean | null;
   saveStatus: 'idle' | 'saving' | 'error';
+  saveErrorMessage: string | null;
   pendingAttempt: PendingAttempt | null;
+  deletedSyncError: string | null;
   notice: string | null;
   authError: { unsaved: boolean } | null;
 };
@@ -44,6 +49,17 @@ export type HomeClientState = ClientMeta & {
   appState: AppStatePayload;
   starting: boolean;
   error: string | null;
+  notice: string | null;
+  authError: boolean;
+};
+
+export type SettingsClientState = ClientMeta & {
+  view: 'settings';
+  appState: AppStatePayload;
+  exportStatus: 'idle' | 'loading' | 'error';
+  exportError: string | null;
+  deleteStatus: 'idle' | 'deleting' | 'error';
+  deleteError: string | null;
   notice: string | null;
   authError: boolean;
 };
@@ -60,6 +76,7 @@ export type ClientState =
   | (ClientMeta & { view: 'load_error'; message: string })
   | (ClientMeta & { view: 'auth_required'; unsaved: boolean })
   | HomeClientState
+  | SettingsClientState
   | ActiveClientState
   | CompleteClientState;
 
@@ -73,17 +90,28 @@ export type ClientAction =
   | { type: 'home_refresh_end'; requestId: number; homeEntryId: number }
   | { type: 'start_pending'; requestId: number }
   | { type: 'start_ok'; requestId: number; appState: AppStatePayload }
+  | { type: 'start_conflict'; requestId: number; appState: AppStatePayload; message: string }
   | { type: 'start_error'; requestId: number; message: string }
   | { type: 'start_unauthorized'; requestId: number }
+  | { type: 'open_settings' }
+  | { type: 'close_settings' }
+  | { type: 'export_start' }
+  | { type: 'export_ok' }
+  | { type: 'export_error'; message: string }
+  | { type: 'export_unauthorized' }
+  | { type: 'delete_start' }
+  | { type: 'delete_ok'; appState: AppStatePayload }
+  | { type: 'delete_error'; message: string }
+  | { type: 'delete_unauthorized' }
   | { type: 'open_complete' }
-  | { type: 'return_home'; requestId?: number; appState?: AppStatePayload }
+  | { type: 'return_home'; requestId?: number; appState?: AppStatePayload; notice?: string | null }
   | { type: 'dismiss_notice' }
   | ({ key: string } & (
       | { type: 'choose'; index: number }
       | { type: 'tile'; id: number }
       | { type: 'save_start'; entryId: number; attempt: PendingAttempt }
       | { type: 'save_ok'; entryId: number; answerId: string; data: AnswerResponsePayload }
-      | { type: 'save_error'; entryId: number; answerId: string }
+      | { type: 'save_error'; entryId: number; answerId: string; message?: string }
       | {
           type: 'save_conflict';
           entryId: number;
@@ -91,6 +119,9 @@ export type ClientAction =
           appState: AppStatePayload;
           message: string;
         }
+      | { type: 'save_not_found_ok'; entryId: number; answerId: string; appState: AppStatePayload }
+      | { type: 'save_not_found_error'; entryId: number; answerId: string; message: string }
+      | { type: 'save_not_found_unauthorized'; entryId: number; answerId: string }
       | { type: 'save_unauthorized'; entryId: number; answerId: string }
       | { type: 'next' }
     ));
@@ -138,14 +169,18 @@ export function enterActiveSession(
     selected: [],
     feedback: null,
     saveStatus: 'idle',
+    saveErrorMessage: null,
     pendingAttempt: null,
+    deletedSyncError: null,
     notice,
     authError: null,
   };
 }
 
 export function canConfirmAnswer(state: ActiveClientState): boolean {
-  if (state.feedback !== null || state.saveStatus === 'saving') return false;
+  if (state.feedback !== null || state.saveStatus === 'saving' || state.deletedSyncError !== null) {
+    return false;
+  }
   if (state.pendingAttempt !== null) return true;
   const step = state.queue[state.index];
   if (!step || !isQuestion(step)) return false;
@@ -223,11 +258,24 @@ function matchesPendingSave(
   );
 }
 
+function matchesEntryAndAnswer(
+  state: ActiveClientState,
+  action: { key: string; entryId: number; answerId: string },
+): boolean {
+  return (
+    state.entryId === action.entryId &&
+    stepKey(state) === action.key &&
+    state.pendingAttempt !== null &&
+    state.pendingAttempt.answerId === action.answerId
+  );
+}
+
 export function clientReducer(state: ClientState, action: ClientAction): ClientState {
   switch (action.type) {
     case 'load_start': {
-      // Never pull user out of an active/complete study screen on a background load.
-      if (state.view === 'active' || state.view === 'complete') return state;
+      if (state.view === 'active' || state.view === 'complete' || state.view === 'settings') {
+        return state;
+      }
       if (state.view === 'home' && state.starting) return state;
       if (state.view === 'home') {
         return {
@@ -244,7 +292,9 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
     }
     case 'load_ok': {
       if (state.pendingLoadId !== action.requestId) return state;
-      if (state.view === 'active' || state.view === 'complete') return state;
+      if (state.view === 'active' || state.view === 'complete' || state.view === 'settings') {
+        return state;
+      }
       if (state.view === 'home' && state.starting) return state;
       return {
         view: 'home',
@@ -260,7 +310,9 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
     }
     case 'load_error': {
       if (state.pendingLoadId !== action.requestId) return state;
-      if (state.view === 'active' || state.view === 'complete') return state;
+      if (state.view === 'active' || state.view === 'complete' || state.view === 'settings') {
+        return state;
+      }
       if (state.view === 'home') {
         if (state.starting) return state;
         return {
@@ -279,7 +331,9 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
     }
     case 'load_unauthorized': {
       if (state.pendingLoadId !== action.requestId) return state;
-      if (state.view === 'active' || state.view === 'complete') return state;
+      if (state.view === 'active' || state.view === 'complete' || state.view === 'settings') {
+        return state;
+      }
       return {
         view: 'auth_required',
         entryId: state.entryId,
@@ -365,12 +419,91 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         authError: false,
       };
     }
+    case 'start_conflict': {
+      if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
+      return applyConflictState(action.appState, action.message, state.entryId + 1);
+    }
     case 'start_error':
       if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
       return { ...state, pendingStartId: null, starting: false, error: action.message };
     case 'start_unauthorized':
       if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
       return { ...state, pendingStartId: null, starting: false, authError: true };
+    case 'open_settings': {
+      // Only accessible from Home; never open during active study.
+      if (state.view !== 'home' || state.starting) return state;
+      return {
+        view: 'settings',
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        pendingStartId: null,
+        appState: state.appState,
+        exportStatus: 'idle',
+        exportError: null,
+        deleteStatus: 'idle',
+        deleteError: null,
+        notice: null,
+        authError: false,
+      };
+    }
+    case 'close_settings': {
+      if (state.view !== 'settings' || state.deleteStatus === 'deleting') return state;
+      return {
+        view: 'home',
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        pendingStartId: null,
+        appState: state.appState,
+        starting: false,
+        error: null,
+        notice: state.notice,
+        authError: false,
+      };
+    }
+    case 'export_start':
+      if (state.view !== 'settings' || state.exportStatus === 'loading') return state;
+      return { ...state, exportStatus: 'loading', exportError: null, authError: false };
+    case 'export_ok':
+      if (state.view !== 'settings') return state;
+      return { ...state, exportStatus: 'idle', exportError: null };
+    case 'export_error':
+      if (state.view !== 'settings') return state;
+      return { ...state, exportStatus: 'error', exportError: action.message };
+    case 'export_unauthorized':
+      if (state.view !== 'settings') return state;
+      return { ...state, exportStatus: 'idle', authError: true };
+    case 'delete_start':
+      if (state.view !== 'settings' || state.deleteStatus === 'deleting') return state;
+      return {
+        ...state,
+        pendingLoadId: null,
+        deleteStatus: 'deleting',
+        deleteError: null,
+        notice: null,
+        authError: false,
+      };
+    case 'delete_ok':
+      if (state.view !== 'settings') return state;
+      return {
+        ...state,
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        appState: action.appState,
+        deleteStatus: 'idle',
+        deleteError: null,
+        notice: DELETED_ALL_NOTICE,
+        authError: false,
+      };
+    case 'delete_error':
+      if (state.view !== 'settings') return state;
+      return {
+        ...state,
+        deleteStatus: 'error',
+        deleteError: action.message,
+      };
+    case 'delete_unauthorized':
+      if (state.view !== 'settings') return state;
+      return { ...state, deleteStatus: 'idle', authError: true };
     case 'open_complete':
       if (state.view !== 'home' || state.appState.session?.status !== 'completed') return state;
       return {
@@ -385,7 +518,10 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
     case 'return_home': {
       const nextAppState =
         action.appState ??
-        (state.view === 'home' || state.view === 'active' || state.view === 'complete'
+        (state.view === 'home' ||
+        state.view === 'active' ||
+        state.view === 'complete' ||
+        state.view === 'settings'
           ? state.appState
           : null);
       if (!nextAppState) return state;
@@ -397,12 +533,17 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         appState: nextAppState,
         starting: false,
         error: null,
-        notice: null,
+        notice: action.notice ?? null,
         authError: false,
       };
     }
     case 'dismiss_notice':
-      if (state.view === 'active' || state.view === 'home' || state.view === 'complete') {
+      if (
+        state.view === 'active' ||
+        state.view === 'home' ||
+        state.view === 'complete' ||
+        state.view === 'settings'
+      ) {
         return { ...state, notice: null };
       }
       return state;
@@ -417,6 +558,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         state.feedback !== null ||
         state.saveStatus !== 'idle' ||
         state.pendingAttempt !== null ||
+        state.deletedSyncError !== null ||
         (step.kind !== 'review' && step.kind !== 'word') ||
         action.index < 0 ||
         action.index >= step.options.length
@@ -430,6 +572,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         state.feedback !== null ||
         state.saveStatus !== 'idle' ||
         state.pendingAttempt !== null ||
+        state.deletedSyncError !== null ||
         step.kind !== 'sentence' ||
         !step.tiles.some(({ id }) => id === action.id)
       ) {
@@ -444,12 +587,18 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       };
     }
     case 'save_start': {
-      if (state.entryId !== action.entryId || state.feedback !== null || state.saveStatus === 'saving') {
+      if (
+        state.entryId !== action.entryId ||
+        state.feedback !== null ||
+        state.saveStatus === 'saving'
+      ) {
         return state;
       }
       return {
         ...state,
         saveStatus: 'saving',
+        saveErrorMessage: null,
+        deletedSyncError: null,
         pendingAttempt: action.attempt,
         notice: null,
         authError: null,
@@ -470,6 +619,8 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         session: action.data.session,
         feedback: action.data.correct,
         saveStatus: 'idle',
+        saveErrorMessage: null,
+        deletedSyncError: null,
         pendingAttempt: null,
         authError: null,
       };
@@ -479,15 +630,47 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       return {
         ...state,
         saveStatus: 'error',
+        saveErrorMessage: action.message ?? null,
       };
     case 'save_conflict':
       if (!matchesPendingSave(state, action)) return state;
       return applyConflictState(action.appState, action.message, state.entryId + 1);
+    case 'save_not_found_ok': {
+      if (!matchesEntryAndAnswer(state, action)) return state;
+      return {
+        view: 'home',
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        pendingStartId: null,
+        appState: action.appState,
+        starting: false,
+        error: null,
+        notice: DELETED_SESSION_NOTICE,
+        authError: false,
+      };
+    }
+    case 'save_not_found_error': {
+      if (!matchesEntryAndAnswer(state, action)) return state;
+      return {
+        ...state,
+        saveStatus: 'idle',
+        deletedSyncError: action.message,
+      };
+    }
+    case 'save_not_found_unauthorized': {
+      if (!matchesEntryAndAnswer(state, action)) return state;
+      return {
+        ...state,
+        saveStatus: 'idle',
+        authError: { unsaved: false },
+      };
+    }
     case 'save_unauthorized':
       if (!matchesPendingSave(state, action)) return state;
       return {
         ...state,
         saveStatus: 'error',
+        saveErrorMessage: null,
         authError: { unsaved: hasUnsavedAnswer(state) },
       };
     case 'next': {
@@ -501,6 +684,8 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
             selected: [],
             feedback: null,
             saveStatus: 'idle',
+            saveErrorMessage: null,
+            deletedSyncError: null,
             pendingAttempt: null,
             authError: null,
           };
@@ -527,6 +712,8 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         selected: [],
         feedback: null,
         saveStatus: 'idle',
+        saveErrorMessage: null,
+        deletedSyncError: null,
         pendingAttempt: null,
         authError: null,
       };
@@ -561,6 +748,13 @@ export async function runStartSession(
   const result = await api.startSession();
   if (result.kind === 'ok') {
     dispatch({ type: 'start_ok', requestId, appState: result.state });
+  } else if (result.kind === 'conflict') {
+    dispatch({
+      type: 'start_conflict',
+      requestId,
+      appState: result.state,
+      message: result.message,
+    });
   } else if (result.kind === 'unauthorized') {
     dispatch({ type: 'start_unauthorized', requestId });
   } else {
@@ -580,7 +774,6 @@ export async function runReturnHome(
   requestId: number,
   isCancelled: () => boolean = () => false,
 ): Promise<void> {
-  // Immediately exit active view (bumping entryId) so any in-flight save cannot affect screen.
   dispatch({ type: 'return_home', requestId });
   const result = await api.getState();
   if (isCancelled()) return;
@@ -590,6 +783,27 @@ export async function runReturnHome(
     dispatch({ type: 'load_unauthorized', requestId });
   } else {
     dispatch({ type: 'load_error', requestId, message: result.message });
+  }
+}
+
+export async function runSyncAfterDeletedSession(
+  state: ActiveClientState,
+  api: ApiClient,
+  dispatch: (action: ClientAction) => void,
+  isCancelled: () => boolean = () => false,
+): Promise<void> {
+  if (!state.pendingAttempt) return;
+  const key = stepKey(state);
+  const entryId = state.entryId;
+  const answerId = state.pendingAttempt.answerId;
+  const fresh = await api.getState();
+  if (isCancelled()) return;
+  if (fresh.kind === 'ok') {
+    dispatch({ type: 'save_not_found_ok', key, entryId, answerId, appState: fresh.state });
+  } else if (fresh.kind === 'unauthorized') {
+    dispatch({ type: 'save_not_found_unauthorized', key, entryId, answerId });
+  } else {
+    dispatch({ type: 'save_not_found_error', key, entryId, answerId, message: fresh.message });
   }
 }
 
@@ -630,11 +844,62 @@ export async function runSubmitAnswer(
         message: result.message,
       });
       break;
+    case 'not_found': {
+      // Only reload latest state if still on the exact same entry + pending answerId!
+      if (hooks) {
+        const current = hooks.getCurrentState();
+        if (
+          current.view !== 'active' ||
+          current.entryId !== entryId ||
+          stepKey(current) !== key ||
+          current.pendingAttempt?.answerId !== attempt.answerId
+        ) {
+          break;
+        }
+      }
+      const fresh = await api.getState();
+      if (hooks?.isCancelled?.()) return;
+      if (fresh.kind === 'ok') {
+        dispatch({
+          type: 'save_not_found_ok',
+          key,
+          entryId,
+          answerId: attempt.answerId,
+          appState: fresh.state,
+        });
+      } else if (fresh.kind === 'unauthorized') {
+        dispatch({ type: 'save_not_found_unauthorized', key, entryId, answerId: attempt.answerId });
+      } else {
+        dispatch({
+          type: 'save_not_found_error',
+          key,
+          entryId,
+          answerId: attempt.answerId,
+          message: fresh.message,
+        });
+      }
+      return;
+    }
     case 'unauthorized':
       dispatch({ type: 'save_unauthorized', key, entryId, answerId: attempt.answerId });
       return;
+    case 'service_unavailable':
+      dispatch({
+        type: 'save_error',
+        key,
+        entryId,
+        answerId: attempt.answerId,
+        message: result.message,
+      });
+      break;
     case 'error':
-      dispatch({ type: 'save_error', key, entryId, answerId: attempt.answerId });
+      dispatch({
+        type: 'save_error',
+        key,
+        entryId,
+        answerId: attempt.answerId,
+        message: result.message,
+      });
       break;
   }
 
@@ -659,4 +924,58 @@ export async function runSubmitAnswer(
   } else {
     dispatch({ type: 'home_refresh_end', requestId: refreshId, homeEntryId });
   }
+}
+
+export async function runExportRecords(
+  state: SettingsClientState,
+  api: ApiClient,
+  dispatch: (action: ClientAction) => void,
+  saveFile: (data: ExportRecordsPayload) => void,
+  isCancelled: () => boolean = () => false,
+): Promise<boolean> {
+  if (state.exportStatus === 'loading') return false;
+  dispatch({ type: 'export_start' });
+  const result = await api.exportRecords();
+  if (isCancelled()) return false;
+  if (result.kind === 'ok') {
+    try {
+      saveFile(result.data);
+      dispatch({ type: 'export_ok' });
+      return true;
+    } catch {
+      dispatch({
+        type: 'export_error',
+        message: '기록 파일을 저장하지 못했어요. 다시 시도해 주세요.',
+      });
+      return false;
+    }
+  }
+  if (result.kind === 'unauthorized') {
+    dispatch({ type: 'export_unauthorized' });
+    return false;
+  }
+  dispatch({ type: 'export_error', message: result.message });
+  return false;
+}
+
+export async function runDeleteRecords(
+  state: SettingsClientState,
+  api: ApiClient,
+  dispatch: (action: ClientAction) => void,
+  isCancelled: () => boolean = () => false,
+): Promise<boolean> {
+  if (state.deleteStatus === 'deleting') return false;
+  dispatch({ type: 'delete_start' });
+  const result = await api.deleteRecords();
+  if (isCancelled()) return false;
+  if (result.kind === 'ok') {
+    dispatch({ type: 'delete_ok', appState: result.state });
+    return true;
+  }
+  if (result.kind === 'unauthorized') {
+    dispatch({ type: 'delete_unauthorized' });
+    return false;
+  }
+  dispatch({ type: 'delete_error', message: result.message });
+  return false;
 }

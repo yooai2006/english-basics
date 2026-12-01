@@ -29,6 +29,7 @@ const app = createApp({
   authenticate: () => DEV_USER_ID,
   allowedOrigins: DEV_ALLOWED_ORIGINS,
   content: defaultContent,
+  logoutUrl: null,
 });
 
 export default {

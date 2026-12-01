@@ -1,15 +1,29 @@
 import type { AnswerRequestPayload, AnswerValue, ContentData } from '../shared/types.ts';
 import type { WorkerEnv } from './d1.ts';
-import { getAppState, startOrResumeSession, submitAnswer } from './db.ts';
+import {
+  deleteAllUserRecords,
+  exportUserRecords,
+  getAppState,
+  startOrResumeSession,
+  submitAnswer,
+} from './db.ts';
 
 const MAX_BODY_BYTES = 4096;
 const SAFE_ID_PATTERN = /^[A-Za-z0-9:_-]{1,64}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DELETE_CONFIRM_TOKEN = 'DELETE_MY_RECORDS';
+
+export type AuthResult =
+  | { ok: true; userId: string }
+  | { ok: false; status: 401 | 503 }
+  | string
+  | null;
 
 export type AppOptions = {
-  authenticate: (request: Request, env: WorkerEnv) => Promise<string | null> | string | null;
+  authenticate: (request: Request, env: WorkerEnv) => Promise<AuthResult> | AuthResult;
   allowedOrigins: readonly string[] | ((request: Request) => readonly string[]);
   content: ContentData;
+  logoutUrl?: string | null;
   now?: () => number;
   random?: () => number;
 };
@@ -112,29 +126,71 @@ function parseAnswerPayload(raw: unknown): AnswerRequestPayload | null {
   return { sessionId, slot, answerId: normalizedAnswerId, response: parsedResponse };
 }
 
+function isValidDeletePayload(raw: unknown): boolean {
+  if (!isPlainObject(raw)) return false;
+  const keys = Object.keys(raw);
+  return keys.length === 1 && keys[0] === 'confirm' && raw.confirm === DELETE_CONFIRM_TOKEN;
+}
+
+function resolveAuthResult(raw: AuthResult): { ok: true; userId: string } | { ok: false; status: 401 | 503 } {
+  if (typeof raw === 'string') {
+    return raw.length > 0 && raw.length <= 128
+      ? { ok: true, userId: raw }
+      : { ok: false, status: 401 };
+  }
+  if (raw === null) {
+    return { ok: false, status: 401 };
+  }
+  if (raw.ok) {
+    return typeof raw.userId === 'string' && raw.userId.length > 0 && raw.userId.length <= 128
+      ? { ok: true, userId: raw.userId }
+      : { ok: false, status: 401 };
+  }
+  return { ok: false, status: raw.status === 503 ? 503 : 401 };
+}
+
+const ROUTE_METHODS: Record<string, 'GET' | 'POST'> = {
+  '/api/state': 'GET',
+  '/api/export': 'GET',
+  '/api/session': 'POST',
+  '/api/answer': 'POST',
+  '/api/delete': 'POST',
+};
+
 export function createApp(options: AppOptions) {
   const getNow = options.now ?? (() => Date.now());
   const getRandom = options.random ?? Math.random;
+  const logoutUrl = options.logoutUrl ?? null;
 
   return {
     async fetch(request: Request, env: WorkerEnv): Promise<Response> {
       try {
         // 1. Authenticate FIRST before touching DB.
-        const userId = await options.authenticate(request, env);
-        if (!userId || typeof userId !== 'string' || userId.length > 128) {
+        const auth = resolveAuthResult(await options.authenticate(request, env));
+        if (!auth.ok) {
+          if (auth.status === 503) {
+            return jsonResponse(
+              {
+                error: 'service_unavailable',
+                message: '로그인을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.',
+              },
+              503,
+            );
+          }
           return jsonResponse({ error: 'unauthorized', message: '로그인이 필요해요.' }, 401);
         }
+        const userId = auth.userId;
 
         const url = new URL(request.url);
         const path = url.pathname;
         const method = request.method.toUpperCase();
 
         // 2. Route & Method allow-list.
-        if (path !== '/api/state' && path !== '/api/session' && path !== '/api/answer') {
+        const expectedMethod = Object.hasOwn(ROUTE_METHODS, path) ? ROUTE_METHODS[path] : null;
+        if (!expectedMethod) {
           return jsonResponse({ error: 'not_found', message: '요청한 경로를 찾을 수 없어요.' }, 404);
         }
 
-        const expectedMethod = path === '/api/state' ? 'GET' : 'POST';
         if (method !== expectedMethod) {
           return jsonResponse(
             { error: 'method_not_allowed', message: '허용되지 않는 요청 방식이에요.' },
@@ -143,10 +199,17 @@ export function createApp(options: AppOptions) {
           );
         }
 
-        // 3. GET /api/state
+        // 3. GET endpoints
         if (path === '/api/state') {
-          const state = await getAppState(env.DB, userId, options.content, getNow());
+          const state = await getAppState(env.DB, userId, options.content, getNow(), logoutUrl);
           return jsonResponse(state, 200);
+        }
+
+        if (path === '/api/export') {
+          const exported = await exportUserRecords(env.DB, userId, getNow());
+          return jsonResponse(exported, 200, {
+            'Content-Disposition': 'attachment; filename="english-basics-records.json"',
+          });
         }
 
         // 4. POST security checks: Origin, Content-Type, 4KB body limit.
@@ -180,12 +243,43 @@ export function createApp(options: AppOptions) {
               return jsonResponse({ error: 'bad_request', message: '요청 본문이 올바르지 않아요.' }, 400);
             }
           }
-          const state = await startOrResumeSession(
+          const result = await startOrResumeSession(
             env.DB,
             userId,
             options.content,
             getNow(),
             getRandom,
+            logoutUrl,
+          );
+          if (result.kind === 'conflict') {
+            return jsonResponse(
+              {
+                error: 'conflict',
+                message: '다른 기기에서 진행한 내용이 있거나 기록이 바뀌어 최신 상태로 바꿨어요.',
+                state: result.state,
+              },
+              409,
+            );
+          }
+          return jsonResponse(result.state, 200);
+        }
+
+        if (path === '/api/delete') {
+          let parsedBody: unknown;
+          try {
+            parsedBody = JSON.parse(bodyResult.text);
+          } catch {
+            return jsonResponse({ error: 'bad_request', message: '올바른 JSON 형식이 아니에요.' }, 400);
+          }
+          if (!isValidDeletePayload(parsedBody)) {
+            return jsonResponse({ error: 'bad_request', message: '삭제 확인 값이 올바르지 않아요.' }, 400);
+          }
+          const state = await deleteAllUserRecords(
+            env.DB,
+            userId,
+            options.content,
+            getNow(),
+            logoutUrl,
           );
           return jsonResponse(state, 200);
         }
@@ -202,7 +296,14 @@ export function createApp(options: AppOptions) {
           return jsonResponse({ error: 'bad_request', message: '답변 요청 값이 올바르지 않아요.' }, 400);
         }
 
-        const result = await submitAnswer(env.DB, userId, options.content, answerPayload, getNow());
+        const result = await submitAnswer(
+          env.DB,
+          userId,
+          options.content,
+          answerPayload,
+          getNow(),
+          logoutUrl,
+        );
         switch (result.kind) {
           case 'ok':
             return jsonResponse(result.payload, 200);

@@ -4,25 +4,40 @@ import { buildSessionPlan } from '../shared/learning.ts';
 import type {
   AnswerRequestPayload,
   AppStatePayload,
+  ExportRecordsPayload,
   Lesson,
   SessionPayload,
   Word,
 } from '../shared/types.ts';
-import { createFetchApiClient } from '../src/api.ts';
-import type { AnswerApiResult, ApiClient, StateApiResult } from '../src/api.ts';
+import {
+  createFetchApiClient,
+  DELETE_UNCERTAIN_MESSAGE,
+  SERVICE_UNAVAILABLE_MESSAGE,
+} from '../src/api.ts';
+import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
 import {
   clientReducer,
   CONFLICT_NOTICE,
+  DELETED_ALL_NOTICE,
+  DELETED_SESSION_NOTICE,
   enterActiveSession,
   hasUnsavedAnswer,
   initialClientState,
+  runDeleteRecords,
+  runExportRecords,
   runLoadState,
   runReturnHome,
   runStartSession,
   runSubmitAnswer,
+  runSyncAfterDeletedSession,
   stepKey,
 } from '../src/client.ts';
-import type { ActiveClientState, ClientAction, ClientState } from '../src/client.ts';
+import type {
+  ActiveClientState,
+  ClientAction,
+  ClientState,
+  SettingsClientState,
+} from '../src/client.ts';
 
 const words: Word[] = Array.from({ length: 6 }, (_, i) => ({
   id: 'L01-W0' + (i + 1),
@@ -64,6 +79,7 @@ function makeStateWithSession(answers: SessionPayload['answers'] = []): AppState
     completedLessonCount: 0,
     totalLessonCount: 1,
     nextReview: null,
+    logoutUrl: null,
     session: {
       sessionId: 'sess-ui-1',
       day: '2026-12-01',
@@ -76,6 +92,27 @@ function makeStateWithSession(answers: SessionPayload['answers'] = []): AppState
       plan,
       answers,
     },
+  };
+}
+
+function makeMockApi(overrides: Partial<ApiClient>): ApiClient {
+  return {
+    async getState() {
+      return { kind: 'error', message: 'unused' };
+    },
+    async startSession() {
+      return { kind: 'error', message: 'unused' };
+    },
+    async submitAnswer() {
+      return { kind: 'error', message: 'unused' };
+    },
+    async exportRecords() {
+      return { kind: 'error', message: 'unused' };
+    },
+    async deleteRecords() {
+      return { kind: 'error', message: 'unused' };
+    },
+    ...overrides,
   };
 }
 
@@ -103,7 +140,7 @@ test('저장된 뒤에만 결과를 표시하고, 실패 후 재시도할 때 �
   let resolveSecond!: (value: AnswerApiResult) => void;
   let callCount = 0;
 
-  const api: ApiClient = {
+  const api = makeMockApi({
     async getState() {
       return { kind: 'ok', state: appState };
     },
@@ -120,7 +157,7 @@ test('저장된 뒤에만 결과를 표시하고, 실패 후 재시도할 때 �
         resolveSecond = resolve;
       });
     },
-  };
+  });
 
   let idCounter = 0;
   const dispatch = (action: ClientAction) => {
@@ -192,7 +229,7 @@ test('409 응답을 받으면 최신 상태로 교체하고 안내 문구를 표
     { slot: firstStep.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1500 },
   ]);
 
-  const api: ApiClient = {
+  const api = makeMockApi({
     async getState() {
       return { kind: 'ok', state: synced };
     },
@@ -202,7 +239,7 @@ test('409 응답을 받으면 최신 상태로 교체하고 안내 문구를 표
     async submitAnswer() {
       return { kind: 'conflict', message: CONFLICT_NOTICE, state: synced };
     },
-  };
+  });
 
   await runSubmitAnswer(state, api, (action) => {
     state = clientReducer(state, action);
@@ -391,7 +428,7 @@ test('7. 나갔다가 같은 문제로 돌아오면 이전 저장 응답은 모�
     { slot: firstStep.slot, answerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', correct: true, answeredAt: 2000 },
   ]);
 
-  const api: ApiClient = {
+  const api = makeMockApi({
     async getState() {
       getStateCalls++;
       // Return initial state (before A commits or as stale snapshot before A arrives).
@@ -414,7 +451,7 @@ test('7. 나갔다가 같은 문제로 돌아오면 이전 저장 응답은 모�
         state: syncedAfterA,
       });
     },
-  };
+  });
 
   const oldSavePromise = runSubmitAnswer(
     state,
@@ -522,7 +559,7 @@ test('8. StrictMode나 늦게 온 초기 조회는 학습 화면을 홈으로 �
   let resolveSecondLoad!: (res: StateApiResult) => void;
   let loadCount = 0;
 
-  const api: ApiClient = {
+  const api = makeMockApi({
     getState() {
       loadCount++;
       if (loadCount === 1) {
@@ -543,10 +580,7 @@ test('8. StrictMode나 늦게 온 초기 조회는 학습 화면을 홈으로 �
     async startSession() {
       return { kind: 'ok', state: homeState };
     },
-    async submitAnswer() {
-      return { kind: 'error', message: 'unused' };
-    },
-  };
+  });
 
   // Mount 1 starts load #1 (StrictMode cleans it up by setting cancelled1 = true, OR even without cancellation!)
   let cancelled1 = false;
@@ -617,7 +651,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
 
     let resolveSave!: (res: AnswerApiResult) => void;
     let getStateCall = 0;
-    const api: ApiClient = {
+    const api = makeMockApi({
       async getState() {
         getStateCall++;
         // Call 1 (during exit): returns stale active state before save completes.
@@ -632,7 +666,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
           resolveSave = resolve;
         });
       },
-    };
+    });
 
     const savePromise = runSubmitAnswer(
       state,
@@ -688,7 +722,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
     let resolveSave!: (res: AnswerApiResult) => void;
     let resolveBgRefresh!: (res: StateApiResult) => void;
     let getStateCall = 0;
-    const api: ApiClient = {
+    const api = makeMockApi({
       getState() {
         getStateCall++;
         if (getStateCall === 1) return Promise.resolve({ kind: 'ok', state: activeAppState });
@@ -704,7 +738,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
           resolveSave = resolve;
         });
       },
-    };
+    });
 
     const savePromise = runSubmitAnswer(
       state,
@@ -758,7 +792,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
 
     let resolveSave!: (res: AnswerApiResult) => void;
     let getStateCall = 0;
-    const api: ApiClient = {
+    const api = makeMockApi({
       async getState() {
         getStateCall++;
         return { kind: 'ok', state: activeAppState };
@@ -771,7 +805,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
           resolveSave = resolve;
         });
       },
-    };
+    });
 
     const savePromise = runSubmitAnswer(
       state,
@@ -806,7 +840,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
 
     let resolveSave!: (res: AnswerApiResult) => void;
     let getStateCall = 0;
-    const api: ApiClient = {
+    const api = makeMockApi({
       async getState() {
         getStateCall++;
         if (getStateCall === 1) return { kind: 'ok', state: activeAppState };
@@ -820,7 +854,7 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
           resolveSave = resolve;
         });
       },
-    };
+    });
 
     const savePromise = runSubmitAnswer(
       state,
@@ -840,4 +874,331 @@ test('2. 마지막 답 저장 중 나가면 저장 완료(성공·실패·409) �
     assert.equal(finalHome.error, null);
     assert.equal(getStateCall, 2);
   }
+});
+
+test('3단계 화면 로직: opaqueredirect·401·503·네트워크 오류 구분과 redirect: manual 적용', async () => {
+  const seenRedirects: (RequestRedirect | undefined)[] = [];
+  let mode: 'opaqueredirect' | '401' | '503' | 'network' | 'timeout' = 'opaqueredirect';
+
+  const fetchImpl: typeof fetch = (_input, init) => {
+    seenRedirects.push(init?.redirect);
+    if (mode === 'network') return Promise.reject(new TypeError('network down'));
+    if (mode === 'timeout') return new Promise<Response>(() => {});
+    if (mode === 'opaqueredirect') {
+      return Promise.resolve({
+        type: 'opaqueredirect',
+        status: 0,
+        ok: false,
+        body: null,
+        json: async () => ({}),
+      } as unknown as Response);
+    }
+    const status = mode === '401' ? 401 : 503;
+    return Promise.resolve({
+      type: 'basic',
+      status,
+      ok: false,
+      body: null,
+      json: async () => ({}),
+    } as unknown as Response);
+  };
+
+  const client = createFetchApiClient(fetchImpl, 25);
+
+  // opaqueredirect -> unauthorized (로그인 만료) across all 5 APIs!
+  mode = 'opaqueredirect';
+  assert.equal((await client.getState()).kind, 'unauthorized');
+  assert.equal((await client.startSession()).kind, 'unauthorized');
+  assert.equal(
+    (await client.submitAnswer({ sessionId: 's', slot: '0:w', answerId: crypto.randomUUID(), response: 0 })).kind,
+    'unauthorized',
+  );
+  assert.equal((await client.exportRecords()).kind, 'unauthorized');
+  assert.equal((await client.deleteRecords()).kind, 'unauthorized');
+  assert(seenRedirects.every((r) => r === 'manual'));
+
+  // 401 -> unauthorized
+  mode = '401';
+  assert.equal((await client.getState()).kind, 'unauthorized');
+
+  // 503 -> service_unavailable (NOT unauthorized!)
+  mode = '503';
+  assert.deepEqual(await client.getState(), {
+    kind: 'service_unavailable',
+    message: SERVICE_UNAVAILABLE_MESSAGE,
+  });
+  assert.deepEqual(
+    await client.submitAnswer({ sessionId: 's', slot: '0:w', answerId: crypto.randomUUID(), response: 0 }),
+    { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE },
+  );
+  assert.deepEqual(await client.deleteRecords(), {
+    kind: 'service_unavailable',
+    message: SERVICE_UNAVAILABLE_MESSAGE,
+  });
+
+  // Network error & timeout -> error (or uncertain on delete), NOT unauthorized!
+  mode = 'network';
+  assert.equal((await client.getState()).kind, 'error');
+  assert.deepEqual(await client.deleteRecords(), {
+    kind: 'uncertain',
+    message: DELETE_UNCERTAIN_MESSAGE,
+  });
+
+  mode = 'timeout';
+  assert.deepEqual(await client.deleteRecords(), {
+    kind: 'uncertain',
+    message: DELETE_UNCERTAIN_MESSAGE,
+  });
+
+  // Verify 503 during submitAnswer does NOT set authError (does not tell user to re-login).
+  const initial = makeStateWithSession();
+  let activeState: ClientState = advanceToFirstQuestion(initial, 1);
+  activeState = clientReducer(activeState, { type: 'choose', key: stepKey(activeState), index: 0 });
+  assert.equal(activeState.view, 'active');
+  mode = '503';
+  await runSubmitAnswer(activeState, client, (action) => {
+    activeState = clientReducer(activeState, action);
+  });
+  assert.equal(activeState.view, 'active');
+  assert.equal(activeState.authError, null);
+  assert.equal(activeState.saveStatus, 'error');
+  assert.equal(activeState.saveErrorMessage, SERVICE_UNAVAILABLE_MESSAGE);
+});
+
+test('3단계 화면 로직: 답변 저장이 404면 최신 상태를 불러와 홈으로 이동하고, 조회 실패 시 다시 시도를 보여 준다', async () => {
+  const initial = makeStateWithSession();
+  const emptyAfterDelete: AppStatePayload = {
+    ...initial,
+    session: null,
+    completedLessonCount: 0,
+    masteredWordCount: 0,
+  };
+
+  // (a) 404 followed by successful getState -> goes Home with deleted notice!
+  {
+    let state: ClientState = advanceToFirstQuestion(initial, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    const api = makeMockApi({
+      async submitAnswer() {
+        return { kind: 'not_found' };
+      },
+      async getState() {
+        return { kind: 'ok', state: emptyAfterDelete };
+      },
+    });
+
+    await runSubmitAnswer(state, api, dispatch, () => crypto.randomUUID(), {
+      getCurrentState: current,
+      nextRequestId: () => 1,
+    });
+    const after = current();
+    assert.equal(after.view, 'home');
+    assert.equal(after.notice, DELETED_SESSION_NOTICE);
+    assert.equal(after.appState.session, null);
+  }
+
+  // (b) 404 followed by failed getState -> NOT stuck in 'saving', shows deletedSyncError, retry succeeds!
+  {
+    let state: ClientState = advanceToFirstQuestion(initial, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let getCalls = 0;
+    const api = makeMockApi({
+      async submitAnswer() {
+        return { kind: 'not_found' };
+      },
+      async getState() {
+        getCalls++;
+        if (getCalls === 1) return { kind: 'error', message: '상태 조회 실패' };
+        return { kind: 'ok', state: emptyAfterDelete };
+      },
+    });
+
+    await runSubmitAnswer(state, api, dispatch, () => crypto.randomUUID(), {
+      getCurrentState: current,
+      nextRequestId: () => 1,
+    });
+    const stuckCheck = current();
+    assert.equal(stuckCheck.view, 'active');
+    assert.equal(stuckCheck.saveStatus, 'idle');
+    assert.equal(stuckCheck.deletedSyncError, '상태 조회 실패');
+
+    await runSyncAfterDeletedSession(stuckCheck, api, dispatch);
+    const recovered = current();
+    assert.equal(recovered.view, 'home');
+    assert.equal(recovered.notice, DELETED_SESSION_NOTICE);
+  }
+
+  // (c) Stale 404 from previous entryId is ignored!
+  {
+    let state: ClientState = advanceToFirstQuestion(initial, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+    assert.equal(state.view, 'active');
+
+    let resolve404!: (res: AnswerApiResult) => void;
+    let getCalls = 0;
+    const api = makeMockApi({
+      submitAnswer() {
+        return new Promise((resolve) => {
+          resolve404 = resolve;
+        });
+      },
+      async getState() {
+        getCalls++;
+        return { kind: 'ok', state: initial };
+      },
+      async startSession() {
+        return { kind: 'ok', state: initial };
+      },
+    });
+
+    const p = runSubmitAnswer(state, api, dispatch, () => crypto.randomUUID(), {
+      getCurrentState: current,
+      nextRequestId: () => 10,
+    });
+    await runReturnHome(api, dispatch, 11);
+    await runStartSession(api, dispatch, 12);
+    assert.equal(current().view, 'active');
+    const callsBefore = getCalls;
+
+    resolve404({ kind: 'not_found' });
+    await p;
+    assert.equal(current().view, 'active');
+    assert.equal(getCalls, callsBefore);
+  }
+});
+
+test('3단계 화면 로직: 기록 삭제(성공·실패·시간 초과·중복 클릭·늦은 조회 무시) 및 기록 내려받기 형식 검증', async () => {
+  const withData = makeStateWithSession();
+  const emptyState: AppStatePayload = { ...withData, session: null };
+
+  // Settings cannot be opened during active study, only from Home.
+  const activeState = advanceToFirstQuestion(withData, 1);
+  assert.equal(clientReducer(activeState, { type: 'open_settings' }), activeState);
+
+  // Open settings from Home.
+  let state: ClientState = clientReducer(
+    clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+    { type: 'load_ok', requestId: 1, appState: withData },
+  );
+  state = clientReducer(state, { type: 'open_settings' });
+  assert.equal(state.view, 'settings');
+
+  // 1. Export: invalid format/version MUST NOT save file!
+  const badExportFetch: typeof fetch = async () =>
+    new Response(JSON.stringify({ format: 'wrong', version: 99, exportedAt: '2026-12-01T00:00:00Z' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const badExportClient = createFetchApiClient(badExportFetch, 50);
+  let savedCount = 0;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): ClientState => state;
+
+  const badOk = await runExportRecords(
+    current() as SettingsClientState,
+    badExportClient,
+    dispatch,
+    () => {
+      savedCount++;
+    },
+  );
+  assert.equal(badOk, false);
+  assert.equal(savedCount, 0);
+  assert.equal((current() as SettingsClientState).exportStatus, 'error');
+
+  // Valid export saves file!
+  const validPayload: ExportRecordsPayload = {
+    format: 'english-basics-export',
+    version: 1,
+    exportedAt: '2026-12-01T00:00:00.000Z',
+    sessions: [],
+    answers: [],
+    words: [],
+    lessons: [],
+  };
+  const goodExportFetch: typeof fetch = async () =>
+    new Response(JSON.stringify(validPayload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const goodOk = await runExportRecords(
+    current() as SettingsClientState,
+    createFetchApiClient(goodExportFetch, 50),
+    dispatch,
+    (data) => {
+      assert.deepEqual(data, validPayload);
+      savedCount++;
+    },
+  );
+  assert.equal(goodOk, true);
+  assert.equal(savedCount, 1);
+
+  // 2. Delete: uncertain/timeout error keeps existing state intact and informs user!
+  const uncertainApi = makeMockApi({
+    async deleteRecords() {
+      return { kind: 'uncertain', message: DELETE_UNCERTAIN_MESSAGE };
+    },
+  });
+  const delFail = await runDeleteRecords(current() as SettingsClientState, uncertainApi, dispatch);
+  assert.equal(delFail, false);
+  const afterUncertain = current() as SettingsClientState;
+  assert.equal(afterUncertain.deleteStatus, 'error');
+  assert.equal(afterUncertain.deleteError, DELETE_UNCERTAIN_MESSAGE);
+  assert.equal(afterUncertain.appState.session?.sessionId, withData.session?.sessionId);
+
+  // 3. Delete: prevents double click while in flight, updates state only after 200, and ignores late pre-delete load!
+  let resolveDelete!: (res: DeleteApiResult) => void;
+  let deleteCalls = 0;
+  const slowDeleteApi = makeMockApi({
+    deleteRecords() {
+      deleteCalls++;
+      return new Promise((resolve) => {
+        resolveDelete = resolve;
+      });
+    },
+  });
+  const p1 = runDeleteRecords(current() as SettingsClientState, slowDeleteApi, dispatch);
+  assert.equal((current() as SettingsClientState).deleteStatus, 'deleting');
+  // Second click while deleting is ignored!
+  const p2 = await runDeleteRecords(current() as SettingsClientState, slowDeleteApi, dispatch);
+  assert.equal(p2, false);
+  assert.equal(deleteCalls, 1);
+  // Cannot close settings while deleting!
+  assert.equal(clientReducer(current(), { type: 'close_settings' }).view, 'settings');
+
+  // Server confirms delete 200 -> state updated + notice shown!
+  resolveDelete({ kind: 'ok', state: emptyState });
+  assert.equal(await p1, true);
+  const afterDelete = current() as SettingsClientState;
+  assert.equal(afterDelete.appState.session, null);
+  assert.equal(afterDelete.notice, DELETED_ALL_NOTICE);
+
+  // Late pre-delete load_ok cannot resurrect deleted records!
+  state = clientReducer(afterDelete, { type: 'close_settings' });
+  assert.equal(state.view, 'home');
+  const afterLateLoad = clientReducer(state, {
+    type: 'load_ok',
+    requestId: 1,
+    appState: withData,
+  });
+  assert.equal(afterLateLoad.view, 'home');
+  assert.equal(afterLateLoad.appState.session, null);
 });

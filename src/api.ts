@@ -3,28 +3,74 @@ import type {
   AnswerResponsePayload,
   AppStatePayload,
   ConflictResponsePayload,
+  ExportRecordsPayload,
 } from '../shared/types.ts';
 
 export const SAVE_TIMEOUT_MS = 10_000;
+export const DELETE_CONFIRM_VALUE = 'DELETE_MY_RECORDS';
+export const SERVICE_UNAVAILABLE_MESSAGE =
+  '로그인을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+export const DELETE_UNCERTAIN_MESSAGE =
+  '삭제됐는지 확인하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 export type StateApiResult =
   | { kind: 'ok'; state: AppStatePayload }
   | { kind: 'unauthorized' }
+  | { kind: 'service_unavailable'; message: string }
+  | { kind: 'error'; message: string };
+
+export type StartSessionApiResult =
+  | { kind: 'ok'; state: AppStatePayload }
+  | { kind: 'conflict'; message: string; state: AppStatePayload }
+  | { kind: 'unauthorized' }
+  | { kind: 'service_unavailable'; message: string }
   | { kind: 'error'; message: string };
 
 export type AnswerApiResult =
   | { kind: 'ok'; data: AnswerResponsePayload }
   | { kind: 'conflict'; message: string; state: AppStatePayload }
+  | { kind: 'not_found' }
   | { kind: 'unauthorized' }
+  | { kind: 'service_unavailable'; message: string }
+  | { kind: 'error'; message: string };
+
+export type ExportApiResult =
+  | { kind: 'ok'; data: ExportRecordsPayload }
+  | { kind: 'unauthorized' }
+  | { kind: 'service_unavailable'; message: string }
+  | { kind: 'error'; message: string };
+
+export type DeleteApiResult =
+  | { kind: 'ok'; state: AppStatePayload }
+  | { kind: 'unauthorized' }
+  | { kind: 'service_unavailable'; message: string }
+  | { kind: 'uncertain'; message: string }
   | { kind: 'error'; message: string };
 
 export interface ApiClient {
   getState(): Promise<StateApiResult>;
-  startSession(): Promise<StateApiResult>;
+  startSession(): Promise<StartSessionApiResult>;
   submitAnswer(payload: AnswerRequestPayload): Promise<AnswerApiResult>;
+  exportRecords(): Promise<ExportApiResult>;
+  deleteRecords(): Promise<DeleteApiResult>;
+}
+
+export function isValidExportRecordsPayload(value: unknown): value is ExportRecordsPayload {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    record.format === 'english-basics-export' &&
+    record.version === 1 &&
+    typeof record.exportedAt === 'string' &&
+    Array.isArray(record.sessions) &&
+    Array.isArray(record.answers) &&
+    Array.isArray(record.words) &&
+    Array.isArray(record.lessons)
+  );
 }
 
 type JsonFetchResult = {
+  type: ResponseType | undefined;
   status: number;
   ok: boolean;
   body: unknown;
@@ -48,18 +94,24 @@ async function fetchJsonWithTimeout(
   });
 
   const workPromise = (async (): Promise<JsonFetchResult> => {
-    const res = await fetchImpl(input, { ...init, signal: controller.signal });
+    const res = await fetchImpl(input, {
+      ...init,
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    if (res.type === 'opaqueredirect') {
+      return { type: res.type, status: res.status, ok: false, body: null };
+    }
     if (!parseStatuses.includes(res.status)) {
       if (res.body && typeof res.body.cancel === 'function') {
         void res.body.cancel().catch(() => {});
       }
-      return { status: res.status, ok: res.ok, body: null };
+      return { type: res.type, status: res.status, ok: res.ok, body: null };
     }
     const body: unknown = await res.json();
-    return { status: res.status, ok: res.ok, body };
+    return { type: res.type, status: res.status, ok: res.ok, body };
   })();
 
-  // Prevent unhandled rejection if workPromise rejects after timeoutPromise wins.
   void workPromise.catch(() => {});
 
   try {
@@ -67,6 +119,10 @@ async function fetchJsonWithTimeout(
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+function isLoginExpiredResponse(res: JsonFetchResult): boolean {
+  return res.type === 'opaqueredirect' || res.status === 401;
 }
 
 export function createFetchApiClient(
@@ -83,7 +139,10 @@ export function createFetchApiClient(
           timeoutMs,
           [200],
         );
-        if (res.status === 401) return { kind: 'unauthorized' };
+        if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
+        if (res.status === 503) {
+          return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
         if (!res.ok) return { kind: 'error', message: '학습 상태를 불러오지 못했어요.' };
         return { kind: 'ok', state: res.body as AppStatePayload };
       } catch {
@@ -91,7 +150,7 @@ export function createFetchApiClient(
       }
     },
 
-    async startSession(): Promise<StateApiResult> {
+    async startSession(): Promise<StartSessionApiResult> {
       try {
         const res = await fetchJsonWithTimeout(
           fetchImpl,
@@ -103,9 +162,22 @@ export function createFetchApiClient(
             cache: 'no-store',
           },
           timeoutMs,
-          [200],
+          [200, 409],
         );
-        if (res.status === 401) return { kind: 'unauthorized' };
+        if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
+        if (res.status === 503) {
+          return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
+        if (res.status === 409) {
+          const body = res.body as ConflictResponsePayload;
+          return {
+            kind: 'conflict',
+            message:
+              body.message ||
+              '다른 기기에서 진행한 내용이 있거나 기록이 바뀌어 최신 상태로 바꿨어요.',
+            state: body.state,
+          };
+        }
         if (!res.ok) return { kind: 'error', message: '학습을 시작하지 못했어요.' };
         return { kind: 'ok', state: res.body as AppStatePayload };
       } catch {
@@ -127,7 +199,13 @@ export function createFetchApiClient(
           timeoutMs,
           [200, 409],
         );
-        if (res.status === 401) return { kind: 'unauthorized' };
+        if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
+        if (res.status === 503) {
+          return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
+        if (res.status === 404) {
+          return { kind: 'not_found' };
+        }
         if (res.status === 409) {
           const body = res.body as ConflictResponsePayload;
           return {
@@ -144,6 +222,55 @@ export function createFetchApiClient(
         return { kind: 'ok', data: res.body as AnswerResponsePayload };
       } catch {
         return { kind: 'error', message: '저장하지 못했어요.' };
+      }
+    },
+
+    async exportRecords(): Promise<ExportApiResult> {
+      try {
+        const res = await fetchJsonWithTimeout(
+          fetchImpl,
+          '/api/export',
+          { method: 'GET', cache: 'no-store' },
+          timeoutMs,
+          [200],
+        );
+        if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
+        if (res.status === 503) {
+          return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
+        if (!res.ok || !isValidExportRecordsPayload(res.body)) {
+          return { kind: 'error', message: '기록을 내려받지 못했어요. 잠시 후 다시 시도해 주세요.' };
+        }
+        return { kind: 'ok', data: res.body };
+      } catch {
+        return { kind: 'error', message: '기록을 내려받지 못했어요. 잠시 후 다시 시도해 주세요.' };
+      }
+    },
+
+    async deleteRecords(): Promise<DeleteApiResult> {
+      try {
+        const res = await fetchJsonWithTimeout(
+          fetchImpl,
+          '/api/delete',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: DELETE_CONFIRM_VALUE }),
+            cache: 'no-store',
+          },
+          timeoutMs,
+          [200],
+        );
+        if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
+        if (res.status === 503) {
+          return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
+        if (!res.ok) {
+          return { kind: 'error', message: '기록을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+        }
+        return { kind: 'ok', state: res.body as AppStatePayload };
+      } catch {
+        return { kind: 'uncertain', message: DELETE_UNCERTAIN_MESSAGE };
       }
     },
   };

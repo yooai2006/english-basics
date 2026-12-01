@@ -92,6 +92,7 @@ function makeAppState(lesson = sample, random = constant): { appState: AppStateP
     totalLessonCount: 1,
     nextReview: null,
     session,
+    logoutUrl: null,
   };
   return { appState, session };
 }
