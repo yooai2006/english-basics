@@ -1,0 +1,31 @@
+// 이 파일을 wrangler.local.jsonc로 복사한 뒤 아래 자리표시자를 실제 값으로 채웁니다.
+// wrangler.local.jsonc는 .gitignore에 포함되어 있어 저장소에 커밋되지 않습니다.
+{
+  "name": "english-basics",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // Cloudflare Zero Trust 대시보드 > Settings > Custom Pages(Team domain)에서 복사합니다.
+    // 형식: https://<팀>.cloudflareaccess.com (경로·포트·끝 슬래시 제외)
+    "TEAM_DOMAIN": "https://<팀-이름>.cloudflareaccess.com",
+    // Cloudflare Zero Trust 대시보드 > Access > Applications > 대상 앱의 Application Audience (AUD) Tag를 복사합니다.
+    // 형식: 소문자 16진수 64자리
+    "POLICY_AUD": "<64자리-소문자-16진수-AUD>"
+  },
+  "assets": {
+    "directory": "build",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "english-basics-db",
+      // wrangler d1 create english-basics-db 실행 결과의 database_id(UUID)를 복사합니다.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

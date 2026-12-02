@@ -13,6 +13,9 @@ Node.js 22에서 실행합니다.
 | `npm test` | 로컬 D1 API 테스트(`test/api.test.ts`)를 포함해 모든 테스트를 실행합니다. |
 | `npm run typecheck` | `shared/`, `worker/`, `src/`, `test/` 전체의 TypeScript 타입을 검사합니다. |
 | `npm run build` | 콘텐츠 내보내기와 타입 검사에 성공하면 정적 파일을 `build/`에 만듭니다. |
+| `npm run deploy:check` | 네트워크 없이 `wrangler.local.jsonc`의 배포 설정과 필수 값 형식을 검사합니다. |
+| `npm run db:migrate:remote` | `deploy:check` 통과 후 원격 D1에 `migrations/` 마이그레이션을 적용합니다. |
+| `npm run deploy` | 빌드와 `deploy:check`를 통과하면 `wrangler.local.jsonc` 기준으로 Cloudflare Workers에 배포합니다. |
 
 ## 강의 작성
 
@@ -34,7 +37,7 @@ Node.js 22에서 실행합니다.
 - Wrangler는 이 프로젝트의 `package.json`에 추가하지 않고, 상위 폴더의 `node_modules`에 **4.170 이상** 버전을 설치해 사용합니다.
 - `npm run dev`는 콘텐츠 내보내기와 로컬 D1 마이그레이션을 먼저 실행한 뒤 API(`127.0.0.1:8787`)와 Vite(`127.0.0.1:5173`)를 함께 띄웁니다. 두 포트 중 하나라도 이미 사용 중이면 다른 포트로 바꾸지 않고 오류로 종료하며, 한쪽이 종료되거나 `Ctrl+C`를 누르면 둘 다 종료합니다.
 - 로컬 개발 시 Vite가 `/api` 요청을 `http://127.0.0.1:8787`로 전달합니다. 브라우저에서 `http://127.0.0.1:5173`을 열면 로컬 D1에 기록을 저장하며 학습할 수 있습니다.
-- 모든 Wrangler 명령은 `--local`과 `WRANGLER_SEND_METRICS=false`를 사용하며 `--remote`나 배포 명령은 포함하지 않습니다.
+- 모든 Wrangler 명령은 `WRANGLER_SEND_METRICS=false`를 사용합니다. 로컬 개발·테스트 명령(`npm run dev`, `npm run db:migrate`, `npm test`)은 `--local`만 사용하며, 원격 D1 마이그레이션과 배포는 `wrangler.local.jsonc` 검사를 거쳐 `npm run db:migrate:remote`와 `npm run deploy`로 별도 실행합니다.
 
 ## 개발용과 실제 서비스용 시작 파일 차이
 
@@ -47,3 +50,17 @@ Node.js 22에서 실행합니다.
 - `TEAM_DOMAIN`: `https://<팀 이름>.cloudflareaccess.com` (경로·포트·끝 슬래시 없음)
 - `POLICY_AUD`: 소문자 16진수 64자리 Access 애플리케이션 AUD
 - 배포용 로컬 설정은 git에서 제외된 `wrangler.local.jsonc`에 두고 저장소에 커밋하지 않습니다.
+
+## 배포
+
+첫 배포는 별도 커스텀 도메인 없이 `workers.dev` 주소를 사용하며 미리보기 주소(`preview_urls`)는 꺼둡니다. 화면과 `/api/*`는 모두 Cloudflare Access로 보호하며, `POLICY_AUD`를 미리 확보하고 배포 직후 화면이 공개되지 않도록 Access 애플리케이션을 배포 전에 먼저 설정합니다.
+
+1. `wrangler login`으로 Cloudflare 계정에 로그인합니다.
+2. `wrangler d1 create english-basics-db`로 원격 D1 데이터베이스를 만들고 출력된 `database_id`(UUID)를 확인합니다.
+3. 배포될 주소인 `https://english-basics.<계정의 workers.dev 하위 도메인>.workers.dev`를 확인합니다. 계정의 `workers.dev` 하위 도메인은 Cloudflare 대시보드의 Workers & Pages에서 확인할 수 있습니다.
+4. Cloudflare Zero Trust에서 위 주소로 Self-hosted Access 애플리케이션을 먼저 만듭니다. 로그인 방식은 이메일 일회용 코드(One-time PIN)만 사용하고, 정책에는 허용할 이메일을 하나씩 등록합니다(모든 사람 허용이나 이메일 도메인 전체 허용 금지). 생성 후 Application Audience(AUD) Tag와 팀 도메인을 복사합니다.
+5. `wrangler.local.example.jsonc`를 `wrangler.local.jsonc`로 복사한 뒤 `database_id`, `TEAM_DOMAIN`, `POLICY_AUD` 자리표시자를 실제 값으로 채웁니다. `wrangler.local.jsonc`는 `.gitignore`에 제외되어 있어 커밋되지 않습니다.
+6. `npm run deploy:check`를 실행해 설정 파일 형식과 필수 값이 올바른지 네트워크 없이 먼저 확인합니다.
+7. `npm run db:migrate:remote`를 실행해 원격 D1에 `migrations/` 마이그레이션을 적용합니다.
+8. `npm run deploy`를 실행해 빌드·설정 검사 후 `workers.dev` 주소로 배포합니다.
+9. 로그인하지 않은 브라우저(시크릿 창)에서 화면과 `/api/state`가 Access 로그인으로 막히는지, 허용한 이메일은 로그인되는지, 허용하지 않은 이메일은 거부되는지, 로그아웃이 정상 동작하는지 확인합니다.
