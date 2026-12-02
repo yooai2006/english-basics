@@ -1,0 +1,800 @@
+{
+  "number": 3,
+  "title": "사람과 물건",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L03-R-W01",
+      "title": "Collins English Dictionary — driver",
+      "url": "https://www.collinsdictionary.com/dictionary/english/driver",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W02",
+      "title": "Collins English Dictionary — cook",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cook",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W03",
+      "title": "Collins English Dictionary — athlete",
+      "url": "https://www.collinsdictionary.com/dictionary/english/athlete",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W04",
+      "title": "Collins English Dictionary — firefighter",
+      "url": "https://www.collinsdictionary.com/dictionary/english/firefighter",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W05",
+      "title": "Collins English Dictionary — judge",
+      "url": "https://www.collinsdictionary.com/dictionary/english/judge",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W06",
+      "title": "Collins English Dictionary — guest",
+      "url": "https://www.collinsdictionary.com/dictionary/english/guest",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W07",
+      "title": "Collins English Dictionary — editor",
+      "url": "https://www.collinsdictionary.com/dictionary/english/editor",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W08",
+      "title": "Collins English Dictionary — pencil",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pencil",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W09",
+      "title": "Collins English Dictionary — notebook",
+      "url": "https://www.collinsdictionary.com/dictionary/english/notebook",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W10",
+      "title": "Collins English Dictionary — spoon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/spoon",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W11",
+      "title": "Collins English Dictionary — plate",
+      "url": "https://www.collinsdictionary.com/dictionary/english/plate",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W12",
+      "title": "Collins English Dictionary — towel",
+      "url": "https://www.collinsdictionary.com/dictionary/english/towel",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W13",
+      "title": "Collins English Dictionary — mirror",
+      "url": "https://www.collinsdictionary.com/dictionary/english/mirror",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W14",
+      "title": "Collins English Dictionary — onion",
+      "url": "https://www.collinsdictionary.com/dictionary/english/onion",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-W15",
+      "title": "Collins English Dictionary — envelope",
+      "url": "https://www.collinsdictionary.com/dictionary/english/envelope",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-G01",
+      "title": "British Council LearnEnglish — Present simple: ‘to be’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-G02",
+      "title": "British Council LearnEnglish — Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-G03",
+      "title": "British Council LearnEnglish — The indefinite article: ‘a’ and ‘an’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-G04",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-02"
+    },
+    {
+      "id": "L03-R-G05",
+      "title": "Cambridge University Press — English Grammar Today, ‘A/an and the’",
+      "url": "https://drupal-s3fs-prod.s3.eu-west-1.amazonaws.com/files/6413/8071/9979/english-grammar-today-book-with-cd-rom-sample-pages.pdf",
+      "checkedOn": "2026-12-02"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L03-P01",
+      "form": "I am",
+      "description": "이 강의에서는 내가 누구인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01"
+        ],
+        "changes": [],
+        "sha256": "80125b20dbabdfa49cd648662165ea5872a7269611c05e85d49d80f2565d4491"
+      }
+    },
+    {
+      "id": "L03-P02",
+      "form": "You are",
+      "description": "이 강의에서는 상대가 누구인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01"
+        ],
+        "changes": [],
+        "sha256": "8b9357100f01fcfcc6c31baf3d2c0447a436dab0e76389cf23cca6c6d7c165ed"
+      }
+    },
+    {
+      "id": "L03-P03",
+      "form": "This is",
+      "description": "이 강의에서는 this로 가까운 물건을 가리켜 그것이 무엇인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02"
+        ],
+        "changes": [],
+        "sha256": "5f66e4a5f2aa366dad7cf0dd669150ce30cc0a62a6d6ac838a8bb9911ef0e281"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L03-W01",
+      "english": "driver",
+      "partOfSpeech": "명사",
+      "meaning": "운전사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W01"
+        ],
+        "changes": [],
+        "sha256": "0899e42fbe93d091e9cf4d947c951d079886997176e1d7489e2d4d3635facf1a"
+      }
+    },
+    {
+      "id": "L03-W02",
+      "english": "cook",
+      "partOfSpeech": "명사",
+      "meaning": "요리사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W02"
+        ],
+        "changes": [],
+        "sha256": "3ceeb180f13d6b8e1e364f584c14d18c079725fbf65b0b93d0e42d99566aa18c"
+      }
+    },
+    {
+      "id": "L03-W03",
+      "english": "athlete",
+      "partOfSpeech": "명사",
+      "meaning": "운동선수",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W03"
+        ],
+        "changes": [],
+        "sha256": "d13a0d747758fe1be6673e0805b2892cd9d4ee2312ce9e0401b3d5f996578cee"
+      }
+    },
+    {
+      "id": "L03-W04",
+      "english": "firefighter",
+      "partOfSpeech": "명사",
+      "meaning": "소방관",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W04"
+        ],
+        "changes": [],
+        "sha256": "08bf91cceb2b4d959a9168eb3613505566ab11781f60ac811c7d2eb2a3cd4090"
+      }
+    },
+    {
+      "id": "L03-W05",
+      "english": "judge",
+      "partOfSpeech": "명사",
+      "meaning": "판사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W05"
+        ],
+        "changes": [],
+        "sha256": "ce23ff95917347cc332334b7483e18d5161f45d43fd4be7fe4e0fc8a9da0cb11"
+      }
+    },
+    {
+      "id": "L03-W06",
+      "english": "guest",
+      "partOfSpeech": "명사",
+      "meaning": "손님",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W06"
+        ],
+        "changes": [],
+        "sha256": "9c2f8e5e3d0b1b8e73ef99efcbcbb1957e34f8b1e668222c7ae3fdcc3dc9e839"
+      }
+    },
+    {
+      "id": "L03-W07",
+      "english": "editor",
+      "partOfSpeech": "명사",
+      "meaning": "편집자",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W07"
+        ],
+        "changes": [],
+        "sha256": "6a87268a80698f48c03ff3f43e8f6fcbe4c26a52c482607ecc4587cf7102e218"
+      }
+    },
+    {
+      "id": "L03-W08",
+      "english": "pencil",
+      "partOfSpeech": "명사",
+      "meaning": "연필",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W08"
+        ],
+        "changes": [],
+        "sha256": "127d74810de63ffd060e4ad6874e37d23fc5c45b91348171147a65bd53ed26a1"
+      }
+    },
+    {
+      "id": "L03-W09",
+      "english": "notebook",
+      "partOfSpeech": "명사",
+      "meaning": "공책",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W09"
+        ],
+        "changes": [],
+        "sha256": "a6fa7575ac44acf14582114c551a98f1228291df7e3d1d15014f57f1c57bbb76"
+      }
+    },
+    {
+      "id": "L03-W10",
+      "english": "spoon",
+      "partOfSpeech": "명사",
+      "meaning": "숟가락",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W10"
+        ],
+        "changes": [],
+        "sha256": "04be62d29a218d17b11ef31080f374b7a96350a913dfc38581e30a36bdacd5d3"
+      }
+    },
+    {
+      "id": "L03-W11",
+      "english": "plate",
+      "partOfSpeech": "명사",
+      "meaning": "접시",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W11"
+        ],
+        "changes": [],
+        "sha256": "8c9256dd234d86e792591672bea5635c7264d3e1cdd304dd83ac0c5e56c51646"
+      }
+    },
+    {
+      "id": "L03-W12",
+      "english": "towel",
+      "partOfSpeech": "명사",
+      "meaning": "수건",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W12"
+        ],
+        "changes": [],
+        "sha256": "d0c48296d096058c4e37b1628501328352e82e7f04d9d5614ec12a7f8a492c93"
+      }
+    },
+    {
+      "id": "L03-W13",
+      "english": "mirror",
+      "partOfSpeech": "명사",
+      "meaning": "거울",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W13"
+        ],
+        "changes": [],
+        "sha256": "175e4ca97214f2ccc4db276075b2163070cacf1dba9accbd237f6eeef8d11a3d"
+      }
+    },
+    {
+      "id": "L03-W14",
+      "english": "onion",
+      "partOfSpeech": "명사",
+      "meaning": "양파",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W14"
+        ],
+        "changes": [],
+        "sha256": "e126283a92c3709e1448f9a31b19d949dfeb365b0eae615198a0297a541c8f77"
+      }
+    },
+    {
+      "id": "L03-W15",
+      "english": "envelope",
+      "partOfSpeech": "명사",
+      "meaning": "봉투",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-W15"
+        ],
+        "changes": [],
+        "sha256": "5d6e6043720592c83afc4a25eb26852da6b381858fc0ab118c5b5f587bf8fc29"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L03-S01",
+      "english": "I am a driver.",
+      "meaning": "나는 운전사다.",
+      "patternId": "L03-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "driver",
+          "a",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W01"
+        ],
+        "changes": [],
+        "sha256": "cd99007cc92be976486db4bd92214222bc9252ebe7e884d4f92f22e49e230547"
+      }
+    },
+    {
+      "id": "L03-S02",
+      "english": "I am an athlete.",
+      "meaning": "나는 운동선수다.",
+      "patternId": "L03-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "athlete",
+          "an",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W03"
+        ],
+        "changes": [],
+        "sha256": "e895ea2f9f09592a3a0a977314f4d9cc32fb6d6c977b34ed2edbd2004cebac5f"
+      }
+    },
+    {
+      "id": "L03-S03",
+      "english": "You are a cook.",
+      "meaning": "너는 요리사다.",
+      "patternId": "L03-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "cook",
+          "a",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W02"
+        ],
+        "changes": [],
+        "sha256": "0447ce93aa1237247161786ac1c23f01c5219a2e4bc3f6cc7b734bbc95025413"
+      }
+    },
+    {
+      "id": "L03-S04",
+      "english": "You are my guest.",
+      "meaning": "너는 내 손님이다.",
+      "patternId": "L03-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "guest",
+          "my",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G04",
+          "L03-R-G05",
+          "L03-R-W06"
+        ],
+        "changes": [],
+        "sha256": "27ebdea80b8d34b96c286322b615983a18a9c09fbbe646c1368c566896630dc4"
+      }
+    },
+    {
+      "id": "L03-S05",
+      "english": "This is my notebook.",
+      "meaning": "이것은 내 공책이다.",
+      "patternId": "L03-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "notebook",
+          "my",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G04",
+          "L03-R-W09"
+        ],
+        "changes": [],
+        "sha256": "a80f39ee36661f5ecf9f77562eb37cbbad243c4c5a3eb14341fe8d256c0bb554"
+      }
+    },
+    {
+      "id": "L03-S06",
+      "english": "This is your towel.",
+      "meaning": "이것은 너의 수건이다.",
+      "patternId": "L03-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "towel",
+          "your",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G04",
+          "L03-R-G05",
+          "L03-R-W12"
+        ],
+        "changes": [],
+        "sha256": "f77abb310db29d63f6cccc5fc7680439c45ce35679c2a864e4e2b272ec17d867"
+      }
+    },
+    {
+      "id": "L03-S07",
+      "english": "This is an onion.",
+      "meaning": "이것은 양파다.",
+      "patternId": "L03-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "onion",
+          "an",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G03",
+          "L03-R-W14"
+        ],
+        "changes": [],
+        "sha256": "8a8cdcaca24713bc22a16f97c41bd557fb2193c29fddb3869c0066a086a142c4"
+      }
+    },
+    {
+      "id": "L03-S08",
+      "english": "This is an envelope.",
+      "meaning": "이것은 봉투다.",
+      "patternId": "L03-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "envelope",
+          "an",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G03",
+          "L03-R-W15"
+        ],
+        "changes": [],
+        "sha256": "f645fae52249f9f4a9fb363b669f05062ab6d86679a74dfdb50419c9c0537792"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L03-E01",
+      "sentenceId": "L03-S01",
+      "text": "이 문장에서는 I 뒤에 am을 쓰고, a/an 바로 뒤에 오는 driver의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W01"
+        ],
+        "changes": [],
+        "sha256": "36dd36947304a66c3cd0f022c7b4fce15f91c6222defedc62eedfab42d32c6ca"
+      }
+    },
+    {
+      "id": "L03-E02",
+      "sentenceId": "L03-S02",
+      "text": "이 문장에서는 I 뒤에 am을 쓰고, a/an 바로 뒤에 오는 athlete의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W03"
+        ],
+        "changes": [],
+        "sha256": "b39f8f2573a046f1ca12f292dd3e34082241fff171643dd0dfa6f29776be1b19"
+      }
+    },
+    {
+      "id": "L03-E03",
+      "sentenceId": "L03-S03",
+      "text": "이 문장에서는 You 뒤에 are를 쓰고, a/an 바로 뒤에 오는 cook의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G03",
+          "L03-R-W02"
+        ],
+        "changes": [],
+        "sha256": "ef5ae5ba0cb4ba236a8fbf548637ebcc47af5ce7bf1beab81952ac0995fe0e92"
+      }
+    },
+    {
+      "id": "L03-E04",
+      "sentenceId": "L03-S04",
+      "text": "이 문장에서는 You 뒤에 are를 쓰고, 같은 명사 guest 앞에는 my와 a를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G01",
+          "L03-R-G04",
+          "L03-R-G05"
+        ],
+        "changes": [],
+        "sha256": "b8502e7a82207a4630e2eb950d73f2bf252fe2b3bdac0a58c7a908b4dc360b2d"
+      }
+    },
+    {
+      "id": "L03-E05",
+      "sentenceId": "L03-S05",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, '내 공책'은 my notebook으로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G04",
+          "L03-R-W09"
+        ],
+        "changes": [],
+        "sha256": "52d1e935dd90880a822a3650ebeb1342aa2b51e104fa3c3cb065f567e87950cd"
+      }
+    },
+    {
+      "id": "L03-E06",
+      "sentenceId": "L03-S06",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, 같은 명사 towel 앞에는 your와 a를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G04",
+          "L03-R-G05"
+        ],
+        "changes": [],
+        "sha256": "dabd3ec5c36312e898b8815d77345e3052ef0c239451b4df51da3bee38eedef8"
+      }
+    },
+    {
+      "id": "L03-E07",
+      "sentenceId": "L03-S07",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 onion의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G03",
+          "L03-R-W14"
+        ],
+        "changes": [],
+        "sha256": "ec47565920b5f4205867df649943c23222ebf89dd9179dc613a0880b5d88133a"
+      }
+    },
+    {
+      "id": "L03-E08",
+      "sentenceId": "L03-S08",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 envelope의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-02",
+        "sourceIds": [
+          "L03-R-G02",
+          "L03-R-G03",
+          "L03-R-W15"
+        ],
+        "changes": [],
+        "sha256": "77543d980809c669f912a0453542897a04d7da9a251acf2abfbf8a5d1228c45f"
+      }
+    }
+  ]
+}
