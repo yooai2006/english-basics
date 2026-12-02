@@ -45,14 +45,18 @@ export type DeleteApiResult =
   | { kind: 'unauthorized' }
   | { kind: 'service_unavailable'; message: string }
   | { kind: 'uncertain'; message: string }
+  | { kind: 'account_changed'; message: string }
   | { kind: 'error'; message: string };
+
+export const ACCOUNT_CHANGED_MESSAGE =
+  '로그인한 계정이 바뀌어 삭제하지 않았어요. 현재 계정의 기록을 확인한 뒤 다시 시도해 주세요.';
 
 export interface ApiClient {
   getState(): Promise<StateApiResult>;
   startSession(): Promise<StartSessionApiResult>;
   submitAnswer(payload: AnswerRequestPayload): Promise<AnswerApiResult>;
   exportRecords(): Promise<ExportApiResult>;
-  deleteRecords(): Promise<DeleteApiResult>;
+  deleteRecords(accountKey: string): Promise<DeleteApiResult>;
 }
 
 export function isValidExportRecordsPayload(value: unknown): value is ExportRecordsPayload {
@@ -247,7 +251,7 @@ export function createFetchApiClient(
       }
     },
 
-    async deleteRecords(): Promise<DeleteApiResult> {
+    async deleteRecords(accountKey: string): Promise<DeleteApiResult> {
       try {
         const res = await fetchJsonWithTimeout(
           fetchImpl,
@@ -255,7 +259,7 @@ export function createFetchApiClient(
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ confirm: DELETE_CONFIRM_VALUE }),
+            body: JSON.stringify({ confirm: DELETE_CONFIRM_VALUE, accountKey }),
             cache: 'no-store',
           },
           timeoutMs,
@@ -264,6 +268,9 @@ export function createFetchApiClient(
         if (isLoginExpiredResponse(res)) return { kind: 'unauthorized' };
         if (res.status === 503) {
           return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+        }
+        if (res.status === 409) {
+          return { kind: 'account_changed', message: ACCOUNT_CHANGED_MESSAGE };
         }
         if (!res.ok) {
           return { kind: 'error', message: '기록을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.' };

@@ -20,7 +20,7 @@ import type {
   Lesson,
   Question,
 } from '../shared/types.ts';
-import { createApp } from '../worker/app.ts';
+import { accountKeyFor, createApp } from '../worker/app.ts';
 import { createAccessAuthenticator } from '../worker/auth.ts';
 import type { D1Database, D1PreparedStatement, D1Result, WorkerEnv } from '../worker/d1.ts';
 import devWorker from '../worker/dev.ts';
@@ -28,6 +28,8 @@ import prodWorker from '../worker/index.ts';
 
 const execFileAsync = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const USER_A_KEY = await accountKeyFor('user-a');
+const USER_A_DELETE_BODY = JSON.stringify({ confirm: 'DELETE_MY_RECORDS', accountKey: USER_A_KEY });
 const ALLOWED_ORIGIN = 'http://127.0.0.1:5173';
 
 function makeLesson(lessonNumber: number): Lesson {
@@ -2243,7 +2245,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
     (await h.request('/api/delete', {
       method: 'POST',
       origin: 'https://evil.example',
-      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+      body: USER_A_DELETE_BODY,
     })).status,
     403,
   );
@@ -2251,7 +2253,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
     (await h.request('/api/delete', {
       method: 'POST',
       contentType: 'text/plain',
-      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+      body: USER_A_DELETE_BODY,
     })).status,
     415,
   );
@@ -2265,7 +2267,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
   assert.equal(
     (await h.request('/api/delete', {
       method: 'POST',
-      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS', extra: true }),
+      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS', accountKey: USER_A_KEY, extra: true }),
     })).status,
     400,
   );
@@ -2339,7 +2341,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
   const failedDelRes = await h.request('/api/delete', {
     method: 'POST',
     customDb: failDeleteDb,
-    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    body: USER_A_DELETE_BODY,
   });
   assert.equal(failedDelRes.status, 500);
   for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
@@ -2353,7 +2355,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
   // Real delete succeeds -> all 4 tables empty for user-a, all 4 tables intact for user-b!
   const delRes = await h.request('/api/delete', {
     method: 'POST',
-    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    body: USER_A_DELETE_BODY,
   });
   assert.equal(delRes.status, 200);
   const delState = (await delRes.json()) as AppStatePayload;
@@ -2377,7 +2379,7 @@ test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 �
   // Deleting again when already empty still returns 200!
   const delAgain = await h.request('/api/delete', {
     method: 'POST',
-    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+    body: USER_A_DELETE_BODY,
   });
   assert.equal(delAgain.status, 200);
 
@@ -2433,7 +2435,7 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
       if (batchIndex === 2) {
         const del = await h.request('/api/delete', {
           method: 'POST',
-          body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+          body: USER_A_DELETE_BODY,
         });
         assert.equal(del.status, 200);
       }
@@ -2471,7 +2473,7 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
     assert.equal(ansRes.status, 200);
     const delRes = await h.request('/api/delete', {
       method: 'POST',
-      body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+      body: USER_A_DELETE_BODY,
     });
     assert.equal(delRes.status, 200);
     await assertAllTablesEmpty(h.rawDb, 'user-a');
@@ -2495,7 +2497,7 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
       if (batchIndex === 2) {
         const del = await h.request('/api/delete', {
           method: 'POST',
-          body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+          body: USER_A_DELETE_BODY,
         });
         assert.equal(del.status, 200);
       }
@@ -2517,7 +2519,7 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
     assert.equal(
       (await h.request('/api/delete', {
         method: 'POST',
-        body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+        body: USER_A_DELETE_BODY,
       })).status,
       200,
     );
@@ -2534,7 +2536,7 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
         assert.equal(
           (await h.request('/api/delete', {
             method: 'POST',
-            body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS' }),
+            body: USER_A_DELETE_BODY,
           })).status,
           200,
         );
@@ -2593,4 +2595,60 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
       .first<{ c: number }>();
     assert.equal(sessCount?.c, 0);
   }
+});
+
+test('3단계 기록 삭제: 확인 창을 연 계정과 로그인한 계정이 다르면 DB를 건드리지 않고 409', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  // Each account sees its own opaque key in every state response.
+  h.setUser('user-a');
+  const stateA = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(stateA.accountKey, USER_A_KEY);
+  assert.match(stateA.accountKey!, /^[0-9a-f]{32}$/);
+  assert(!JSON.stringify(stateA).includes('user-a'));
+  const sessionA = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert.equal(sessionA.accountKey, USER_A_KEY);
+
+  h.setUser('user-b');
+  const stateB = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.notEqual(stateB.accountKey, USER_A_KEY);
+  await h.request('/api/session', { method: 'POST' });
+
+  // Browser switched to user-b, but the dialog was opened while user-a was signed in.
+  const callsBefore = h.metrics.calls;
+  const batchesBefore = h.metrics.batchCalls;
+  const res = await h.request('/api/delete', { method: 'POST', body: USER_A_DELETE_BODY });
+  assert.equal(res.status, 409);
+  assert.equal(((await res.json()) as { error: string }).error, 'account_changed');
+  assert.equal(h.metrics.calls, callsBefore);
+  assert.equal(h.metrics.batchCalls, batchesBefore);
+  for (const user of ['user-a', 'user-b']) {
+    const c = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind(user)
+      .first<{ c: number }>();
+    assert.equal(c?.c, 1, `${user} sessions must survive`);
+  }
+
+  // Missing or malformed account keys are rejected outright.
+  for (const body of [
+    { confirm: 'DELETE_MY_RECORDS' },
+    { confirm: 'DELETE_MY_RECORDS', accountKey: '' },
+    { confirm: 'DELETE_MY_RECORDS', accountKey: USER_A_KEY.toUpperCase() },
+    { confirm: 'DELETE_MY_RECORDS', accountKey: 42 },
+  ]) {
+    assert.equal(
+      (await h.request('/api/delete', { method: 'POST', body: JSON.stringify(body) })).status,
+      400,
+    );
+  }
+
+  // The current account's own confirmation still works.
+  const ok = await h.request('/api/delete', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS', accountKey: stateB.accountKey }),
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(((await ok.json()) as AppStatePayload).accountKey, stateB.accountKey);
 });

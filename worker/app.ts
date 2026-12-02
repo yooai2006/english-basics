@@ -1,4 +1,4 @@
-import type { AnswerRequestPayload, AnswerValue, ContentData } from '../shared/types.ts';
+import type { AnswerRequestPayload, AnswerValue, AppStatePayload, ContentData } from '../shared/types.ts';
 import type { WorkerEnv } from './d1.ts';
 import {
   deleteAllUserRecords,
@@ -12,6 +12,21 @@ const MAX_BODY_BYTES = 4096;
 const SAFE_ID_PATTERN = /^[A-Za-z0-9:_-]{1,64}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DELETE_CONFIRM_TOKEN = 'DELETE_MY_RECORDS';
+const ACCOUNT_KEY_PATTERN = /^[0-9a-f]{32}$/;
+
+// Opaque per-account value. The client echoes it back on destructive requests so a
+// confirmation shown to one account cannot be applied after the browser switches accounts.
+export async function accountKeyFor(userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`english-basics:account:v1:${userId}`),
+  );
+  return Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function withAccount(state: AppStatePayload, accountKey: string): AppStatePayload {
+  return { ...state, accountKey };
+}
 
 export type AuthResult =
   | { ok: true; userId: string }
@@ -126,10 +141,13 @@ function parseAnswerPayload(raw: unknown): AnswerRequestPayload | null {
   return { sessionId, slot, answerId: normalizedAnswerId, response: parsedResponse };
 }
 
-function isValidDeletePayload(raw: unknown): boolean {
-  if (!isPlainObject(raw)) return false;
-  const keys = Object.keys(raw);
-  return keys.length === 1 && keys[0] === 'confirm' && raw.confirm === DELETE_CONFIRM_TOKEN;
+function parseDeletePayload(raw: unknown): { accountKey: string } | null {
+  if (!isPlainObject(raw)) return null;
+  const keys = Object.keys(raw).sort();
+  if (keys.length !== 2 || keys[0] !== 'accountKey' || keys[1] !== 'confirm') return null;
+  if (raw.confirm !== DELETE_CONFIRM_TOKEN) return null;
+  if (typeof raw.accountKey !== 'string' || !ACCOUNT_KEY_PATTERN.test(raw.accountKey)) return null;
+  return { accountKey: raw.accountKey };
 }
 
 function resolveAuthResult(raw: AuthResult): { ok: true; userId: string } | { ok: false; status: 401 | 503 } {
@@ -180,6 +198,7 @@ export function createApp(options: AppOptions) {
           return jsonResponse({ error: 'unauthorized', message: '로그인이 필요해요.' }, 401);
         }
         const userId = auth.userId;
+        const accountKey = await accountKeyFor(userId);
 
         const url = new URL(request.url);
         const path = url.pathname;
@@ -202,7 +221,7 @@ export function createApp(options: AppOptions) {
         // 3. GET endpoints
         if (path === '/api/state') {
           const state = await getAppState(env.DB, userId, options.content, getNow(), logoutUrl);
-          return jsonResponse(state, 200);
+          return jsonResponse(withAccount(state, accountKey), 200);
         }
 
         if (path === '/api/export') {
@@ -256,12 +275,12 @@ export function createApp(options: AppOptions) {
               {
                 error: 'conflict',
                 message: '다른 기기에서 진행한 내용이 있거나 기록이 바뀌어 최신 상태로 바꿨어요.',
-                state: result.state,
+                state: withAccount(result.state, accountKey),
               },
               409,
             );
           }
-          return jsonResponse(result.state, 200);
+          return jsonResponse(withAccount(result.state, accountKey), 200);
         }
 
         if (path === '/api/delete') {
@@ -271,8 +290,19 @@ export function createApp(options: AppOptions) {
           } catch {
             return jsonResponse({ error: 'bad_request', message: '올바른 JSON 형식이 아니에요.' }, 400);
           }
-          if (!isValidDeletePayload(parsedBody)) {
+          const deletePayload = parseDeletePayload(parsedBody);
+          if (!deletePayload) {
             return jsonResponse({ error: 'bad_request', message: '삭제 확인 값이 올바르지 않아요.' }, 400);
+          }
+          // Checked before any DB access: the confirmation must belong to the signed-in account.
+          if (deletePayload.accountKey !== accountKey) {
+            return jsonResponse(
+              {
+                error: 'account_changed',
+                message: '로그인한 계정이 바뀌어 삭제하지 않았어요. 현재 계정의 기록을 확인한 뒤 다시 시도해 주세요.',
+              },
+              409,
+            );
           }
           const state = await deleteAllUserRecords(
             env.DB,
@@ -281,7 +311,7 @@ export function createApp(options: AppOptions) {
             getNow(),
             logoutUrl,
           );
-          return jsonResponse(state, 200);
+          return jsonResponse(withAccount(state, accountKey), 200);
         }
 
         // 5. POST /api/answer
@@ -306,7 +336,15 @@ export function createApp(options: AppOptions) {
         );
         switch (result.kind) {
           case 'ok':
-            return jsonResponse(result.payload, 200);
+            return jsonResponse(
+              {
+                ...result.payload,
+                completedState: result.payload.completedState
+                  ? withAccount(result.payload.completedState, accountKey)
+                  : null,
+              },
+              200,
+            );
           case 'not_found':
             return jsonResponse({ error: 'not_found', message: '학습을 찾을 수 없어요.' }, 404);
           case 'bad_request':
@@ -316,7 +354,7 @@ export function createApp(options: AppOptions) {
               {
                 error: 'conflict',
                 message: '다른 기기에서 진행한 내용이 있거나 학습이 만료되어 최신 상태로 바꿨어요.',
-                state: result.state,
+                state: withAccount(result.state, accountKey),
               },
               409,
             );

@@ -17,6 +17,7 @@ import {
 import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
 import {
   clientReducer,
+  createExportGuard,
   CONFLICT_NOTICE,
   DELETED_ALL_NOTICE,
   DELETED_SESSION_NOTICE,
@@ -338,6 +339,15 @@ test('처음 불러오기 실패와 401 응답은 빈 기록이나 완료로 표
   });
   assert.equal(unauthSaving.view, 'active');
   assert.deepEqual(unauthSaving.authError, { unsaved: true });
+  // Answer save got 404, then the follow-up state reload got 401: the answer is still unsaved.
+  const unauthAfterNotFound = clientReducer(state, {
+    type: 'save_not_found_unauthorized',
+    key,
+    entryId: state.entryId,
+    answerId,
+  });
+  assert.equal(unauthAfterNotFound.view, 'active');
+  assert.deepEqual(unauthAfterNotFound.authError, { unsaved: true });
 });
 
 test('6. 응답 헤더 이후 본문이 멈춰도 제한 시간 안에 중단되어 세 API(200·409 포함) 모두 복구된다', async () => {
@@ -914,7 +924,7 @@ test('3단계 화면 로직: opaqueredirect·401·503·네트워크 오류 구�
     'unauthorized',
   );
   assert.equal((await client.exportRecords()).kind, 'unauthorized');
-  assert.equal((await client.deleteRecords()).kind, 'unauthorized');
+  assert.equal((await client.deleteRecords("0".repeat(32))).kind, 'unauthorized');
   assert(seenRedirects.every((r) => r === 'manual'));
 
   // 401 -> unauthorized
@@ -931,7 +941,7 @@ test('3단계 화면 로직: opaqueredirect·401·503·네트워크 오류 구�
     await client.submitAnswer({ sessionId: 's', slot: '0:w', answerId: crypto.randomUUID(), response: 0 }),
     { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE },
   );
-  assert.deepEqual(await client.deleteRecords(), {
+  assert.deepEqual(await client.deleteRecords("0".repeat(32)), {
     kind: 'service_unavailable',
     message: SERVICE_UNAVAILABLE_MESSAGE,
   });
@@ -939,13 +949,13 @@ test('3단계 화면 로직: opaqueredirect·401·503·네트워크 오류 구�
   // Network error & timeout -> error (or uncertain on delete), NOT unauthorized!
   mode = 'network';
   assert.equal((await client.getState()).kind, 'error');
-  assert.deepEqual(await client.deleteRecords(), {
+  assert.deepEqual(await client.deleteRecords("0".repeat(32)), {
     kind: 'uncertain',
     message: DELETE_UNCERTAIN_MESSAGE,
   });
 
   mode = 'timeout';
-  assert.deepEqual(await client.deleteRecords(), {
+  assert.deepEqual(await client.deleteRecords("0".repeat(32)), {
     kind: 'uncertain',
     message: DELETE_UNCERTAIN_MESSAGE,
   });
@@ -1201,4 +1211,139 @@ test('3단계 화면 로직: 기록 삭제(성공·실패·시간 초과·중복
   });
   assert.equal(afterLateLoad.view, 'home');
   assert.equal(afterLateLoad.appState.session, null);
+});
+
+test('기록 삭제: 확인한 계정 값을 보내고, 계정이 바뀌면 삭제하지 않은 채 현재 계정 상태로 바꾼다', async () => {
+  const keyA = 'a'.repeat(32);
+  const keyB = 'b'.repeat(32);
+  const stateA: AppStatePayload = { ...makeStateWithSession(), accountKey: keyA };
+  const stateB: AppStatePayload = { ...makeStateWithSession(), session: null, accountKey: keyB };
+
+  let state: ClientState = clientReducer(
+    clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+    { type: 'load_ok', requestId: 1, appState: stateA },
+  );
+  state = clientReducer(state, { type: 'open_settings' });
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+
+  // The request carries the key of the account whose records were on screen.
+  const sentKeys: string[] = [];
+  const api = makeMockApi({
+    async deleteRecords(accountKey) {
+      sentKeys.push(accountKey);
+      return { kind: 'account_changed', message: '계정이 바뀌었어요' };
+    },
+    async getState() {
+      return { kind: 'ok', state: stateB };
+    },
+  });
+  assert.equal(await runDeleteRecords(state as SettingsClientState, api, dispatch), false);
+  assert.deepEqual(sentKeys, [keyA]);
+  const after = state as SettingsClientState;
+  assert.equal(after.view, 'settings');
+  assert.equal(after.deleteStatus, 'error');
+  assert.equal(after.deleteError, '계정이 바뀌었어요');
+  assert.equal(after.notice, null);
+  assert.equal(after.appState.accountKey, keyB);
+
+  // A retry now confirms for the new account.
+  const ok = makeMockApi({
+    async deleteRecords(accountKey) {
+      sentKeys.push(accountKey);
+      return { kind: 'ok', state: stateB };
+    },
+  });
+  assert.equal(await runDeleteRecords(state as SettingsClientState, ok, dispatch), true);
+  assert.deepEqual(sentKeys, [keyA, keyB]);
+
+  // The fetch client maps 409 to account_changed and sends the key in the body.
+  let sentBody = '';
+  const fetch409: typeof fetch = async (_url, init) => {
+    sentBody = String(init?.body);
+    return new Response(JSON.stringify({ error: 'account_changed', message: 'x' }), {
+      status: 409,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const result = await createFetchApiClient(fetch409, 50).deleteRecords(keyA);
+  assert.equal(result.kind, 'account_changed');
+  assert.deepEqual(JSON.parse(sentBody), { confirm: 'DELETE_MY_RECORDS', accountKey: keyA });
+});
+
+test('기록 삭제: 내려받는 중에는 삭제를 시작하지 않는다', async () => {
+  let state: ClientState = clientReducer(
+    clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+    { type: 'load_ok', requestId: 1, appState: { ...makeStateWithSession(), accountKey: 'a'.repeat(32) } },
+  );
+  state = clientReducer(state, { type: 'open_settings' });
+  state = clientReducer(state, { type: 'export_start' });
+  assert.equal((state as SettingsClientState).exportStatus, 'loading');
+  let calls = 0;
+  const api = makeMockApi({
+    async deleteRecords() {
+      calls++;
+      return { kind: 'error', message: 'unused' };
+    },
+  });
+  assert.equal(
+    await runDeleteRecords(state as SettingsClientState, api, (a) => {
+      state = clientReducer(state, a);
+    }),
+    false,
+  );
+  assert.equal(calls, 0);
+  assert.equal((state as SettingsClientState).deleteStatus, 'idle');
+});
+
+test('기록 삭제: 설정을 나갔다 들어와 삭제해도 진행 중이던 내려받기 파일은 저장되지 않는다', async () => {
+  const appState: AppStatePayload = { ...makeStateWithSession(), accountKey: 'a'.repeat(32) };
+  let state: ClientState = clientReducer(
+    clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+    { type: 'load_ok', requestId: 1, appState },
+  );
+  state = clientReducer(state, { type: 'open_settings' });
+  const dispatch = (a: ClientAction) => {
+    state = clientReducer(state, a);
+  };
+  const guard = createExportGuard();
+
+  let resolveExport!: (r: Awaited<ReturnType<ApiClient['exportRecords']>>) => void;
+  const api = makeMockApi({
+    exportRecords: () => new Promise((r) => (resolveExport = r)),
+    async deleteRecords() {
+      return { kind: 'ok', state: { ...appState, session: null } };
+    },
+  });
+  let saved = 0;
+  const superseded = guard.begin();
+  const exporting = runExportRecords(state as SettingsClientState, api, dispatch, () => saved++, superseded);
+
+  // Leave Settings and come back: exportStatus resets, so the delete button is enabled again.
+  state = clientReducer(state, { type: 'close_settings' });
+  state = clientReducer(state, { type: 'open_settings' });
+  assert.equal((state as SettingsClientState).exportStatus, 'idle');
+
+  guard.invalidate();
+  assert.equal(await runDeleteRecords(state as SettingsClientState, api, dispatch), true);
+
+  resolveExport({
+    kind: 'ok',
+    data: {
+      format: 'english-basics-export',
+      version: 1,
+      exportedAt: '2026-12-01T00:00:00.000Z',
+      sessions: [],
+      answers: [],
+      words: [],
+      lessons: [],
+    },
+  });
+  assert.equal(await exporting, false);
+  assert.equal(saved, 0);
+
+  // A download started after the delete still works.
+  const fresh = guard.begin();
+  assert.equal(fresh(), false);
 });

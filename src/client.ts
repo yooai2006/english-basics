@@ -102,6 +102,7 @@ export type ClientAction =
   | { type: 'delete_start' }
   | { type: 'delete_ok'; appState: AppStatePayload }
   | { type: 'delete_error'; message: string }
+  | { type: 'delete_account_changed'; appState: AppStatePayload; message: string }
   | { type: 'delete_unauthorized' }
   | { type: 'open_complete' }
   | { type: 'return_home'; requestId?: number; appState?: AppStatePayload; notice?: string | null }
@@ -494,6 +495,16 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         notice: DELETED_ALL_NOTICE,
         authError: false,
       };
+    case 'delete_account_changed':
+      if (state.view !== 'settings') return state;
+      return {
+        ...state,
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        appState: action.appState,
+        deleteStatus: 'error',
+        deleteError: action.message,
+      };
     case 'delete_error':
       if (state.view !== 'settings') return state;
       return {
@@ -662,7 +673,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       return {
         ...state,
         saveStatus: 'idle',
-        authError: { unsaved: false },
+        authError: { unsaved: hasUnsavedAnswer(state) },
       };
     }
     case 'save_unauthorized':
@@ -926,6 +937,24 @@ export async function runSubmitAnswer(
   }
 }
 
+/**
+ * Tracks downloads across screen changes. Starting a delete invalidates every download that
+ * is still in flight, so a file holding pre-delete records is never saved afterwards —
+ * even if the user left Settings and came back (which resets exportStatus).
+ */
+export function createExportGuard() {
+  let generation = 0;
+  return {
+    begin(): () => boolean {
+      const mine = ++generation;
+      return () => generation !== mine;
+    },
+    invalidate(): void {
+      generation++;
+    },
+  };
+}
+
 export async function runExportRecords(
   state: SettingsClientState,
   api: ApiClient,
@@ -964,13 +993,28 @@ export async function runDeleteRecords(
   dispatch: (action: ClientAction) => void,
   isCancelled: () => boolean = () => false,
 ): Promise<boolean> {
-  if (state.deleteStatus === 'deleting') return false;
+  // Never delete while a download is in flight: the file would hold records that no longer exist.
+  if (state.deleteStatus === 'deleting' || state.exportStatus === 'loading') return false;
+  const accountKey = state.appState.accountKey ?? '';
   dispatch({ type: 'delete_start' });
-  const result = await api.deleteRecords();
+  const result = await api.deleteRecords(accountKey);
   if (isCancelled()) return false;
   if (result.kind === 'ok') {
     dispatch({ type: 'delete_ok', appState: result.state });
     return true;
+  }
+  if (result.kind === 'account_changed') {
+    // Nothing was deleted. Show the signed-in account's current records before any retry.
+    const fresh = await api.getState();
+    if (isCancelled()) return false;
+    if (fresh.kind === 'ok') {
+      dispatch({ type: 'delete_account_changed', appState: fresh.state, message: result.message });
+    } else if (fresh.kind === 'unauthorized') {
+      dispatch({ type: 'delete_unauthorized' });
+    } else {
+      dispatch({ type: 'delete_error', message: result.message });
+    }
+    return false;
   }
   if (result.kind === 'unauthorized') {
     dispatch({ type: 'delete_unauthorized' });

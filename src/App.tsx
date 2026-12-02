@@ -17,6 +17,7 @@ import {
   clientReducer,
   hasUnsavedAnswer,
   initialClientState,
+  createExportGuard,
   runDeleteRecords,
   runExportRecords,
   runLoadState,
@@ -412,7 +413,7 @@ function Settings({
               ref={deleteTriggerRef}
               type="button"
               className="danger-btn"
-              disabled={state.deleteStatus === 'deleting'}
+              disabled={state.deleteStatus === 'deleting' || state.exportStatus === 'loading'}
               onClick={() => setShowDeleteDialog(true)}
             >
               내 기록 삭제
@@ -922,6 +923,7 @@ export function App({
   const stateRef = useRef(state);
   stateRef.current = state;
   const unmountedRef = useRef(false);
+  const exportGuardRef = useRef(createExportGuard());
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -1059,18 +1061,20 @@ export function App({
             <Settings
               state={state}
               heading={heading}
-              onExport={() =>
+              onExport={() => {
+                const superseded = exportGuardRef.current.begin();
                 void runExportRecords(
                   state,
                   api,
                   dispatch,
                   downloadExportFile,
-                  () => unmountedRef.current,
-                )
-              }
-              onDelete={() =>
-                runDeleteRecords(state, api, dispatch, () => unmountedRef.current)
-              }
+                  () => unmountedRef.current || superseded(),
+                );
+              }}
+              onDelete={() => {
+                exportGuardRef.current.invalidate();
+                return runDeleteRecords(state, api, dispatch, () => unmountedRef.current);
+              }}
               onBack={() => dispatch({ type: 'close_settings' })}
             />
           )}

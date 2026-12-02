@@ -141,6 +141,8 @@ export type AppStatePayload = {
   nextReview: NextReviewInfo | null;
   session: SessionPayload | null;
   logoutUrl: string | null;
+  /** Opaque per-account value added by the API layer; echoed back on delete. */
+  accountKey?: string;
 };
 
 export type ExportSessionRecord = {
