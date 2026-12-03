@@ -1,0 +1,852 @@
+{
+  "number": 14,
+  "title": "가게와 이동",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L14-R-W01",
+      "title": "Collins English Dictionary · pack",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pack",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W02",
+      "title": "Collins English Dictionary · follow",
+      "url": "https://www.collinsdictionary.com/dictionary/english/follow",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W03",
+      "title": "Collins English Dictionary · cross",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cross",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W04",
+      "title": "Collins English Dictionary · spend",
+      "url": "https://www.collinsdictionary.com/dictionary/english/spend",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W05",
+      "title": "Collins English Dictionary · guide",
+      "url": "https://www.collinsdictionary.com/dictionary/english/guide",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W06",
+      "title": "Collins English Dictionary · employee",
+      "url": "https://www.collinsdictionary.com/dictionary/english/employee",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W07",
+      "title": "Collins English Dictionary · visitor",
+      "url": "https://www.collinsdictionary.com/dictionary/english/visitor",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W08",
+      "title": "Collins English Dictionary · plane",
+      "url": "https://www.collinsdictionary.com/dictionary/english/plane",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W09",
+      "title": "Collins English Dictionary · hotel",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hotel",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W10",
+      "title": "Collins English Dictionary · market",
+      "url": "https://www.collinsdictionary.com/dictionary/english/market",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W11",
+      "title": "Collins English Dictionary · restaurant",
+      "url": "https://www.collinsdictionary.com/dictionary/english/restaurant",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W12",
+      "title": "Collins English Dictionary · gift",
+      "url": "https://www.collinsdictionary.com/dictionary/english/gift",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W13",
+      "title": "Collins English Dictionary · exit",
+      "url": "https://www.collinsdictionary.com/dictionary/english/exit",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W14",
+      "title": "Collins English Dictionary · inside",
+      "url": "https://www.collinsdictionary.com/dictionary/english/inside",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W15",
+      "title": "Collins English Dictionary · abroad",
+      "url": "https://www.collinsdictionary.com/dictionary/english/abroad",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W16",
+      "title": "Collins English Dictionary · driver",
+      "url": "https://www.collinsdictionary.com/dictionary/english/driver",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W17",
+      "title": "Collins English Dictionary · wait",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wait",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-W18",
+      "title": "Collins English Dictionary · travel",
+      "url": "https://www.collinsdictionary.com/dictionary/english/travel",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G01",
+      "title": "British Council LearnEnglish · Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G02",
+      "title": "British Council LearnEnglish · Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G03",
+      "title": "British Council LearnEnglish · Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G04",
+      "title": "British Council LearnEnglish · Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G05",
+      "title": "British Council LearnEnglish · Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G06",
+      "title": "British Council LearnEnglish · Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L14-R-G07",
+      "title": "British Council LearnEnglish · Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L14-P01",
+      "form": "Are you ...?",
+      "description": "상대의 직업이나 신분을 예·아니요로 확인하려면 You are의 순서를 바꿔 Are you로 시작하고 끝에 물음표(?)를 붙입니다. 어떤 직업이나 신분에 해당하는지 물을 때는 guide처럼 셀 수 있는 단수 명사 앞에 a/an을 씁니다. 나와의 관계를 나타내는 my를 명사 앞에 쓰면 a/an은 생략합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-G05",
+          "L14-R-G04"
+        ],
+        "changes": [
+          "마지막 문장이 Are you 뒤에 항상 a/an을 붙이는 규칙처럼 읽힙니다. a/an을 쓰는 경우와 my로 관계를 나타내는 경우를 설명하면 앞 강의에서 배운 소유 표현도 이 문형에 연결할 수 있습니다."
+        ],
+        "sha256": "42c499a3e4fbfe59b7aa411df7a60cc91d7c844455240299f1fb1d1538a3183d"
+      }
+    },
+    {
+      "id": "L14-P02",
+      "form": "Is this ...?",
+      "description": "this로 가까운 물건이나 통로 등을 가리켜 그것이 질문에 나온 것인지 예·아니요로 답할 수 있게 확인할 때는 This is의 순서를 바꾸어 Is this로 시작하고 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G02"
+        ],
+        "changes": [],
+        "sha256": "a5a7405d897eae1b65ca4ac5d8664090e9568a8eb4965c506bb1c0cdda2097a2"
+      }
+    },
+    {
+      "id": "L14-P03",
+      "form": "I do not + 일반동사 기본형",
+      "description": "11강의 복습입니다. 평소에 하지 않는 행동을 말할 때 I 뒤에 do not과 일반동사 기본형을 씁니다. 이 강의의 두 문장에서는 동사 뒤에 부사를 붙여 wait inside는 '안에서 기다리다', travel abroad는 '해외로 여행하다'라는 뜻을 나타냅니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G06",
+          "L14-R-G07",
+          "L14-R-W14",
+          "L14-R-W15"
+        ],
+        "changes": [],
+        "sha256": "c521fe7965615e1f090b672d5d29b7246a3a5ae5e26e70ef02b587450b61cf7c"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L14-W01",
+      "english": "pack",
+      "partOfSpeech": "동사",
+      "meaning": "짐을 싸다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W01"
+        ],
+        "changes": [],
+        "sha256": "593112de0d7857b4b27350ff26658c97d0afbcd711d89c641b77d5b9e381acaa"
+      }
+    },
+    {
+      "id": "L14-W02",
+      "english": "follow",
+      "partOfSpeech": "동사",
+      "meaning": "따라가다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W02"
+        ],
+        "changes": [],
+        "sha256": "4cb0d7a0efb088b81297d1cc2886d5e3c5622244b5a94791e40d77cef4dc3530"
+      }
+    },
+    {
+      "id": "L14-W03",
+      "english": "cross",
+      "partOfSpeech": "동사",
+      "meaning": "건너다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W03"
+        ],
+        "changes": [],
+        "sha256": "51c4dfb413d7e1549461fa86282c5da37077d08a27f876fd5ee671c3090abc69"
+      }
+    },
+    {
+      "id": "L14-W04",
+      "english": "spend",
+      "partOfSpeech": "동사",
+      "meaning": "돈을 쓰다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W04"
+        ],
+        "changes": [],
+        "sha256": "36c640461b73b0bbe825fd8f190887cfeeea1b33ef96229804230e954ffd5652"
+      }
+    },
+    {
+      "id": "L14-W05",
+      "english": "guide",
+      "partOfSpeech": "명사",
+      "meaning": "안내원",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W05"
+        ],
+        "changes": [],
+        "sha256": "5336112267163177175ba162c6580e5746d3ec0e8b12527b0a8e3240279d5523"
+      }
+    },
+    {
+      "id": "L14-W06",
+      "english": "employee",
+      "partOfSpeech": "명사",
+      "meaning": "직원",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W06"
+        ],
+        "changes": [],
+        "sha256": "0d456c5769a933a0a1d561c1c866d9baadb783789fbadf0a647c31c75cec3f7f"
+      }
+    },
+    {
+      "id": "L14-W07",
+      "english": "visitor",
+      "partOfSpeech": "명사",
+      "meaning": "방문자",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W07"
+        ],
+        "changes": [],
+        "sha256": "d72497b3953908c9883d8730238067efef3411fe6e74262d99702ea7f9461890"
+      }
+    },
+    {
+      "id": "L14-W08",
+      "english": "plane",
+      "partOfSpeech": "명사",
+      "meaning": "비행기",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W08"
+        ],
+        "changes": [],
+        "sha256": "5a2378e64c42303adf0395ee83e482baeec982102de77c8bc947ffebcc9eb572"
+      }
+    },
+    {
+      "id": "L14-W09",
+      "english": "hotel",
+      "partOfSpeech": "명사",
+      "meaning": "호텔",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W09"
+        ],
+        "changes": [],
+        "sha256": "77af1a42cde6842dbeb6d395b87531ffe8025c8cb97b609a3cbe761d8fddaa62"
+      }
+    },
+    {
+      "id": "L14-W10",
+      "english": "market",
+      "partOfSpeech": "명사",
+      "meaning": "시장",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W10"
+        ],
+        "changes": [],
+        "sha256": "2439495e47587938ad993f154e71644400e0702feb3e55932cff172009a07ba1"
+      }
+    },
+    {
+      "id": "L14-W11",
+      "english": "restaurant",
+      "partOfSpeech": "명사",
+      "meaning": "식당",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W11"
+        ],
+        "changes": [],
+        "sha256": "0040da7b41e564da8d83bd905419264469e5d6d7d2e1002e232328f3449628bb"
+      }
+    },
+    {
+      "id": "L14-W12",
+      "english": "gift",
+      "partOfSpeech": "명사",
+      "meaning": "선물",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W12"
+        ],
+        "changes": [],
+        "sha256": "9693bec090d9a1bd9310c7116ba89771113b3b2a9c6ef87e7c2604f2d5475133"
+      }
+    },
+    {
+      "id": "L14-W13",
+      "english": "exit",
+      "partOfSpeech": "명사",
+      "meaning": "출구",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W13"
+        ],
+        "changes": [],
+        "sha256": "1a1a119e0bfe85f36a2df3dffff8192498edd075e6b2cb23a07dfc3eb807f92b"
+      }
+    },
+    {
+      "id": "L14-W14",
+      "english": "inside",
+      "partOfSpeech": "부사",
+      "meaning": "안에서, 안으로",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W14"
+        ],
+        "changes": [],
+        "sha256": "222482aabcceddbfc68d409def5daa38fc7fb8d99b0d753cc986ba5cdb215a18"
+      }
+    },
+    {
+      "id": "L14-W15",
+      "english": "abroad",
+      "partOfSpeech": "부사",
+      "meaning": "해외로, 해외에서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-W15"
+        ],
+        "changes": [],
+        "sha256": "e7c6731155592270a1b52108a13876896abed490a1dc2a72627723fd6a512d57"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L14-S01",
+      "english": "Are you a guide?",
+      "meaning": "너는 안내원이니?",
+      "patternId": "L14-P01",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "guide",
+          "a",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W05"
+        ],
+        "changes": [],
+        "sha256": "8969d13a8495ad91376963f927ae4659c773c1c7d7e1711394f2b80241b12b42"
+      }
+    },
+    {
+      "id": "L14-S02",
+      "english": "Are you an employee?",
+      "meaning": "너는 직원이니?",
+      "patternId": "L14-P01",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "employee",
+          "an",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W06"
+        ],
+        "changes": [],
+        "sha256": "bb6b573faa0c1742e1bc6e378f5a09f0bad79843da1d328e1798b96501184ac0"
+      }
+    },
+    {
+      "id": "L14-S03",
+      "english": "Are you a visitor?",
+      "meaning": "너는 방문자니?",
+      "patternId": "L14-P01",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "visitor",
+          "a",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W07"
+        ],
+        "changes": [],
+        "sha256": "2cc04f7dd4a4dcb57fb78b6fec2a4c6c060f41ccfda1c0b84371611972f4edc1"
+      }
+    },
+    {
+      "id": "L14-S04",
+      "english": "Are you my driver?",
+      "meaning": "너는 내 운전사니?",
+      "patternId": "L14-P01",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "driver",
+          "my",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-G04",
+          "L14-R-W16"
+        ],
+        "changes": [
+          "가방을 가리키며 소유자를 확인하는 상황에서는 같은 타일로 Is your bag this?도 만들 수 있습니다. Is를 고정해도 의도한 문장과 같은 뜻의 다른 어순이 성립합니다."
+        ],
+        "sha256": "7901edc44ed155ccf7ada8ed45e3d7ab10e523919abf6757382521facaf48686"
+      }
+    },
+    {
+      "id": "L14-S05",
+      "english": "Is this a gift?",
+      "meaning": "이것은 선물이니?",
+      "patternId": "L14-P02",
+      "arrangement": {
+        "firstWord": "Is",
+        "tiles": [
+          "gift",
+          "a",
+          "this"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W12"
+        ],
+        "changes": [],
+        "sha256": "fd7eb62666b334e8b9bc3ff002fcade0ef7304004c799560fb346c524fa88c04"
+      }
+    },
+    {
+      "id": "L14-S06",
+      "english": "Is this an exit?",
+      "meaning": "여기가 출구니?",
+      "patternId": "L14-P02",
+      "arrangement": {
+        "firstWord": "Is",
+        "tiles": [
+          "exit",
+          "an",
+          "this"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G02",
+          "L14-R-G03",
+          "L14-R-W13"
+        ],
+        "changes": [
+          "영어 문장과 배열은 적절합니다. 가까운 문이나 통로를 가리키는 상황에서 ‘이것은 출구니?’는 한국어로 어색합니다."
+        ],
+        "sha256": "9f03b54085fe11f2721a6a9e6f8a5608c68283c8eeebf1e3d382333613a14c51"
+      }
+    },
+    {
+      "id": "L14-S07",
+      "english": "I do not wait inside.",
+      "meaning": "나는 안에서 기다리지 않는다.",
+      "patternId": "L14-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "inside",
+          "wait",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G06",
+          "L14-R-G07",
+          "L14-R-W17",
+          "L14-R-W14"
+        ],
+        "changes": [],
+        "sha256": "11f9ed9222474a518ff024d3909f876dacd604c03230f22b0ca6d2f2d514efa7"
+      }
+    },
+    {
+      "id": "L14-S08",
+      "english": "I do not travel abroad.",
+      "meaning": "나는 해외로 여행하지 않는다.",
+      "patternId": "L14-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "abroad",
+          "travel",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G06",
+          "L14-R-G07",
+          "L14-R-W18",
+          "L14-R-W15"
+        ],
+        "changes": [],
+        "sha256": "bd2b93246100e23c2ba8add644c392ada55cc7e9e6e5e2d51e909d82f5ae94c7"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L14-E01",
+      "sentenceId": "L14-S01",
+      "text": "상대가 안내원인지 확인할 때 Are, you 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 guide가 자음 소리 /ɡ/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W05"
+        ],
+        "changes": [],
+        "sha256": "fa4e92aada48e75fb560a6b8ac7307a5d8553f8b26e2342084d9465dc6b646c6"
+      }
+    },
+    {
+      "id": "L14-E02",
+      "sentenceId": "L14-S02",
+      "text": "상대가 직원인지 확인할 때 Are, you 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 employee가 모음 소리로 시작하므로 앞에 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W06"
+        ],
+        "changes": [],
+        "sha256": "180c0bccc2a94d9ad0536276d07a5953bfaf1710a961b90f39ed214bd9dc8793"
+      }
+    },
+    {
+      "id": "L14-E03",
+      "sentenceId": "L14-S03",
+      "text": "상대가 방문자인지 확인할 때 Are, you 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 visitor가 자음 소리 /v/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W07"
+        ],
+        "changes": [],
+        "sha256": "b26eeaa9483388162d770e0ef5adedc885836df8e3402480e1cb53b3237bce5f"
+      }
+    },
+    {
+      "id": "L14-E04",
+      "sentenceId": "L14-S04",
+      "text": "상대가 내 운전사인지 물을 때 Are you로 시작하고 끝에 물음표(?)를 붙입니다. 내 운전사는 my driver라고 합니다. 명사 앞에 my나 your를 쓰면 a/an을 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-G04",
+          "L14-R-W16"
+        ],
+        "changes": [
+          "초안의 문법 설명은 맞지만 L14-S04를 배열 정답이 하나인 문장으로 바꾸면 설명도 새 예문에 맞춰야 합니다."
+        ],
+        "sha256": "5965309f039cbd8942fbc847d5a6e9e7272c8b54e4f9b4d60dc839fc156724ca"
+      }
+    },
+    {
+      "id": "L14-E05",
+      "sentenceId": "L14-S05",
+      "text": "가까운 물건을 가리켜 선물인지 확인할 때 Is, this 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 gift가 자음 소리 /ɡ/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W12"
+        ],
+        "changes": [],
+        "sha256": "81aeb702eff91041b46e37f0c211b65057a86987a96b7ca10d072b9266e88e20"
+      }
+    },
+    {
+      "id": "L14-E06",
+      "sentenceId": "L14-S06",
+      "text": "가까운 문이나 통로를 가리켜 출구인지 확인할 때 Is, this 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 exit가 모음 소리 /e/로 시작하므로 앞에 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G01",
+          "L14-R-G03",
+          "L14-R-W13"
+        ],
+        "changes": [],
+        "sha256": "bd05d16e0ea0bc945883c642bd7db7e06dcd708d82f21d8a32d0e977fa63146e"
+      }
+    },
+    {
+      "id": "L14-E07",
+      "sentenceId": "L14-S07",
+      "text": "I 뒤에 do not과 일반동사 wait를 기본형 그대로 씁니다. wait 뒤에 부사 inside를 붙여 '안에서'라는 장소 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G06",
+          "L14-R-G07",
+          "L14-R-W17",
+          "L14-R-W14"
+        ],
+        "changes": [],
+        "sha256": "559c6885cd7d65ca0c0befff8054ad30a41c1a911d0eb19bb0a75baaca9a901f"
+      }
+    },
+    {
+      "id": "L14-E08",
+      "sentenceId": "L14-S08",
+      "text": "I 뒤에 do not과 일반동사 travel을 기본형 그대로 씁니다. travel 뒤에 부사 abroad를 붙여 '해외로'라는 방향 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L14-R-G06",
+          "L14-R-G07",
+          "L14-R-W18",
+          "L14-R-W15"
+        ],
+        "changes": [],
+        "sha256": "018425a1430f357cbf840eb5276612498157591bd4c5eaa5a4031febb862995f"
+      }
+    }
+  ]
+}
