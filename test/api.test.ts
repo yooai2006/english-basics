@@ -3120,3 +3120,211 @@ test('하루 여러 강 동시성: 첫 학습 동시 시작·동시 다음 강 �
     }
   }
 });
+
+test('작은 문제 1: 빈 기록에서 동시 시작 두 건과 삭제가 겹쳐도 500 대신 409와 최신 빈 상태를 반환하고 삭제 기록을 부활시키지 않는다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(2) });
+  t.after(() => h.dispose());
+
+  let batchCountSeen = 0;
+  let bSessionId = '';
+  const racedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+    batchCountSeen = batchIndex;
+    if (batchIndex === 2) {
+      // After A read empty DB (batch 1) and before A writes (batch 2), B creates the first session.
+      const resB = await h.request('/api/session', { method: 'POST' });
+      assert.equal(resB.status, 200);
+      const stateB = (await resB.json()) as AppStatePayload;
+      assert(stateB.session);
+      bSessionId = stateB.session.sessionId;
+    } else if (batchIndex === 3) {
+      // After A's conditional write inserted 0 rows and before A re-reads (batch 3), delete wipes all records.
+      const delRes = await h.request('/api/delete', {
+        method: 'POST',
+        body: USER_A_DELETE_BODY,
+      });
+      assert.equal(delRes.status, 200);
+    }
+  });
+
+  const resA = await h.request('/api/session', { method: 'POST', customDb: racedDb });
+  assert.equal(batchCountSeen, 3);
+  assert.notEqual(bSessionId, '');
+  assert.equal(resA.status, 409);
+
+  const conflictBody = (await resA.json()) as ConflictResponsePayload;
+  assert.equal(conflictBody.error, 'conflict');
+  assert.equal(conflictBody.state.session, null);
+  assert.equal(conflictBody.state.completedLessonCount, 0);
+  assert.equal(conflictBody.state.todayCompletedLessonCount, 0);
+
+  for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
+    const c = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(c?.c, 0, `Expected ${table} to remain empty after delete`);
+  }
+
+  // Subsequent fresh start succeeds cleanly with 1 active Lesson 1 session.
+  const freshRes = await h.request('/api/session', { method: 'POST' });
+  assert.equal(freshRes.status, 200);
+  const freshState = (await freshRes.json()) as AppStatePayload;
+  assert.equal(freshState.session?.plan.lesson?.number, 1);
+  assert.equal(freshState.session?.status, 'active');
+  const sessionCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(sessionCount?.c, 1);
+});
+
+test('작은 문제 2: 같은 날 2강에서 오답을 내고 첫 답을 모두 저장해 마무리 중일 때도 todayCompletedLessonCount가 2다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(2) });
+  t.after(() => h.dispose());
+
+  // 1. Finish Lesson 1 completely on 2026-12-01.
+  const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+  await completeCurrentSession(h, s1);
+
+  // 2. Start Lesson 2 on the same day, answer the first question wrong, and finish all remaining round-0 questions.
+  h.advance(5_000);
+  const start2 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert(start2.session);
+  let s2 = start2.session;
+  assert.equal(s2.plan.lesson?.number, 2);
+
+  const firstQuestion = s2.plan.steps.find(isQuestion);
+  assert(firstQuestion);
+  const wrongKey = firstQuestion.baseKey;
+
+  while (true) {
+    const derived = deriveSessionProgress(s2.plan, s2.answers);
+    if (derived.initialCompleted) break;
+    assert(derived.nextQuestion);
+    h.advance(2_000);
+    const makeCorrect = derived.nextQuestion.baseKey !== wrongKey;
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: s2.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, makeCorrect),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    s2 = ((await ansRes.json()) as AnswerResponsePayload).session;
+  }
+
+  // Lesson 2 is now completed (lesson_completed_at set) while session is still active in 마무리 (round 1).
+  assert.equal(s2.status, 'active');
+  assert(s2.lessonCompletedAt !== null);
+  assert.equal(deriveSessionProgress(s2.plan, s2.answers).round, 1);
+
+  const duringRetryState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(duringRetryState.completedLessonCount, 2);
+  assert.equal(duringRetryState.todayCompletedLessonCount, 2);
+  assert.equal(duringRetryState.session?.sessionId, s2.sessionId);
+  assert.equal(duringRetryState.session?.status, 'active');
+
+  const resumedDuringRetry = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert.equal(resumedDuringRetry.todayCompletedLessonCount, 2);
+
+  // Finishing 마무리 keeps todayCompletedLessonCount at 2 (no double count).
+  const done2 = await completeCurrentSession(h, s2);
+  assert.equal(done2.session.status, 'completed');
+  assert.equal(done2.completedState?.completedLessonCount, 2);
+  assert.equal(done2.completedState?.todayCompletedLessonCount, 2);
+});
+
+test('작은 문제 3: 복습 81개 중 80개를 마친 뒤 다음 강이 있으면 nextReview가 오늘 남은 1개를 안내하고, 다음 강이 없으면 내일로 안내한다', async (t) => {
+  // (a) 7-lesson content with Lessons 1..6 completed and 81 due reviews on 2026-12-01 -> Lesson 7 remains.
+  {
+    const content = makeContent(7);
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    for (let n = 1; n <= 6; n++) {
+      await h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', n, 1000)
+        .run();
+    }
+    const dueWords = content.lessons.slice(0, 6).flatMap((l) => l.words).slice(0, 81);
+    assert.equal(dueWords.length, 81);
+    for (const w of dueWords) {
+      await h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+        )
+        .bind('user-a', w.id, '2026-12-01')
+        .run();
+    }
+
+    const start1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(start1.session);
+    assert.equal(start1.session.plan.lesson, null);
+    assert.equal(start1.session.plan.steps.filter((s) => s.kind === 'review').length, 80);
+
+    const done1 = await completeCurrentSession(h, start1.session);
+    assert.equal(done1.session.status, 'completed');
+    assert.equal(done1.completedState?.dueReviewCount, 1);
+    assert.equal(done1.completedState?.nextLesson?.number, 7);
+    assert.deepEqual(done1.nextReview, { day: '2026-12-01', count: 1 });
+    assert.deepEqual(done1.completedState?.nextReview, { day: '2026-12-01', count: 1 });
+
+    const stateAfter80 = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(stateAfter80.dueReviewCount, 1);
+    assert.equal(stateAfter80.nextLesson?.number, 7);
+    assert.deepEqual(stateAfter80.nextReview, { day: '2026-12-01', count: 1 });
+
+    // Starting the next lesson on the same day immediately includes that remaining 1 review + Lesson 7.
+    const start2 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(start2.session);
+    assert.equal(start2.session.day, '2026-12-01');
+    assert.equal(start2.session.plan.lesson?.number, 7);
+    assert.equal(start2.session.plan.steps.filter((s) => s.kind === 'review').length, 1);
+
+    const done2 = await completeCurrentSession(h, start2.session);
+    assert.deepEqual(done2.nextReview, { day: '2026-12-02', count: 15 });
+  }
+
+  // (b) 6-lesson content with ALL 6 lessons completed and 81 due reviews -> no next lesson today, so remaining 1 defers to tomorrow.
+  {
+    const content = makeContent(6);
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    for (let n = 1; n <= 6; n++) {
+      await h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', n, 1000)
+        .run();
+    }
+    const dueWords = content.lessons.flatMap((l) => l.words).slice(0, 81);
+    assert.equal(dueWords.length, 81);
+    for (const w of dueWords) {
+      await h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+        )
+        .bind('user-a', w.id, '2026-12-01')
+        .run();
+    }
+
+    const start1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(start1.session);
+    const done1 = await completeCurrentSession(h, start1.session);
+    assert.equal(done1.completedState?.dueReviewCount, 1);
+    assert.equal(done1.completedState?.nextLesson, null);
+    assert.deepEqual(done1.nextReview, { day: '2026-12-02', count: 1 });
+    assert.deepEqual(done1.completedState?.nextReview, { day: '2026-12-02', count: 1 });
+
+    const stateAfter80 = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.deepEqual(stateAfter80.nextReview, { day: '2026-12-02', count: 1 });
+
+    const noNext = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(noNext.session?.sessionId, start1.session.sessionId);
+    assert.equal(noNext.session?.status, 'completed');
+  }
+});

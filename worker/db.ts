@@ -93,6 +93,40 @@ const ASSERT_WORD_PROGRESS_ABSENT_SQL =
 const ASSERT_SESSION_UPDATED_SQL =
   "INSERT INTO sessions (user_id, session_id, day, status, version, plan_json, started_at, last_activity_at) SELECT NULL, NULL, '0000-00-00', 'active', 0, '{}', 0, 0 WHERE changes() <> 1";
 
+const SNAPSHOT_DIGESTS_MATCH_SQL = `(
+  SELECT COALESCE(
+    group_concat(
+      session_id || '|' || day || '|' || status || '|' || version || '|' || started_at || '|' || last_activity_at || '|' || COALESCE(completed_at, '') || '|' || COALESCE(lesson_completed_at, ''),
+      char(10)
+      ORDER BY day ASC, session_id ASC
+    ),
+    ''
+  )
+  FROM sessions WHERE user_id = ?
+) = ?
+AND (
+  SELECT COALESCE(
+    group_concat(
+      lesson_number || '|' || completed_at,
+      char(10)
+      ORDER BY lesson_number ASC
+    ),
+    ''
+  )
+  FROM lesson_progress WHERE user_id = ?
+) = ?
+AND (
+  SELECT COALESCE(
+    group_concat(
+      word_id || '|' || stage || '|' || mastered || '|' || COALESCE(next_review_day, '') || '|' || review_count,
+      char(10)
+      ORDER BY word_id ASC
+    ),
+    ''
+  )
+  FROM word_progress WHERE user_id = ?
+) = ?`;
+
 function compareAscii(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -247,8 +281,8 @@ function parseSnapshotResults(
     (row) => row.day === today && row.status === 'completed',
   );
   const todayLatestCompleted = todayCompletedRows[0] ?? null;
-  const todayCompletedLessonCount = todayCompletedRows.filter(
-    (row) => row.lesson_completed_at !== null,
+  const todayCompletedLessonCount = sessionRows.filter(
+    (row) => row.day === today && row.lesson_completed_at !== null,
   ).length;
 
   return {
@@ -299,12 +333,12 @@ function buildAppStateFromSnapshot(
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
   const nextLesson =
     due.skipNewLesson || !nextLessonCandidate ? null : toLessonBrief(nextLessonCandidate);
-  const todayCompleted = snapshot.todayLatestCompleted !== null;
+  const deferDueToTomorrow = snapshot.todayLatestCompleted !== null && nextLesson === null;
   const nextReview = computeNextReview(
     snapshot.wordProgress,
     contentWordIds,
     snapshot.today,
-    todayCompleted,
+    deferDueToTomorrow,
   );
   const masteredWordCount = snapshot.wordProgress.filter((wp) => wp.mastered).length;
 
@@ -451,97 +485,88 @@ export async function startOrResumeSession(
   const sessionId = crypto.randomUUID();
   const expiredPrev = snapshot.activeRow;
 
-  // Compute exact expected content digests (reflecting expiredPrev update in Statement 1).
-  const sessionsAfterExpire = expiredPrev
-    ? snapshot.allSessions.map((row) =>
-        row.session_id === expiredPrev.session_id
-          ? { ...row, status: 'expired' as const, version: row.version + 1 }
-          : row,
-      )
-    : snapshot.allSessions;
-  const expectedSessionsDigest = sessionsContentDigest(sessionsAfterExpire);
+  // Compute exact expected content digests for the pre-write snapshot.
+  const expectedSessionsDigest = sessionsContentDigest(snapshot.allSessions);
   const expectedLessonsDigest = lessonsContentDigest(snapshot.lessonRows);
   const expectedWordsDigest = wordsContentDigest(snapshot.wordProgress);
 
   const statements: D1PreparedStatement[] = [];
   if (expiredPrev) {
+    // Expire the previous session only when all 3 tables still match the read snapshot.
     statements.push(
       db
         .prepare(
-          "UPDATE sessions SET status = 'expired', version = version + 1 WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?",
+          `UPDATE sessions
+           SET status = 'expired', version = version + 1
+           WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?
+             AND ${SNAPSHOT_DIGESTS_MATCH_SQL}`,
         )
-        .bind(userId, expiredPrev.session_id, expiredPrev.version),
+        .bind(
+          userId,
+          expiredPrev.session_id,
+          expiredPrev.version,
+          userId,
+          expectedSessionsDigest,
+          userId,
+          expectedLessonsDigest,
+          userId,
+          expectedWordsDigest,
+        ),
     );
-    statements.push(db.prepare(ASSERT_SESSION_UPDATED_SQL));
+    // Insert the new session only when the guarded expire above updated 1 row in this batch.
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO sessions (
+            user_id, session_id, day, status, version, plan_json,
+            started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+          )
+          SELECT ?, ?, ?, 'active', 0, ?, ?, ?, NULL, NULL, NULL
+          WHERE changes() = 1`,
+        )
+        .bind(userId, sessionId, snapshot.today, planJson, nowMs, nowMs),
+    );
+  } else {
+    // Verify EXACT contents (not just counts/sums) of sessions, lesson_progress, and word_progress in 12 bindings total.
+    // A snapshot mismatch inserts 0 rows cleanly rather than throwing a constraint error, so even if a delete
+    // restores the DB to the same empty state before re-read, we still distinguish race abort (409) from DB errors (500).
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO sessions (
+            user_id, session_id, day, status, version, plan_json,
+            started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+          )
+          SELECT ?, ?, ?, 'active', 0, ?, ?, ?, NULL, NULL, NULL
+          WHERE ${SNAPSHOT_DIGESTS_MATCH_SQL}`,
+        )
+        .bind(
+          userId,
+          sessionId,
+          snapshot.today,
+          planJson,
+          nowMs,
+          nowMs,
+          userId,
+          expectedSessionsDigest,
+          userId,
+          expectedLessonsDigest,
+          userId,
+          expectedWordsDigest,
+        ),
+    );
   }
 
-  // Verify EXACT contents (not just counts/sums) of sessions, lesson_progress, and word_progress in 12 bindings total.
+  const createdCheckIndex = statements.length;
   statements.push(
     db
-      .prepare(
-        `INSERT INTO sessions (
-          user_id, session_id, day, status, version, plan_json,
-          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
-        ) VALUES (
-          ?, ?, ?,
-          CASE
-            WHEN (
-              SELECT COALESCE(
-                group_concat(
-                  session_id || '|' || day || '|' || status || '|' || version || '|' || started_at || '|' || last_activity_at || '|' || COALESCE(completed_at, '') || '|' || COALESCE(lesson_completed_at, ''),
-                  char(10)
-                  ORDER BY day ASC, session_id ASC
-                ),
-                ''
-              )
-              FROM sessions WHERE user_id = ?
-            ) = ?
-            AND (
-              SELECT COALESCE(
-                group_concat(
-                  lesson_number || '|' || completed_at,
-                  char(10)
-                  ORDER BY lesson_number ASC
-                ),
-                ''
-              )
-              FROM lesson_progress WHERE user_id = ?
-            ) = ?
-            AND (
-              SELECT COALESCE(
-                group_concat(
-                  word_id || '|' || stage || '|' || mastered || '|' || COALESCE(next_review_day, '') || '|' || review_count,
-                  char(10)
-                  ORDER BY word_id ASC
-                ),
-                ''
-              )
-              FROM word_progress WHERE user_id = ?
-            ) = ?
-            THEN 'active'
-            ELSE NULL
-          END,
-          0, ?, ?, ?, NULL, NULL, NULL
-        )`,
-      )
-      .bind(
-        userId,
-        sessionId,
-        snapshot.today,
-        userId,
-        expectedSessionsDigest,
-        userId,
-        expectedLessonsDigest,
-        userId,
-        expectedWordsDigest,
-        planJson,
-        nowMs,
-        nowMs,
-      ),
+      .prepare('SELECT 1 AS created FROM sessions WHERE user_id = ? AND session_id = ?')
+      .bind(userId, sessionId),
   );
 
+  let batchResults: D1Result<Record<string, unknown>>[];
   try {
-    await db.batch(statements);
+    batchResults = await db.batch(statements);
   } catch (error) {
     if (!isConstraintError(error)) {
       throw error;
@@ -553,6 +578,19 @@ export async function startOrResumeSession(
     }
     // A concurrent request changed sessions/lessons/words (concurrent start, completion, or delete):
     // cancel this creation and return 409 with the latest visible state.
+    return {
+      kind: 'conflict',
+      state: buildAppStateFromSnapshot(
+        nextSnapshot,
+        content,
+        selectVisibleSession(nextSnapshot, nowMs),
+        logoutUrl,
+      ),
+    };
+  }
+
+  if (batchResults[createdCheckIndex].results.length !== 1) {
+    const nextSnapshot = await readSnapshot(db, userId, nowMs, false);
     return {
       kind: 'conflict',
       state: buildAppStateFromSnapshot(

@@ -135,9 +135,9 @@ export function computeNextReview(
   wordProgress: readonly WordProgressRecord[],
   contentWordIds: ReadonlySet<string>,
   today: string,
-  todayCompleted: boolean,
+  deferDueToTomorrow: boolean,
 ): NextReviewInfo | null {
-  const minPossibleDay = todayCompleted ? addDays(today, 1) : today;
+  const minPossibleDay = deferDueToTomorrow ? addDays(today, 1) : today;
   let earliestDay: string | null = null;
   const effectiveDays: string[] = [];
 
