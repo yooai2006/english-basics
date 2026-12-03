@@ -1,0 +1,859 @@
+{
+  "number": 6,
+  "title": "하루 일과",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L06-R-W01",
+      "title": "Collins English Dictionary — work",
+      "url": "https://www.collinsdictionary.com/dictionary/english/work",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W02",
+      "title": "Collins English Dictionary — sleep",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sleep",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W03",
+      "title": "Collins English Dictionary — walk",
+      "url": "https://www.collinsdictionary.com/dictionary/english/walk",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W04",
+      "title": "Collins English Dictionary — rest",
+      "url": "https://www.collinsdictionary.com/dictionary/english/rest",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W05",
+      "title": "Collins English Dictionary — study",
+      "url": "https://www.collinsdictionary.com/dictionary/english/study",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W06",
+      "title": "Collins English Dictionary — eat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/eat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W07",
+      "title": "Collins English Dictionary — drink",
+      "url": "https://www.collinsdictionary.com/dictionary/english/drink",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W08",
+      "title": "Collins English Dictionary — read",
+      "url": "https://www.collinsdictionary.com/dictionary/english/read",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W09",
+      "title": "Collins English Dictionary — wash",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wash",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W10",
+      "title": "Collins English Dictionary — water",
+      "url": "https://www.collinsdictionary.com/dictionary/english/water",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W11",
+      "title": "Collins English Dictionary — hard",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hard",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W12",
+      "title": "Collins English Dictionary — coffee",
+      "url": "https://www.collinsdictionary.com/dictionary/english/coffee",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W13",
+      "title": "Collins English Dictionary — well",
+      "url": "https://www.collinsdictionary.com/dictionary/english/well",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W14",
+      "title": "Collins English Dictionary — sandwich",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sandwich",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W15",
+      "title": "Collins English Dictionary — home",
+      "url": "https://www.collinsdictionary.com/dictionary/english/home",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-W16",
+      "title": "Collins English Dictionary — notebook",
+      "url": "https://www.collinsdictionary.com/dictionary/english/notebook",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G02",
+      "title": "British Council LearnEnglish — The verb ‘be’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verb-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G03",
+      "title": "British Council LearnEnglish — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G04",
+      "title": "British Council LearnEnglish — The indefinite article ‘a’ and ‘an’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G05",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G06",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G07",
+      "title": "British Council LearnEnglish — Adverbials of manner",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-manner",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G08",
+      "title": "British Council LearnEnglish — Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L06-R-G09",
+      "title": "Swan·Walter, Oxford English Grammar Course Advanced — 소유형과 관사의 결합",
+      "url": "https://studylib.net/doc/27547518/oxford-english-grammar-course-advanced",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L06-P01",
+      "form": "I + 일반동사 기본형 + 부사",
+      "description": "평소에 내가 하는 행동을 말할 때 I 바로 뒤에 work, sleep 같은 일반동사를 단어 카드에 나온 형태 그대로 씁니다. 이 문장들에서는 동사 뒤에 부사를 붙여 어떻게 하는지도 말합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G02",
+          "L06-R-G07"
+        ],
+        "changes": [
+          "‘현재형 동사’만으로는 I 뒤에 어떤 형태를 쓰는지, 앞 강의에서 배운 am을 여기에도 붙이는지 왕초보가 판단하기 어렵습니다. L06-S01과 L06-S02의 배열 수정안은 동사 뒤에 부사를 씁니다."
+        ],
+        "sha256": "0a0f8ecc369dcb131e4daf792d4f1bccb939fcb73ee665c35ac9541347a58fde"
+      }
+    },
+    {
+      "id": "L06-P02",
+      "form": "You + 일반동사 기본형 + 부사",
+      "description": "상대가 평소에 하는 행동을 말할 때 You 바로 뒤에 study, walk 같은 일반동사를 단어 카드에 나온 형태 그대로 씁니다. 이 문장들에서는 동사 뒤에 부사를 붙여 어떻게 하는지나 어디로 가는지도 말합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G02",
+          "L06-R-G07",
+          "L06-R-G08"
+        ],
+        "changes": [
+          "‘현재형 동사’만으로는 You 뒤에 어떤 형태를 쓰는지, 앞 강의에서 배운 are를 여기에도 붙이는지 왕초보가 판단하기 어렵습니다. L06-S03과 L06-S04의 배열 수정안은 동사 뒤에 부사를 씁니다."
+        ],
+        "sha256": "ba922f46aed7be7b8f3612b07812473e7e5abc4cc964df26210efe26d65925da"
+      }
+    },
+    {
+      "id": "L06-P03",
+      "form": "I / You + 동사 + 목적어",
+      "description": "이 강의에서는 동작의 대상까지 함께 말할 때 I나 You 뒤의 현재형 동사 다음에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G03"
+        ],
+        "changes": [],
+        "sha256": "92b57b4aa1c18bf726951b00a26098606e3ef8e0c19e7a0faa8e14a597f367a1"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L06-W01",
+      "english": "work",
+      "partOfSpeech": "동사",
+      "meaning": "일하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W01"
+        ],
+        "changes": [],
+        "sha256": "becafc863b6874a001b9581451da7f73cee79581421b1ccccd4107dc5d8e0c6e"
+      }
+    },
+    {
+      "id": "L06-W02",
+      "english": "sleep",
+      "partOfSpeech": "동사",
+      "meaning": "자다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W02"
+        ],
+        "changes": [],
+        "sha256": "422e434a5571576ab1528f5812e11a755788ab5f0522eecffa87e6d530d00a8c"
+      }
+    },
+    {
+      "id": "L06-W03",
+      "english": "walk",
+      "partOfSpeech": "동사",
+      "meaning": "걷다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W03"
+        ],
+        "changes": [],
+        "sha256": "b7d70b973cc8592eb9f87c8ea41b49c3b15aa1eff129360b63cbb8419d30eb30"
+      }
+    },
+    {
+      "id": "L06-W04",
+      "english": "rest",
+      "partOfSpeech": "동사",
+      "meaning": "쉬다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W04"
+        ],
+        "changes": [],
+        "sha256": "0da77c40531f9a3c696d1ebebe8519f01b290b7320f528e645fb3df2dd2ffcca"
+      }
+    },
+    {
+      "id": "L06-W05",
+      "english": "study",
+      "partOfSpeech": "동사",
+      "meaning": "공부하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W05"
+        ],
+        "changes": [],
+        "sha256": "d78563c754eb338e44dd6ecbb282ee9e7a1b4d6b7f500144888f248aeec15b6b"
+      }
+    },
+    {
+      "id": "L06-W06",
+      "english": "eat",
+      "partOfSpeech": "동사",
+      "meaning": "먹다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W06"
+        ],
+        "changes": [],
+        "sha256": "c9bccaf18e5b1e3673ff5583547e636b6e63b16aaf2963d4bc059c28e3516c39"
+      }
+    },
+    {
+      "id": "L06-W07",
+      "english": "drink",
+      "partOfSpeech": "동사",
+      "meaning": "마시다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W07"
+        ],
+        "changes": [],
+        "sha256": "01a401d465b2a33214a723e0d26ba93e4fdbdb0817b524fedbd64cc2ccc75716"
+      }
+    },
+    {
+      "id": "L06-W08",
+      "english": "read",
+      "partOfSpeech": "동사",
+      "meaning": "읽다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W08"
+        ],
+        "changes": [],
+        "sha256": "347877946fb77be768a152a8ca783841576d011f8740a6f641b5347dcb28524c"
+      }
+    },
+    {
+      "id": "L06-W09",
+      "english": "wash",
+      "partOfSpeech": "동사",
+      "meaning": "씻다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W09"
+        ],
+        "changes": [],
+        "sha256": "ee5b47079ae43d523bbab904f7c2ebed0116a10ca91f524e1fdf46918e3a9b95"
+      }
+    },
+    {
+      "id": "L06-W10",
+      "english": "water",
+      "partOfSpeech": "명사",
+      "meaning": "물",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W10"
+        ],
+        "changes": [],
+        "sha256": "ed6aad815b68a72786435411d030592ca2bfdc10fdd9fd145cbe319453f032e9"
+      }
+    },
+    {
+      "id": "L06-W11",
+      "english": "hard",
+      "partOfSpeech": "부사",
+      "meaning": "열심히",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W11"
+        ],
+        "changes": [],
+        "sha256": "b23ff47c9e7e9e4445ac2a6583f6c3c5036d7456c226e61521ac5951232aa8db"
+      }
+    },
+    {
+      "id": "L06-W12",
+      "english": "coffee",
+      "partOfSpeech": "명사",
+      "meaning": "커피",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W12"
+        ],
+        "changes": [],
+        "sha256": "bf52b88172bac7277c3252c6c882f6b6d1b93b70407e0f8eb6953b8dfe728c93"
+      }
+    },
+    {
+      "id": "L06-W13",
+      "english": "well",
+      "partOfSpeech": "부사",
+      "meaning": "잘",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W13"
+        ],
+        "changes": [],
+        "sha256": "afe5689ab287fb55d0de0002c75d3a4997681540c4d7c919e9aa745e65486db2"
+      }
+    },
+    {
+      "id": "L06-W14",
+      "english": "sandwich",
+      "partOfSpeech": "명사",
+      "meaning": "샌드위치",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W14"
+        ],
+        "changes": [],
+        "sha256": "34c18e1f796324b24b9c5d0b3e68660845f10d14c7b5d5237fd9effaee080a34"
+      }
+    },
+    {
+      "id": "L06-W15",
+      "english": "home",
+      "partOfSpeech": "부사",
+      "meaning": "집으로",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-W15"
+        ],
+        "changes": [],
+        "sha256": "bcac06f26fead94074c0f903fc841cc56ef9e9986387b2230c2cbf2b8493da3c"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L06-S01",
+      "english": "I work hard.",
+      "meaning": "나는 열심히 일한다.",
+      "patternId": "L06-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "hard",
+          "work"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-W01",
+          "L06-R-W11"
+        ],
+        "changes": [
+          "문장과 번역은 맞습니다. I를 고정하면 work 한 장만 남아 정답 순서와 다르게 섞을 수 없습니다. 자동 검사는 통과하지만 기획서의 섞기 기준을 충족하지 못합니다."
+        ],
+        "sha256": "46013a39729e924f8c80aafac8c5a0b7ca4626d6817a1bab68661ff6b409d05f"
+      }
+    },
+    {
+      "id": "L06-S02",
+      "english": "I sleep well.",
+      "meaning": "나는 잠을 잘 잔다.",
+      "patternId": "L06-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "well",
+          "sleep"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G07",
+          "L06-R-W02",
+          "L06-R-W13"
+        ],
+        "changes": [
+          "문장과 번역은 맞습니다. I를 고정하면 sleep 한 장만 남아 정답 순서와 다르게 섞을 수 없습니다."
+        ],
+        "sha256": "770e7e34fb8b02c15d25ced0b1f6f6b228e90af9442822d22d93fefaba0f454a"
+      }
+    },
+    {
+      "id": "L06-S03",
+      "english": "You study hard.",
+      "meaning": "너는 열심히 공부한다.",
+      "patternId": "L06-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "hard",
+          "study"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-W05",
+          "L06-R-W11"
+        ],
+        "changes": [
+          "문장과 번역은 맞습니다. You를 고정하면 study 한 장만 남아 정답 순서와 다르게 섞을 수 없습니다."
+        ],
+        "sha256": "e9f7c7ef5425030329f1a3b7b583b014e1ca887d1b308f43983b0aca2fcd39b3"
+      }
+    },
+    {
+      "id": "L06-S04",
+      "english": "You walk home.",
+      "meaning": "너는 집에 걸어간다.",
+      "patternId": "L06-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "home",
+          "walk"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G08",
+          "L06-R-W03",
+          "L06-R-W15"
+        ],
+        "changes": [
+          "문장과 번역은 맞습니다. You를 고정하면 walk 한 장만 남아 정답 순서와 다르게 섞을 수 없습니다."
+        ],
+        "sha256": "e9a88273301763c2ec023de30d5e40e86ef93a4afea3f7fbc8505867e0cbe1d7"
+      }
+    },
+    {
+      "id": "L06-S05",
+      "english": "I drink water.",
+      "meaning": "나는 물을 마신다.",
+      "patternId": "L06-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "water",
+          "drink"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G06",
+          "L06-R-W07",
+          "L06-R-W10"
+        ],
+        "changes": [],
+        "sha256": "8aebacfc15a97bc39649c13e86fe8acb9896427cd35457c678f3ebd7bb86355e"
+      }
+    },
+    {
+      "id": "L06-S06",
+      "english": "I eat a sandwich.",
+      "meaning": "나는 샌드위치를 먹는다.",
+      "patternId": "L06-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "sandwich",
+          "a",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G04",
+          "L06-R-W06",
+          "L06-R-W14"
+        ],
+        "changes": [],
+        "sha256": "e774ff8d1a100e0a499a51a1b33b8383aa421c4d7933dbdaacf3868a686897a6"
+      }
+    },
+    {
+      "id": "L06-S07",
+      "english": "You drink coffee.",
+      "meaning": "너는 커피를 마신다.",
+      "patternId": "L06-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "coffee",
+          "drink"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G06",
+          "L06-R-W07",
+          "L06-R-W12"
+        ],
+        "changes": [],
+        "sha256": "7985a58f7241f69e4291afe62a7dfb98ca1c63ef1d382ad463a30e4acce30d44"
+      }
+    },
+    {
+      "id": "L06-S08",
+      "english": "You read your notebook.",
+      "meaning": "너는 네 공책을 읽는다.",
+      "patternId": "L06-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "notebook",
+          "your",
+          "read"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G05",
+          "L06-R-W08",
+          "L06-R-W16"
+        ],
+        "changes": [
+          "You를 고정해도 ‘You book your read.’가 성립합니다. book을 ‘예약하다’, read를 상담 분야의 ‘리딩’이라는 명사로 쓰는 배열입니다. 실제 예약 안내에도 ‘book your read’라는 용례가 있습니다."
+        ],
+        "sha256": "5c3441d757df17673551b3b5a14f3e525b225abc18f20dc0ab93fa290a774204"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L06-E01",
+      "sentenceId": "L06-S01",
+      "text": "‘나는 열심히 일한다’는 뜻입니다. I 뒤에 work를 기본형 그대로 쓰고, work 뒤에 hard를 붙여 ‘열심히’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-W11"
+        ],
+        "changes": [
+          "현재 설명은 원문에 맞지만, L06-S01 수정안에 추가된 hard의 뜻과 위치를 설명해야 합니다."
+        ],
+        "sha256": "fd794e88d075008374bbb581b6dda3b9ad6de14f18235ca7eb0c8b31fecd2b4a"
+      }
+    },
+    {
+      "id": "L06-E02",
+      "sentenceId": "L06-S02",
+      "text": "평소 잠을 잘 잔다고 말하는 문장입니다. I 뒤에 sleep을 기본형 그대로 쓰고, sleep 뒤에 well을 붙여 ‘잘’이라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G07",
+          "L06-R-W13"
+        ],
+        "changes": [
+          "‘평소에 하는 일’은 앞 문장의 work와 혼동될 수 있습니다. L06-S02 수정안에 추가된 well의 뜻과 위치도 설명해야 합니다."
+        ],
+        "sha256": "903bae0f8a91b1cded17397152489217951a887f7190f86fc75a494cb36857f3"
+      }
+    },
+    {
+      "id": "L06-E03",
+      "sentenceId": "L06-S03",
+      "text": "상대가 평소에 열심히 공부한다고 말하는 문장입니다. You 뒤에 study를 기본형 그대로 쓰고, study 뒤에 hard를 붙여 ‘열심히’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-W11"
+        ],
+        "changes": [
+          "현재 설명은 원문에 맞지만, L06-S03 수정안에 추가된 hard의 뜻과 위치를 설명해야 합니다."
+        ],
+        "sha256": "cb0e04570f9f44979441de712aa34b09cb761b1b4f9897598e089e5abf909107"
+      }
+    },
+    {
+      "id": "L06-E04",
+      "sentenceId": "L06-S04",
+      "text": "상대가 평소에 집에 걸어간다고 말하는 문장입니다. You 뒤에 walk를 기본형 그대로 쓰고, walk 뒤에 home을 붙여 어디로 가는지 말합니다. 여기서 home은 ‘집으로’라는 뜻입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G08",
+          "L06-R-W15"
+        ],
+        "changes": [
+          "현재 설명은 원문에 맞지만, L06-S04 수정안에 추가된 home의 뜻과 위치를 설명해야 합니다."
+        ],
+        "sha256": "7db44298472b4530942235487b54efbb5975c3a5286ac789ac4a55dbc07b0467"
+      }
+    },
+    {
+      "id": "L06-E05",
+      "sentenceId": "L06-S05",
+      "text": "이 문장에서는 I 뒤에 현재형 동사 drink를 쓰고, 셀 수 없는 명사 water는 앞에 a/an 없이 목적어로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G04",
+          "L06-R-W10"
+        ],
+        "changes": [],
+        "sha256": "6639eb2cf5d0f7bdd3b195c42ecac04e7d69363ebfc8c570d46eeda4e44fe3cf"
+      }
+    },
+    {
+      "id": "L06-E06",
+      "sentenceId": "L06-S06",
+      "text": "이 문장에서는 I 뒤에 현재형 동사 eat을 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 sandwich의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G04",
+          "L06-R-W14"
+        ],
+        "changes": [],
+        "sha256": "77931590c185aa447d7d132a8671deffcc698530ba425c93c5da081cd0599853"
+      }
+    },
+    {
+      "id": "L06-E07",
+      "sentenceId": "L06-S07",
+      "text": "You 뒤에 drink를 기본형 그대로 씁니다. 여기서 coffee는 몇 잔인지 세지 않고 마시는 음료 자체를 뜻하므로 a/an 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G06",
+          "L06-R-G04",
+          "L06-R-W12"
+        ],
+        "changes": [
+          "이 문장에서 coffee를 셀 수 없는 명사로 쓰는 것은 맞습니다. 다만 ‘셀 수 없는 명사 coffee’라는 표현은 coffee가 어떤 뜻으로 쓰이든 셀 수 없다는 규칙처럼 읽힐 수 있습니다."
+        ],
+        "sha256": "eda5631534f88f75f846b759de9601ae18e4659a03431f37e527961cd696500a"
+      }
+    },
+    {
+      "id": "L06-E08",
+      "sentenceId": "L06-S08",
+      "text": "You 뒤에 read를 기본형 그대로 씁니다. notebook 앞의 your는 ‘네’라는 뜻입니다. 같은 명사 앞에 your와 관사를 함께 쓰지 않으므로 여기서는 your notebook이라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L06-R-G01",
+          "L06-R-G05",
+          "L06-R-G09"
+        ],
+        "changes": [
+          "your와 관사를 같은 명사 앞에 함께 쓰지 않는다는 설명은 맞습니다. L06-S08 수정안에 맞춰 명사를 바꾸고, your가 누구의 공책인지 알려 준다는 점을 짚어야 합니다."
+        ],
+        "sha256": "bf801aee48494d7fd110aa7e074d2d09dd39093ebcfca4bb9dd5e0d027700100"
+      }
+    }
+  ]
+}
