@@ -1,0 +1,869 @@
+{
+  "number": 11,
+  "title": "가게와 이동",
+  "functionWords": [
+    "do",
+    "not"
+  ],
+  "sources": [
+    {
+      "id": "L11-R-W01",
+      "title": "Collins English Dictionary — sell",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sell",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W02",
+      "title": "Collins English Dictionary — choose",
+      "url": "https://www.collinsdictionary.com/dictionary/english/choose",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W03",
+      "title": "Collins English Dictionary — want",
+      "url": "https://www.collinsdictionary.com/dictionary/english/want",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W04",
+      "title": "Collins English Dictionary — need",
+      "url": "https://www.collinsdictionary.com/dictionary/english/need",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W05",
+      "title": "Collins English Dictionary — wait",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wait",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W06",
+      "title": "Collins English Dictionary — leave",
+      "url": "https://www.collinsdictionary.com/dictionary/english/leave",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W07",
+      "title": "Collins English Dictionary — arrive",
+      "url": "https://www.collinsdictionary.com/dictionary/english/arrive",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W08",
+      "title": "Collins English Dictionary — car",
+      "url": "https://www.collinsdictionary.com/dictionary/english/car",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W09",
+      "title": "Collins English Dictionary — bus",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bus",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W10",
+      "title": "Collins English Dictionary — taxi",
+      "url": "https://www.collinsdictionary.com/dictionary/english/taxi",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W11",
+      "title": "Collins English Dictionary — ticket",
+      "url": "https://www.collinsdictionary.com/dictionary/english/ticket",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W12",
+      "title": "Collins English Dictionary — cash",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cash",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W13",
+      "title": "Collins English Dictionary — receipt",
+      "url": "https://www.collinsdictionary.com/dictionary/english/receipt",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W14",
+      "title": "Collins English Dictionary — early",
+      "url": "https://www.collinsdictionary.com/dictionary/english/early",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W15",
+      "title": "Collins English Dictionary — far",
+      "url": "https://www.collinsdictionary.com/dictionary/english/far",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W16",
+      "title": "Collins English Dictionary — bread",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bread",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W17",
+      "title": "Collins English Dictionary — drive",
+      "url": "https://www.collinsdictionary.com/dictionary/english/drive",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W18",
+      "title": "Collins English Dictionary — use",
+      "url": "https://www.collinsdictionary.com/dictionary/english/use",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-W19",
+      "title": "Collins English Dictionary — walk",
+      "url": "https://www.collinsdictionary.com/dictionary/english/walk",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G02",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G03",
+      "title": "British Council LearnEnglish — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G04",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G05",
+      "title": "British Council LearnEnglish — Adverbials of time",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-time",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G06",
+      "title": "British Council LearnEnglish — Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G07",
+      "title": "British Council LearnEnglish — Specific and general determiners",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/specific-general-determiners",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G08",
+      "title": "EF English Grammar — Demonstratives",
+      "url": "https://www.ef.com/wwen/english-resources/english-grammar/demonstratives/",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L11-R-G09",
+      "title": "EF English Grammar — Simple present tense",
+      "url": "https://www.ef.com/wwen/english-resources/english-grammar/simple-present-tense/",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L11-P01",
+      "form": "I do not + 일반동사 기본형",
+      "description": "평소에 내가 하지 않는 행동을 말할 때 I 뒤에 do not을 쓰고, 그 뒤에 일반동사를 단어 카드에 나온 기본형 그대로 씁니다. 필요하면 동사 뒤에 목적어나 부사를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09"
+        ],
+        "changes": [],
+        "sha256": "c24477adc6277cca7fb590fd26020af8122dd3e9df6defe10f8a7dadf4d888f9"
+      }
+    },
+    {
+      "id": "L11-P02",
+      "form": "You do not + 일반동사 기본형",
+      "description": "상대가 평소에 하지 않는 행동이나 현재 상태를 부정해서 말할 때 You 뒤에 do not을 씁니다. 그 뒤에는 일반동사를 단어 카드에 나온 기본형 그대로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G01",
+          "L11-R-G09"
+        ],
+        "changes": [
+          "현재 설명은 평소 행동을 나타내는 예문에 맞지만, L11-S05의 수정안은 자동차가 필요하지 않다는 현재 상태를 나타냅니다."
+        ],
+        "sha256": "f181008d2d5af6cb9ff1dc2df4a35e093aa97e75c0646fd12cf0f7ed5ea6c9b1"
+      }
+    },
+    {
+      "id": "L11-P03",
+      "form": "This is",
+      "description": "이 강의에서는 앞 강의의 복습으로, this로 가까운 물건을 가리켜 그것이 무엇인지 말할 때 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G08",
+          "L11-R-G02"
+        ],
+        "changes": [],
+        "sha256": "2c2e44a7d7a04ac33d809b8e7ed2ea6cc4b70df4ed82069258b3a5be45951a1e"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L11-W01",
+      "english": "sell",
+      "partOfSpeech": "동사",
+      "meaning": "팔다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W01"
+        ],
+        "changes": [],
+        "sha256": "0dd6c8b9587d4fc30690de87e2f867179428334cd264434dd81e8be7e3919c0d"
+      }
+    },
+    {
+      "id": "L11-W02",
+      "english": "choose",
+      "partOfSpeech": "동사",
+      "meaning": "고르다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W02"
+        ],
+        "changes": [],
+        "sha256": "64ee8208355d856dad758faf97a8e495b5702aa02df8177f52bf32f6556a52ab"
+      }
+    },
+    {
+      "id": "L11-W03",
+      "english": "want",
+      "partOfSpeech": "동사",
+      "meaning": "원하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W03"
+        ],
+        "changes": [],
+        "sha256": "40c489082f06cc6475997ac586e94ad39ffaee3b87343612d98e1a109e35b00a"
+      }
+    },
+    {
+      "id": "L11-W04",
+      "english": "need",
+      "partOfSpeech": "동사",
+      "meaning": "필요로 하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W04"
+        ],
+        "changes": [],
+        "sha256": "28a84e6be5bb21358bbf2741db32b143c2e8380e169ecfedca1173bda860d6c7"
+      }
+    },
+    {
+      "id": "L11-W05",
+      "english": "wait",
+      "partOfSpeech": "동사",
+      "meaning": "기다리다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W05"
+        ],
+        "changes": [],
+        "sha256": "5025e5a8529855fd41c61f67faa4c2eead8cea6d248452962d62c4b129636608"
+      }
+    },
+    {
+      "id": "L11-W06",
+      "english": "leave",
+      "partOfSpeech": "동사",
+      "meaning": "떠나다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W06"
+        ],
+        "changes": [],
+        "sha256": "dcd5726db31df22cf8f829cc54f88c6eda895ad1fcdcc139ab519d6aa89b5de8"
+      }
+    },
+    {
+      "id": "L11-W07",
+      "english": "arrive",
+      "partOfSpeech": "동사",
+      "meaning": "도착하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W07"
+        ],
+        "changes": [],
+        "sha256": "82cf82f21f44fe713d3d8c2a228c43f68eec69a2801bfff11087041a1f86aa9e"
+      }
+    },
+    {
+      "id": "L11-W08",
+      "english": "car",
+      "partOfSpeech": "명사",
+      "meaning": "자동차",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W08"
+        ],
+        "changes": [],
+        "sha256": "279ad58bd93671fe0a109536a16bb164d956bba4d1e872d1e6fb4188796c922b"
+      }
+    },
+    {
+      "id": "L11-W09",
+      "english": "bus",
+      "partOfSpeech": "명사",
+      "meaning": "버스",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W09"
+        ],
+        "changes": [],
+        "sha256": "598127f805c1a467a7b7a29501dcdb8cafc25b124849c4da27c23b9c32befd3a"
+      }
+    },
+    {
+      "id": "L11-W10",
+      "english": "taxi",
+      "partOfSpeech": "명사",
+      "meaning": "택시",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W10"
+        ],
+        "changes": [],
+        "sha256": "169b16beba7b064a6b8c68f4b3bec33759b10ae79a754bec228ab247a082d1a3"
+      }
+    },
+    {
+      "id": "L11-W11",
+      "english": "ticket",
+      "partOfSpeech": "명사",
+      "meaning": "표",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W11"
+        ],
+        "changes": [],
+        "sha256": "e066eba4c831626c0ce79df956027ab73186b828ec24beb8819b68933b42691b"
+      }
+    },
+    {
+      "id": "L11-W12",
+      "english": "cash",
+      "partOfSpeech": "명사",
+      "meaning": "현금",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W12"
+        ],
+        "changes": [],
+        "sha256": "db666dd16e8e18ae334f7a7b1ee04d2b38f3b31ffb0a835094fc199dbf0c4ca9"
+      }
+    },
+    {
+      "id": "L11-W13",
+      "english": "receipt",
+      "partOfSpeech": "명사",
+      "meaning": "영수증",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W13"
+        ],
+        "changes": [],
+        "sha256": "ebc51a7b93d9fa628c6f3ff1f57c7a8473fe1e3946dc6b3ecb74086b61ec2356"
+      }
+    },
+    {
+      "id": "L11-W14",
+      "english": "early",
+      "partOfSpeech": "부사",
+      "meaning": "일찍",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W14"
+        ],
+        "changes": [],
+        "sha256": "cc9dfcc35bf7c6d8fe335553294b1415e789df9fa0db6df4c5fc500e6dbdbe26"
+      }
+    },
+    {
+      "id": "L11-W15",
+      "english": "far",
+      "partOfSpeech": "부사",
+      "meaning": "멀리",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-W15"
+        ],
+        "changes": [],
+        "sha256": "35ab638618474cdb1b3e7cac1cb1e160126d14ad79f5133e1b40a63fe7115f5c"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L11-S01",
+      "english": "I do not drive.",
+      "meaning": "나는 운전하지 않는다.",
+      "patternId": "L11-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "drive",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-W17"
+        ],
+        "changes": [],
+        "sha256": "24e568bf07df9d7afc5ecf81ce75bc3e7ef41945401fbbead054369594147af7"
+      }
+    },
+    {
+      "id": "L11-S02",
+      "english": "I do not use cash.",
+      "meaning": "나는 현금을 사용하지 않는다.",
+      "patternId": "L11-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "cash",
+          "use",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-W18",
+          "L11-R-W12"
+        ],
+        "changes": [],
+        "sha256": "5dd419a771c557d990d427c722aa84c39028f20ca763584e63fef9431d0f79bd"
+      }
+    },
+    {
+      "id": "L11-S03",
+      "english": "I do not leave early.",
+      "meaning": "나는 일찍 떠나지 않는다.",
+      "patternId": "L11-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "early",
+          "leave",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-W06",
+          "L11-R-W14"
+        ],
+        "changes": [],
+        "sha256": "7d3f68c12179a432517138f74a79f860dd7fc3768064024aadb3768fd4a442cb"
+      }
+    },
+    {
+      "id": "L11-S04",
+      "english": "You do not sell bread.",
+      "meaning": "너는 빵을 팔지 않는다.",
+      "patternId": "L11-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "bread",
+          "sell",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-G04",
+          "L11-R-W01",
+          "L11-R-W16"
+        ],
+        "changes": [],
+        "sha256": "f43066e01083318a813233d01b4bd3135aaa9134e486a6bf7eff205e03bdad98"
+      }
+    },
+    {
+      "id": "L11-S05",
+      "english": "You do not need a car.",
+      "meaning": "너는 자동차가 필요 없다.",
+      "patternId": "L11-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "car",
+          "a",
+          "need",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-W04",
+          "L11-R-W08"
+        ],
+        "changes": [
+          "문법과 번역은 맞지만, 자동차 구매는 드문 행동이라 상대의 평소 행동을 말하는 독립 예문인 ‘You do not buy a car.’는 상황 설명 없이 읽으면 어색합니다."
+        ],
+        "sha256": "fd2eee640ba36a50752ba56a12fa567712aeb73555c4f4f2a7ecafa8f4989aa9"
+      }
+    },
+    {
+      "id": "L11-S06",
+      "english": "You do not walk far.",
+      "meaning": "너는 멀리 걷지 않는다.",
+      "patternId": "L11-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "far",
+          "walk",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G06",
+          "L11-R-W19",
+          "L11-R-W15"
+        ],
+        "changes": [],
+        "sha256": "e6002ed63bc12cb0ae136e2a670af5b8da1412b3c8af637e486f1198e7fbe521"
+      }
+    },
+    {
+      "id": "L11-S07",
+      "english": "This is my ticket.",
+      "meaning": "이것은 내 표다.",
+      "patternId": "L11-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "ticket",
+          "my",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G08",
+          "L11-R-G02",
+          "L11-R-G03",
+          "L11-R-W11"
+        ],
+        "changes": [],
+        "sha256": "c15c0f057ae92a9718ff97b7aaa5beb9b4db170a7c28a56f11ef2673344bc3dc"
+      }
+    },
+    {
+      "id": "L11-S08",
+      "english": "This is a receipt.",
+      "meaning": "이것은 영수증이다.",
+      "patternId": "L11-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "receipt",
+          "a",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G08",
+          "L11-R-G02",
+          "L11-R-G03",
+          "L11-R-W13"
+        ],
+        "changes": [],
+        "sha256": "0e4f43aba5c94e691b42c595a705ed7393d8901c0c93bfbb5e0d49f4e815685d"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L11-E01",
+      "sentenceId": "L11-S01",
+      "text": "일반동사 drive를 부정할 때 I 뒤에 do not을 쓰고, 그 뒤에 drive를 기본형 그대로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-W17"
+        ],
+        "changes": [],
+        "sha256": "4e11d4635af1d855985fe1ac80ff3e0bc88add103b07236b2c86105de83d9ad6"
+      }
+    },
+    {
+      "id": "L11-E02",
+      "sentenceId": "L11-S02",
+      "text": "I 뒤에 do not과 일반동사 use를 쓰고, 목적어로 cash를 붙입니다. 여기서는 현금을 일반적으로 말하므로 셀 수 없는 명사 cash를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-W12"
+        ],
+        "changes": [],
+        "sha256": "d4436a7b485ecfd51b1615648a2e0ead4ae6554383d99bff6fcb097021bd20f0"
+      }
+    },
+    {
+      "id": "L11-E03",
+      "sentenceId": "L11-S03",
+      "text": "I 뒤에 do not과 일반동사 leave를 쓰고, leave 뒤에 부사 early를 붙여 ‘일찍’이라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G05",
+          "L11-R-W14"
+        ],
+        "changes": [],
+        "sha256": "9cb8413f6545abad4e4a4c9b23f8c88f392816f7e9b08b480a1a2e7bcd8416a5"
+      }
+    },
+    {
+      "id": "L11-E04",
+      "sentenceId": "L11-S04",
+      "text": "You 뒤에 do not과 일반동사 sell을 쓰고, 목적어로 bread를 붙입니다. 여기서는 빵을 일반적으로 말하므로 셀 수 없는 명사 bread를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-G04"
+        ],
+        "changes": [],
+        "sha256": "b87ebff8a0b8456296ba7f8aa0b92e4a6786b31868f72ce0a5eb32f3da18f909"
+      }
+    },
+    {
+      "id": "L11-E05",
+      "sentenceId": "L11-S05",
+      "text": "You 뒤에 do not을 쓰고, 그 뒤에 일반동사 need의 기본형을 씁니다. 여기서는 어느 자동차인지 정해 두지 않고 자동차 한 대를 말하므로 a/an을 씁니다. car는 /k/라는 자음 소리로 시작하므로 a car라고 합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G03",
+          "L11-R-W04",
+          "L11-R-W08"
+        ],
+        "changes": [
+          "설명의 buy는 L11-S05 수정안의 need와 맞지 않습니다. 또 첫소리 규칙은 a와 an 중 무엇을 고를지 설명하므로, 이 문장에서 a/an을 쓰는 이유도 함께 알려 주는 편이 명확합니다."
+        ],
+        "sha256": "97b359d5a0c4114a27ac91d9dd13759cdf33d5bbc719904b5d7ab7d0a4ca2859"
+      }
+    },
+    {
+      "id": "L11-E06",
+      "sentenceId": "L11-S06",
+      "text": "You 뒤에 do not과 일반동사 walk를 쓰고, walk 뒤에 부사 far를 붙여 ‘멀리’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G09",
+          "L11-R-G06",
+          "L11-R-W15"
+        ],
+        "changes": [],
+        "sha256": "9f5526dae7bd38454a2d7c8a13962aeaa86d06a74b6c37e276a6580a2c091876"
+      }
+    },
+    {
+      "id": "L11-E07",
+      "sentenceId": "L11-S07",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, ‘내 표’는 my ticket으로 씁니다. 같은 명사 ticket 앞에는 my와 a를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G02",
+          "L11-R-G03",
+          "L11-R-G07"
+        ],
+        "changes": [],
+        "sha256": "e25e0da866eba05d90cc2f2082be1b07f6e2dbfd92d5bca8b144fba036154e19"
+      }
+    },
+    {
+      "id": "L11-E08",
+      "sentenceId": "L11-S08",
+      "text": "이 문장에서는 This 뒤에 is를 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 receipt의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L11-R-G02",
+          "L11-R-G03",
+          "L11-R-W13"
+        ],
+        "changes": [],
+        "sha256": "c5a1e6ad754f4ba55a155b97fa44e64e2326deb828e20b593ff518f1b922d394"
+      }
+    }
+  ]
+}
