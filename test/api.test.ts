@@ -163,14 +163,25 @@ function createInterceptedDb(
   };
 }
 
-async function applyMigrations(db: D1Database) {
-  const sql = await readFile(join(ROOT, 'migrations', '0001_init.sql'), 'utf8');
-  const statements = sql
+async function applyMigrationFile(db: D1Database, filename: string) {
+  const sql = await readFile(join(ROOT, 'migrations', filename), 'utf8');
+  const withoutComments = sql
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n');
+  const statements = withoutComments
     .split(';')
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
-  for (const statement of statements) {
-    await db.prepare(statement).run();
+  await db.batch(statements.map((statement) => db.prepare(statement)));
+}
+
+async function applyMigrations(db: D1Database) {
+  const files = (await readdir(join(ROOT, 'migrations')))
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+  for (const file of files) {
+    await applyMigrationFile(db, file);
   }
 }
 
@@ -284,7 +295,7 @@ function responseForQuestion(question: Question, correct: boolean): AnswerValue 
   return idx;
 }
 
-test('첫날부터 다음 날 복습, 이어하기, 강의 완료 시점, 마무리 최대 2번, 하루에 학습 하나 전체 흐름', async (t) => {
+test('첫날부터 다음 날 복습, 이어하기, 강의 완료 시점, 마무리 최대 2번 전체 흐름', async (t) => {
   const h = await createTestHarness({ content: makeContent(2) });
   t.after(() => h.dispose());
 
@@ -393,11 +404,6 @@ test('첫날부터 다음 날 복습, 이어하기, 강의 완료 시점, 마무
       assert.deepEqual(data.nextReview, { day: '2026-12-02', count: 15 });
     }
   }
-
-  const sameDayAgain = await h.request('/api/session', { method: 'POST' });
-  const sameDayState = (await sameDayAgain.json()) as AppStatePayload;
-  assert.equal(sameDayState.session?.sessionId, sessionId);
-  assert.equal(sameDayState.session?.status, 'completed');
 
   h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
   const day2StartRes = await h.request('/api/session', { method: 'POST' });
@@ -603,11 +609,23 @@ test('동시 요청, 중복 answerId, 순서 오류, 이전 버전 저장 시도
     h.request('/api/session', { method: 'POST' }),
     h.request('/api/session', { method: 'POST' }),
   ]);
-  assert.equal(sRes1.status, 200);
-  assert.equal(sRes2.status, 200);
-  const sA = (await sRes1.json()) as AppStatePayload;
-  const sB = (await sRes2.json()) as AppStatePayload;
+  assert([200, 409].includes(sRes1.status));
+  assert([200, 409].includes(sRes2.status));
+  assert(sRes1.status === 200 || sRes2.status === 200);
+  const sA =
+    sRes1.status === 200
+      ? ((await sRes1.json()) as AppStatePayload)
+      : ((await sRes1.json()) as ConflictResponsePayload).state;
+  const sB =
+    sRes2.status === 200
+      ? ((await sRes2.json()) as AppStatePayload)
+      : ((await sRes2.json()) as ConflictResponsePayload).state;
   assert.equal(sA.session?.sessionId, sB.session?.sessionId);
+  const concurrentFirstSessions = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(concurrentFirstSessions?.c, 1);
 
   const session = sA.session!;
   const questions = session.plan.steps.filter(isQuestion);
@@ -1430,10 +1448,10 @@ test('10a. 만료 경합(순서 고정): 늦은 답이 먼저 저장되면 새 �
   );
 
   assert.equal(lateAnsRes.status, 200);
-  assert.equal(newSessRes.status, 200);
-  const newSessBody = (await newSessRes.json()) as AppStatePayload;
-  assert.equal(newSessBody.session?.sessionId, s1.sessionId);
-  assert.equal(newSessBody.session?.status, 'active');
+  assert.equal(newSessRes.status, 409);
+  const newSessConflict = (await newSessRes.json()) as ConflictResponsePayload;
+  assert.equal(newSessConflict.state.session?.sessionId, s1.sessionId);
+  assert.equal(newSessConflict.state.session?.status, 'active');
 
   const sessions = await h.rawDb
     .prepare('SELECT session_id, status FROM sessions WHERE user_id = ?')
@@ -1597,18 +1615,23 @@ test('10c. 만료 경합(동시 실행): 두 요청을 동시에 보내도 새 �
     ),
   ]);
 
-  assert.equal(newSessionRes.status, 200);
   const wp = await h.rawDb
     .prepare('SELECT review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
     .bind('user-a', 'L01-W01')
     .first<{ review_count: number }>();
-  const newSessBody = (await newSessionRes.json()) as AppStatePayload;
 
   if (ansRes.status === 200) {
+    assert([200, 409].includes(newSessionRes.status));
+    const newSessState =
+      newSessionRes.status === 200
+        ? ((await newSessionRes.json()) as AppStatePayload)
+        : ((await newSessionRes.json()) as ConflictResponsePayload).state;
     assert.equal(wp?.review_count, 1);
-    assert.equal(newSessBody.session?.sessionId, s1.sessionId);
+    assert.equal(newSessState.session?.sessionId, s1.sessionId);
   } else {
     assert.equal(ansRes.status, 409);
+    assert.equal(newSessionRes.status, 200);
+    const newSessBody = (await newSessionRes.json()) as AppStatePayload;
     assert.equal(wp?.review_count, 0);
     assert(newSessBody.session && newSessBody.session.sessionId !== s1.sessionId);
   }
@@ -2651,4 +2674,449 @@ test('3단계 기록 삭제: 확인 창을 연 계정과 로그인한 계정이 
   });
   assert.equal(ok.status, 200);
   assert.equal(((await ok.json()) as AppStatePayload).accountKey, stateB.accountKey);
+});
+
+async function completeCurrentSession(
+  h: Awaited<ReturnType<typeof createTestHarness>>,
+  initialSession: NonNullable<AppStatePayload['session']>,
+): Promise<AnswerResponsePayload> {
+  let session = initialSession;
+  let lastPayload: AnswerResponsePayload | null = null;
+  while (session.status !== 'completed') {
+    const derived = deriveSessionProgress(session.plan, session.answers);
+    assert(derived.nextQuestion);
+    h.advance(2_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    lastPayload = (await res.json()) as AnswerResponsePayload;
+    session = lastPayload.session;
+  }
+  assert(lastPayload);
+  return lastPayload;
+}
+
+test('0002 마이그레이션: 기존 네 테이블 행을 그대로 보존하고 외래 키·진행 중 1개·일반 인덱스를 유지하며 같은 날 두 행을 허용한다', async (t) => {
+  const proxy = await getPlatformProxy<WorkerEnv>({
+    configPath: join(ROOT, 'wrangler.dev.jsonc'),
+    persist: false,
+  });
+  t.after(() => proxy.dispose());
+  const db = proxy.env.DB;
+
+  await applyMigrationFile(db, '0001_init.sql');
+
+  // Seed existing rows across all 4 tables for 2 users before running 0002.
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('user-a', 'sess-a1', '2026-12-01', 'completed', 4, '{"lesson":{"number":1}}', 1000, 1500, 1500, 50, 1400),
+    db
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('user-a', 'sess-a2', '2026-12-02', 'active', 1, '{"lesson":{"number":2}}', 2000, 2100, null, null, null),
+    db
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('user-b', 'sess-b1', '2026-12-01', 'expired', 2, '{"lesson":{"number":1}}', 3000, 3200, null, null, null),
+    db
+      .prepare(
+        'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-a', 'sess-a1', '0:lesson:L01-W01', '11111111-1111-4111-8111-111111111111', 1, 1100),
+    db
+      .prepare(
+        'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-a', 'sess-a2', '0:lesson:L02-W01', '22222222-2222-4222-8222-222222222222', 0, 2100),
+    db
+      .prepare(
+        'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-b', 'sess-b1', '0:lesson:L01-W01', '33333333-3333-4333-8333-333333333333', 1, 3100),
+    db
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-a', 'L01-W01', 1, 0, '2026-12-05', 1),
+    db
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-b', 'L01-W01', 4, 1, null, 5),
+    db
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', 1, 1400),
+    db
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-b', 1, 3050),
+  ]);
+
+  const readAllTables = async () => ({
+    sessions: (
+      await db.prepare('SELECT * FROM sessions ORDER BY user_id ASC, session_id ASC').all()
+    ).results,
+    answers: (
+      await db.prepare('SELECT * FROM answers ORDER BY user_id ASC, session_id ASC, slot ASC').all()
+    ).results,
+    words: (
+      await db.prepare('SELECT * FROM word_progress ORDER BY user_id ASC, word_id ASC').all()
+    ).results,
+    lessons: (
+      await db
+        .prepare('SELECT * FROM lesson_progress ORDER BY user_id ASC, lesson_number ASC')
+        .all()
+    ).results,
+  });
+
+  const before = await readAllTables();
+
+  // Before 0002: same (user_id, day) is rejected by UNIQUE (user_id, day).
+  await assert.rejects(
+    () =>
+      db
+        .prepare(
+          `INSERT INTO sessions (
+            user_id, session_id, day, status, version, plan_json,
+            started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+          ) VALUES (?, ?, ?, 'completed', 0, '{}', 1600, 1700, 1700, 10, 1700)`,
+        )
+        .bind('user-a', 'sess-a1-dup-before', '2026-12-01')
+        .run(),
+  );
+
+  // Apply 0002 migration in a single batch transaction (matching D1 migrations).
+  await applyMigrationFile(db, '0002_multiple_sessions_per_day.sql');
+
+  // All 4 tables must preserve exact rows and contents.
+  const after = await readAllTables();
+  assert.deepEqual(after, before);
+
+  // Zero foreign key violations and no leftover staging tables.
+  const fkCheck = await db.prepare('PRAGMA foreign_key_check').all();
+  assert.deepEqual(fkCheck.results, []);
+  const tables = await db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('sessions_new', 'answers_backup')")
+    .all<{ name: string }>();
+  assert.deepEqual(tables.results, []);
+
+  // Required indexes exist.
+  const indexes = await db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'sessions' ORDER BY name ASC",
+    )
+    .all<{ name: string }>();
+  const indexNames = indexes.results.map((row) => row.name);
+  assert(indexNames.includes('idx_sessions_user_day'));
+  assert(indexNames.includes('idx_sessions_one_active_per_user'));
+
+  // Foreign key answers -> sessions is still enforced after rebuild.
+  await assert.rejects(
+    () =>
+      db
+        .prepare(
+          'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, 1, 5000)',
+        )
+        .bind('user-a', 'missing-session', '0:lesson:L01-W01', '44444444-4444-4444-8444-444444444444')
+        .run(),
+  );
+
+  // After 0002: same user and same day can store multiple completed sessions and answers referencing them.
+  await db
+    .prepare(
+      `INSERT INTO sessions (
+        user_id, session_id, day, status, version, plan_json,
+        started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+      ) VALUES (?, ?, ?, 'completed', 0, '{"lesson":{"number":2}}', 1600, 1700, 1700, 10, 1700)`,
+    )
+    .bind('user-a', 'sess-a1-second', '2026-12-01')
+    .run();
+  await db
+    .prepare(
+      'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, 1, 1650)',
+    )
+    .bind('user-a', 'sess-a1-second', '0:lesson:L02-W01', '55555555-5555-4555-8555-555555555555')
+    .run();
+
+  const sameDayCount = await db
+    .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ? AND day = ?')
+    .bind('user-a', '2026-12-01')
+    .first<{ c: number }>();
+  assert.equal(sameDayCount?.c, 2);
+
+  // Unique partial index still blocks a 2nd active session for the same user.
+  await assert.rejects(
+    () =>
+      db
+        .prepare(
+          `INSERT INTO sessions (
+            user_id, session_id, day, status, version, plan_json,
+            started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+          ) VALUES (?, ?, ?, 'active', 0, '{}', 2500, 2500, NULL, NULL, NULL)`,
+        )
+        .bind('user-a', 'sess-a-second-active', '2026-12-02')
+        .run(),
+  );
+});
+
+test('하루 여러 강: 같은 날 두 번째 학습 생성, 상태 응답 기준(진행 중 우선·없으면 마지막 완료), 오늘 마친 강 수, 다음 강 없으면 생성 안 함, 내려받기 포함', async (t) => {
+  const h = await createTestHarness({ content: makeContent(2) });
+  t.after(() => h.dispose());
+
+  // 1. Complete Lesson 1 on 2026-12-01.
+  const start1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert(start1.session);
+  const s1 = start1.session;
+  assert.equal(s1.plan.lesson?.number, 1);
+  assert.equal(start1.todayCompletedLessonCount, 0);
+
+  const done1 = await completeCurrentSession(h, s1);
+  assert.equal(done1.session.status, 'completed');
+  assert.equal(done1.completedState?.todayCompletedLessonCount, 1);
+  assert.equal(done1.completedState?.nextLesson?.number, 2);
+
+  const stateAfter1 = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(stateAfter1.session?.sessionId, s1.sessionId);
+  assert.equal(stateAfter1.session?.status, 'completed');
+  assert.equal(stateAfter1.nextLesson?.number, 2);
+  assert.equal(stateAfter1.todayCompletedLessonCount, 1);
+  assert.equal(stateAfter1.completedLessonCount, 1);
+
+  // 2. Start Lesson 2 on the EXACT SAME day (2026-12-01).
+  h.advance(10_000);
+  const start2Res = await h.request('/api/session', { method: 'POST', body: '{}' });
+  assert.equal(start2Res.status, 200);
+  const start2 = (await start2Res.json()) as AppStatePayload;
+  assert(start2.session);
+  const s2 = start2.session;
+  assert.notEqual(s2.sessionId, s1.sessionId);
+  assert.equal(s2.day, '2026-12-01');
+  assert.equal(s2.status, 'active');
+  assert.equal(s2.plan.lesson?.number, 2);
+  // Words learned in Lesson 1 today have next_review_day = tomorrow, so 0 due reviews today.
+  assert.equal(s2.plan.steps.filter((step) => step.kind === 'review').length, 0);
+
+  // 3. While s2 is active, GET /api/state returns the active session (not s1) and POST /api/session resumes s2.
+  const whileActive = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(whileActive.session?.sessionId, s2.sessionId);
+  assert.equal(whileActive.session?.status, 'active');
+  assert.equal(whileActive.todayCompletedLessonCount, 1);
+
+  const resume2 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert.equal(resume2.session?.sessionId, s2.sessionId);
+  assert.equal(resume2.session?.status, 'active');
+
+  // 4. Complete Lesson 2 on the SAME day -> GET /api/state returns today's LAST completed session (s2), count = 2.
+  const done2 = await completeCurrentSession(h, s2);
+  assert.equal(done2.session.status, 'completed');
+  assert.equal(done2.completedState?.session?.sessionId, s2.sessionId);
+  assert.equal(done2.completedState?.todayCompletedLessonCount, 2);
+  assert.equal(done2.completedState?.nextLesson, null);
+  assert.deepEqual(done2.nextReview, { day: '2026-12-02', count: 30 });
+
+  const stateAfter2 = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(stateAfter2.session?.sessionId, s2.sessionId);
+  assert.equal(stateAfter2.session?.status, 'completed');
+  assert.equal(stateAfter2.todayCompletedLessonCount, 2);
+  assert.equal(stateAfter2.completedLessonCount, 2);
+  assert.equal(stateAfter2.nextLesson, null);
+
+  // 5. With no next lesson left, POST /api/session does NOT create a 3rd session.
+  const noNextRes = await h.request('/api/session', { method: 'POST' });
+  assert.equal(noNextRes.status, 200);
+  const noNextState = (await noNextRes.json()) as AppStatePayload;
+  assert.equal(noNextState.session?.sessionId, s2.sessionId);
+  assert.equal(noNextState.session?.status, 'completed');
+
+  const sessCount = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(sessCount?.c, 2);
+
+  // 6. Export includes BOTH sessions from the same day.
+  const exported = (await (await h.request('/api/export')).json()) as ExportRecordsPayload;
+  assert.equal(exported.sessions.length, 2);
+  assert.deepEqual(
+    exported.sessions.map((row) => ({ sessionId: row.sessionId, day: row.day, status: row.status })),
+    [
+      { sessionId: s1.sessionId, day: '2026-12-01', status: 'completed' },
+      { sessionId: s2.sessionId, day: '2026-12-01', status: 'completed' },
+    ],
+  );
+  assert.equal(exported.lessons.length, 2);
+  assert.equal(exported.words.length, 30);
+});
+
+test('하루 여러 강 동시성: 첫 학습 동시 시작·동시 다음 강 시작(1개만 생성·막힌 쪽 409)·마친 강 재시작 방지·삭제와 겹침', async (t) => {
+  // (1) First session of the day: two concurrent starts (deterministic race) -> only 1 session created, blocked side gets 409 with latest state.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    let winnerRes!: Response;
+    const blockedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        winnerRes = await h.request('/api/session', { method: 'POST' });
+      }
+    });
+
+    const blockedRes = await h.request('/api/session', { method: 'POST', customDb: blockedDb });
+    assert.equal(winnerRes.status, 200);
+    assert.equal(blockedRes.status, 409);
+
+    const winnerState = (await winnerRes.json()) as AppStatePayload;
+    const blockedBody = (await blockedRes.json()) as ConflictResponsePayload;
+    assert(winnerState.session);
+    assert.equal(blockedBody.state.session?.sessionId, winnerState.session.sessionId);
+    assert.equal(blockedBody.state.session?.status, 'active');
+
+    const count = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(count?.c, 1);
+  }
+
+  // (2) Two devices concurrently click "다음 강 시작" -> only 1 new session created, blocked side gets 409 with that active session.
+  {
+    const h = await createTestHarness({ content: makeContent(3) });
+    t.after(() => h.dispose());
+
+    const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    await completeCurrentSession(h, s1);
+
+    let winnerRes!: Response;
+    const blockedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        winnerRes = await h.request('/api/session', { method: 'POST' });
+      }
+    });
+
+    const blockedRes = await h.request('/api/session', { method: 'POST', customDb: blockedDb });
+    assert.equal(winnerRes.status, 200);
+    assert.equal(blockedRes.status, 409);
+
+    const winnerState = (await winnerRes.json()) as AppStatePayload;
+    const blockedBody = (await blockedRes.json()) as ConflictResponsePayload;
+    assert(winnerState.session);
+    assert.notEqual(winnerState.session.sessionId, s1.sessionId);
+    assert.equal(winnerState.session.plan.lesson?.number, 2);
+    assert.equal(blockedBody.state.session?.sessionId, winnerState.session.sessionId);
+    assert.equal(blockedBody.state.session?.status, 'active');
+
+    const count = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(count?.c, 2);
+
+    // A later POST /api/session while Lesson 2 is active resumes it without creating a 3rd session.
+    const resumeRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(resumeRes.status, 200);
+    const resumeState = (await resumeRes.json()) as AppStatePayload;
+    assert.equal(resumeState.session?.sessionId, winnerState.session.sessionId);
+    const countAfterResume = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(countAfterResume?.c, 2);
+  }
+
+  // (3) Already-finished lesson is never recreated:
+  //     (a) in-flight start raced with completing Lesson 2 -> 409 with completed Lesson 2 (no duplicate Lesson 2)
+  //     (b) late start arriving right after Lesson 2 finished -> creates Lesson 3 based on latest lesson_progress
+  {
+    const h = await createTestHarness({ content: makeContent(3) });
+    t.after(() => h.dispose());
+
+    const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    await completeCurrentSession(h, s1);
+
+    let s2Id = '';
+    const staleNextStartDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        const s2 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+        assert.equal(s2.plan.lesson?.number, 2);
+        s2Id = s2.sessionId;
+        await completeCurrentSession(h, s2);
+      }
+    });
+
+    const staleRes = await h.request('/api/session', { method: 'POST', customDb: staleNextStartDb });
+    assert.equal(staleRes.status, 409);
+    const staleBody = (await staleRes.json()) as ConflictResponsePayload;
+    assert.equal(staleBody.state.session?.sessionId, s2Id);
+    assert.equal(staleBody.state.session?.status, 'completed');
+    assert.equal(staleBody.state.nextLesson?.number, 3);
+
+    const countBefore3 = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(countBefore3?.c, 2);
+
+    // Late POST /api/session after Lesson 2 completed creates Lesson 3 (never Lesson 2 again).
+    const start3Res = await h.request('/api/session', { method: 'POST' });
+    assert.equal(start3Res.status, 200);
+    const start3 = (await start3Res.json()) as AppStatePayload;
+    assert.equal(start3.session?.plan.lesson?.number, 3);
+    assert.equal(start3.session?.status, 'active');
+  }
+
+  // (4) Overlapping "다음 강 시작" and POST /api/delete -> no deleted records are ever resurrected.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    const s1 = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    await completeCurrentSession(h, s1);
+
+    const deleteBeforeNextStartWrite = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        const del = await h.request('/api/delete', {
+          method: 'POST',
+          body: USER_A_DELETE_BODY,
+        });
+        assert.equal(del.status, 200);
+      }
+    });
+
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: deleteBeforeNextStartWrite,
+    });
+    assert.equal(startRes.status, 409);
+    const conflictBody = (await startRes.json()) as ConflictResponsePayload;
+    assert.equal(conflictBody.state.session, null);
+    assert.equal(conflictBody.state.completedLessonCount, 0);
+
+    for (const table of ['answers', 'sessions', 'word_progress', 'lesson_progress']) {
+      const c = await h.rawDb
+        .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+        .bind('user-a')
+        .first<{ c: number }>();
+      assert.equal(c?.c, 0, `Expected ${table} to remain empty after overlapping delete`);
+    }
+  }
 });

@@ -73,7 +73,10 @@ export type CompleteClientState = ClientMeta & {
   view: 'complete';
   appState: AppStatePayload;
   session: SessionPayload;
+  starting: boolean;
+  error: string | null;
   notice: string | null;
+  authError: boolean;
 };
 
 export type ClientState =
@@ -176,6 +179,16 @@ export function stepKey(state: Pick<ActiveClientState, 'session' | 'round' | 'in
   return `${state.session.sessionId}-${state.round}-${state.index}`;
 }
 
+export function canStartNextLesson(
+  appState: AppStatePayload,
+  completedSession?: SessionPayload | null,
+): boolean {
+  const session = completedSession ?? appState.session;
+  if (!session || session.status !== 'completed') return false;
+  if (appState.session?.status === 'active') return false;
+  return appState.nextLesson !== null;
+}
+
 export function enterActiveSession(
   appState: AppStatePayload,
   session: SessionPayload,
@@ -191,7 +204,10 @@ export function enterActiveSession(
       pendingStartId: null,
       appState,
       session,
+      starting: false,
+      error: null,
       notice,
+      authError: false,
     };
   }
   return {
@@ -329,7 +345,10 @@ function applyConflictState(
       pendingStartId: null,
       appState,
       session: appState.session,
+      starting: false,
+      error: null,
       notice,
+      authError: false,
     };
   }
   return {
@@ -512,7 +531,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       };
     }
     case 'start_pending':
-      if (state.view !== 'home') return state;
+      if ((state.view !== 'home' && state.view !== 'complete') || state.starting) return state;
       return {
         ...state,
         pendingLoadId: null,
@@ -523,7 +542,12 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         authError: false,
       };
     case 'start_ok': {
-      if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
+      if (
+        (state.view !== 'home' && state.view !== 'complete') ||
+        state.pendingStartId !== action.requestId
+      ) {
+        return state;
+      }
       const nextEntryId = state.entryId + 1;
       if (action.appState.session?.status === 'active') {
         return enterActiveSession(action.appState, action.appState.session, null, nextEntryId);
@@ -536,7 +560,10 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
           pendingStartId: null,
           appState: action.appState,
           session: action.appState.session,
+          starting: false,
+          error: null,
           notice: null,
+          authError: false,
         };
       }
       return {
@@ -552,14 +579,29 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       };
     }
     case 'start_conflict': {
-      if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
+      if (
+        (state.view !== 'home' && state.view !== 'complete') ||
+        state.pendingStartId !== action.requestId
+      ) {
+        return state;
+      }
       return applyConflictState(action.appState, action.message, state.entryId + 1);
     }
     case 'start_error':
-      if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
+      if (
+        (state.view !== 'home' && state.view !== 'complete') ||
+        state.pendingStartId !== action.requestId
+      ) {
+        return state;
+      }
       return { ...state, pendingStartId: null, starting: false, error: action.message };
     case 'start_unauthorized':
-      if (state.view !== 'home' || state.pendingStartId !== action.requestId) return state;
+      if (
+        (state.view !== 'home' && state.view !== 'complete') ||
+        state.pendingStartId !== action.requestId
+      ) {
+        return state;
+      }
       return { ...state, pendingStartId: null, starting: false, authError: true };
     case 'open_settings': {
       // Only accessible from Home; never open during active study.
@@ -647,7 +689,13 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
       if (state.view !== 'settings') return state;
       return { ...state, deleteStatus: 'idle', authError: true };
     case 'open_complete':
-      if (state.view !== 'home' || state.appState.session?.status !== 'completed') return state;
+      if (
+        state.view !== 'home' ||
+        state.starting ||
+        state.appState.session?.status !== 'completed'
+      ) {
+        return state;
+      }
       return {
         view: 'complete',
         entryId: state.entryId + 1,
@@ -655,7 +703,10 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         pendingStartId: null,
         appState: state.appState,
         session: state.appState.session,
+        starting: false,
+        error: null,
         notice: null,
+        authError: false,
       };
     case 'return_home': {
       const nextAppState =
@@ -928,7 +979,10 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
           pendingStartId: null,
           appState: state.appState,
           session: state.session,
+          starting: false,
+          error: null,
           notice: null,
+          authError: false,
         };
       }
       return {
@@ -988,7 +1042,10 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
           pendingStartId: null,
           appState: state.appState,
           session: state.session,
+          starting: false,
+          error: null,
           notice: null,
+          authError: false,
         };
       }
       return {
@@ -1035,9 +1092,11 @@ export async function runStartSession(
   api: ApiClient,
   dispatch: (action: ClientAction) => void,
   requestId: number,
+  isCancelled: () => boolean = () => false,
 ): Promise<void> {
   dispatch({ type: 'start_pending', requestId });
   const result = await api.startSession();
+  if (isCancelled()) return;
   if (result.kind === 'ok') {
     dispatch({ type: 'start_ok', requestId, appState: result.state });
   } else if (result.kind === 'conflict') {

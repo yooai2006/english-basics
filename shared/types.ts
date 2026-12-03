@@ -138,6 +138,7 @@ export type AppStatePayload = {
   masteredWordCount: number;
   completedLessonCount: number;
   totalLessonCount: number;
+  todayCompletedLessonCount?: number;
   nextReview: NextReviewInfo | null;
   session: SessionPayload | null;
   logoutUrl: string | null;

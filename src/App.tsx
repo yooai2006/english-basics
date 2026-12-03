@@ -3,18 +3,17 @@ import type { Dispatch, Ref, RefObject } from 'react';
 import { isQuestion, stepProgress, summarizeSession } from '../shared/learning.ts';
 import { estimateStudySeconds } from '../shared/review.ts';
 import type {
-  AppStatePayload,
   ExportRecordsPayload,
   NextReviewInfo,
   Question,
   SentenceQuestion,
-  SessionPayload,
 } from '../shared/types.ts';
 import { createFetchApiClient } from './api.ts';
 import type { ApiClient } from './api.ts';
 import {
   canConfirmAnswer,
   canShowSkipWords,
+  canStartNextLesson,
   clientReducer,
   getUnansweredWordQuestions,
   hasUnsavedAnswer,
@@ -33,6 +32,7 @@ import {
 import type {
   ActiveClientState,
   ClientAction,
+  CompleteClientState,
   HomeClientState,
   SettingsClientState,
 } from './client.ts';
@@ -137,6 +137,8 @@ function Home({
 
   const hasWorkToday =
     Boolean(activeSession) || appState.dueReviewCount > 0 || appState.nextLesson !== null;
+  const showNextLessonButton = canStartNextLesson(appState);
+  const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
 
   let title = '오늘의 학습';
   let eyebrow = appState.today;
@@ -171,13 +173,43 @@ function Home({
         {completedSession ? (
           <>
             <dl className="lesson-facts">
+              {todayCompletedLessons > 0 && (
+                <div><dt>오늘 마친 강</dt><dd>{todayCompletedLessons}강</dd></div>
+              )}
+              {showNextLessonButton && appState.nextLesson && (
+                <div>
+                  <dt>다음 강의</dt>
+                  <dd>{appState.nextLesson.number}강 · 문장 {appState.nextLesson.sentenceCount}개</dd>
+                </div>
+              )}
               <div><dt>다음 복습일</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
               <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
               <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
             </dl>
-            <button className="primary" type="button" onClick={onOpenComplete}>
-              오늘 결과 보기
-            </button>
+            {showNextLessonButton ? (
+              <div className="panel-actions">
+                <button
+                  className="primary"
+                  type="button"
+                  disabled={state.starting}
+                  onClick={onStart}
+                >
+                  {state.starting ? '준비 중...' : '다음 강 시작'}
+                </button>
+                <button
+                  className="secondary-btn full-width"
+                  type="button"
+                  disabled={state.starting}
+                  onClick={onOpenComplete}
+                >
+                  오늘 결과 보기
+                </button>
+              </div>
+            ) : (
+              <button className="primary" type="button" onClick={onOpenComplete}>
+                오늘 결과 보기
+              </button>
+            )}
           </>
         ) : !hasWorkToday ? (
           <dl className="lesson-facts">
@@ -987,18 +1019,17 @@ function ReviewList({ questions }: { questions: Question[] }) {
 }
 
 function Complete({
-  appState,
-  session,
-  notice,
+  state,
   heading,
+  onStartNext,
   onHome,
 }: {
-  appState: AppStatePayload;
-  session: SessionPayload;
-  notice: string | null;
+  state: CompleteClientState;
   heading: Ref<HTMLHeadingElement>;
+  onStartNext: () => void;
   onHome: () => void;
 }) {
+  const { appState, session } = state;
   const summary = useMemo(
     () => summarizeSession(session.plan, session.answers),
     [session.plan, session.answers],
@@ -1006,12 +1037,20 @@ function Complete({
   const eyebrow = session.plan.lesson
     ? `${session.plan.lesson.number}강 · ${session.plan.lesson.title}`
     : `${session.day} · 복습`;
+  const showNextLessonButton = canStartNextLesson(appState, session);
+  const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
 
   return (
     <>
-      {notice && (
+      {state.notice && (
         <div role="status" className="banner info">
-          <p>{notice}</p>
+          <p>{state.notice}</p>
+        </div>
+      )}
+      {state.authError && <LoginExpiredBanner unsaved={false} />}
+      {state.error && (
+        <div role="alert" className="banner danger">
+          <p>{state.error}</p>
         </div>
       )}
       <section className="panel complete">
@@ -1021,6 +1060,9 @@ function Complete({
           <div><dt>푼 문제</dt><dd>{summary.total}개</dd></div>
           <div><dt>첫 답변 정답률</dt><dd>{summary.accuracy}%</dd></div>
           <div><dt>학습 시간</dt><dd>{formatDuration(session.durationSeconds)}</dd></div>
+          {todayCompletedLessons > 0 && (
+            <div><dt>오늘 마친 강</dt><dd>{todayCompletedLessons}강</dd></div>
+          )}
           <div><dt>다음 복습</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
         </dl>
         <section className="review">
@@ -1031,7 +1073,28 @@ function Complete({
           <h2>다시 풀어도 틀린 문제</h2>
           <ReviewList questions={summary.stillWrong} />
         </section>
-        <button type="button" className="primary" onClick={onHome}>홈으로</button>
+        {showNextLessonButton ? (
+          <div className="panel-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={state.starting}
+              onClick={onStartNext}
+            >
+              {state.starting ? '준비 중...' : '다음 강 시작'}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn full-width"
+              disabled={state.starting}
+              onClick={onHome}
+            >
+              홈으로
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="primary" onClick={onHome}>홈으로</button>
+        )}
       </section>
     </>
   );
@@ -1139,7 +1202,12 @@ export function App({
     };
   }, [loadState]);
 
-  const pageKey = state.view === 'active' ? stepKey(state) : state.view;
+  const pageKey =
+    state.view === 'active'
+      ? stepKey(state)
+      : state.view === 'complete'
+        ? `complete-${state.session.sessionId}`
+        : state.view;
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     const el = heading.current;
@@ -1155,8 +1223,12 @@ export function App({
   }, [pageKey]);
 
   const handleStart = useCallback(() => {
+    const current = stateRef.current;
+    if ((current.view === 'home' || current.view === 'complete') && current.starting) {
+      return Promise.resolve();
+    }
     const requestId = nextRequestId();
-    return runStartSession(api, dispatch, requestId);
+    return runStartSession(api, dispatch, requestId, () => unmountedRef.current);
   }, [api, nextRequestId]);
 
   const handleReturnHome = useCallback(() => {
@@ -1297,10 +1369,9 @@ export function App({
           )}
           {state.view === 'complete' && (
             <Complete
-              appState={state.appState}
-              session={state.session}
-              notice={state.notice}
+              state={state}
               heading={heading}
+              onStartNext={() => void handleStart()}
               onHome={() => void handleReturnHome()}
             />
           )}

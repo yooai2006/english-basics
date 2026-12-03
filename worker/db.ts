@@ -171,7 +171,8 @@ function parsePlan(planJson: string): SessionPlan {
 type SnapshotData = {
   today: string;
   activeRow: SessionRow | null;
-  todayRow: SessionRow | null;
+  todayLatestCompleted: SessionRow | null;
+  todayCompletedLessonCount: number;
   answersBySession: Map<string, SavedAnswer[]>;
   wordProgress: WordProgressRecord[];
   lessonRows: LessonProgressRow[];
@@ -188,7 +189,7 @@ function snapshotStatements(
   const stmts: D1PreparedStatement[] = [
     db
       .prepare(
-        `SELECT ${SELECT_SESSION_COLUMNS} FROM sessions WHERE user_id = ? AND (status = 'active' OR day = ?)`,
+        `SELECT ${SELECT_SESSION_COLUMNS} FROM sessions WHERE user_id = ? AND (status = 'active' OR day = ?) ORDER BY COALESCE(completed_at, last_activity_at) DESC, started_at DESC, rowid DESC`,
       )
       .bind(userId, today),
     db
@@ -242,12 +243,19 @@ function parseSnapshotResults(
   }
 
   const activeRow = sessionRows.find((row) => row.status === 'active') ?? null;
-  const todayRow = sessionRows.find((row) => row.day === today) ?? null;
+  const todayCompletedRows = sessionRows.filter(
+    (row) => row.day === today && row.status === 'completed',
+  );
+  const todayLatestCompleted = todayCompletedRows[0] ?? null;
+  const todayCompletedLessonCount = todayCompletedRows.filter(
+    (row) => row.lesson_completed_at !== null,
+  ).length;
 
   return {
     today,
     activeRow,
-    todayRow,
+    todayLatestCompleted,
+    todayCompletedLessonCount,
     answersBySession,
     wordProgress: wordRows.map(toWordProgress),
     lessonRows,
@@ -271,8 +279,8 @@ function selectVisibleSession(snapshot: SnapshotData, nowMs: number): SessionPay
   let targetRow: SessionRow | null = null;
   if (snapshot.activeRow && !isRowExpired(snapshot.activeRow, nowMs)) {
     targetRow = snapshot.activeRow;
-  } else if (snapshot.todayRow && snapshot.todayRow.status === 'completed') {
-    targetRow = snapshot.todayRow;
+  } else if (snapshot.todayLatestCompleted) {
+    targetRow = snapshot.todayLatestCompleted;
   }
   if (!targetRow) return null;
   const answers = snapshot.answersBySession.get(targetRow.session_id) ?? [];
@@ -291,7 +299,7 @@ function buildAppStateFromSnapshot(
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
   const nextLesson =
     due.skipNewLesson || !nextLessonCandidate ? null : toLessonBrief(nextLessonCandidate);
-  const todayCompleted = snapshot.todayRow?.status === 'completed';
+  const todayCompleted = snapshot.todayLatestCompleted !== null;
   const nextReview = computeNextReview(
     snapshot.wordProgress,
     contentWordIds,
@@ -309,6 +317,7 @@ function buildAppStateFromSnapshot(
     masteredWordCount,
     completedLessonCount: snapshot.completedLessons.size,
     totalLessonCount: content.lessons.length,
+    todayCompletedLessonCount: snapshot.todayCompletedLessonCount,
     nextReview,
     session: visibleSession,
     logoutUrl,
@@ -396,23 +405,7 @@ export async function startOrResumeSession(
     };
   }
 
-  // 2. If today already has a session (e.g. completed), do not create another.
-  if (snapshot.todayRow) {
-    const visible =
-      snapshot.todayRow.status === 'completed'
-        ? toSessionPayload(
-            snapshot.todayRow,
-            parsePlan(snapshot.todayRow.plan_json),
-            snapshot.answersBySession.get(snapshot.todayRow.session_id) ?? [],
-          )
-        : null;
-    return {
-      kind: 'ok',
-      state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
-    };
-  }
-
-  // 3. Determine reviews and next lesson for today.
+  // 2. Determine reviews and next lesson for today from the current snapshot.
   const contentWords = indexContentWords(content);
   const allWords: Word[] = [...contentWords.values()];
   const learnedWords: Word[] = [];
@@ -424,7 +417,20 @@ export async function startOrResumeSession(
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
   const lessonForSession = due.skipNewLesson ? null : nextLessonCandidate;
 
-  if (due.selected.length === 0 && lessonForSession === null) {
+  // If today already has a completed session, only create another session when a next lesson is available.
+  if (snapshot.todayLatestCompleted) {
+    if (lessonForSession === null) {
+      const visible = toSessionPayload(
+        snapshot.todayLatestCompleted,
+        parsePlan(snapshot.todayLatestCompleted.plan_json),
+        snapshot.answersBySession.get(snapshot.todayLatestCompleted.session_id) ?? [],
+      );
+      return {
+        kind: 'ok',
+        state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
+      };
+    }
+  } else if (due.selected.length === 0 && lessonForSession === null) {
     return {
       kind: 'ok',
       state: buildAppStateFromSnapshot(snapshot, content, null, logoutUrl),
@@ -545,18 +551,16 @@ export async function startOrResumeSession(
       // Nothing actually changed in DB -> surface the real error as 500.
       throw error;
     }
-    // If another concurrent request created/revived an active or today session, return 200 with it.
-    const visible = selectVisibleSession(nextSnapshot, nowMs);
-    if (visible) {
-      return {
-        kind: 'ok',
-        state: buildAppStateFromSnapshot(nextSnapshot, content, visible, logoutUrl),
-      };
-    }
-    // Otherwise records changed or were deleted (e.g. POST /api/delete or word/lesson content changed): cancel start and return 409!
+    // A concurrent request changed sessions/lessons/words (concurrent start, completion, or delete):
+    // cancel this creation and return 409 with the latest visible state.
     return {
       kind: 'conflict',
-      state: buildAppStateFromSnapshot(nextSnapshot, content, null, logoutUrl),
+      state: buildAppStateFromSnapshot(
+        nextSnapshot,
+        content,
+        selectVisibleSession(nextSnapshot, nowMs),
+        logoutUrl,
+      ),
     };
   }
 
@@ -1013,7 +1017,7 @@ export async function exportUserRecords(
   const results = await db.batch([
     db
       .prepare(
-        'SELECT session_id, day, status, started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at FROM sessions WHERE user_id = ? ORDER BY day ASC, session_id ASC',
+        'SELECT session_id, day, status, started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at FROM sessions WHERE user_id = ? ORDER BY day ASC, started_at ASC, session_id ASC',
       )
       .bind(userId),
     db

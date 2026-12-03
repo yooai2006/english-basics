@@ -98,6 +98,8 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
 .primary { inline-size: 100%; min-height: 3rem; background: var(--accent); color: #fff; }
 .primary:hover:not(:disabled) { filter: brightness(.88); }
 .primary:disabled { background: #e5e9f2; color: #49556d; }
+.panel-actions { display: grid; gap: .65rem; }
+.full-width { inline-size: 100%; min-height: 3rem; }
 .notices { margin-top: 1rem; padding-inline: .2rem; color: var(--muted); font-size: .9375rem; }
 .notices p + p { margin-top: .45rem; }
 

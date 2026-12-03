@@ -19,6 +19,7 @@ import {
 import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
 import {
   canShowSkipWords,
+  canStartNextLesson,
   clientReducer,
   createExportGuard,
   CONFLICT_NOTICE,
@@ -41,6 +42,7 @@ import type {
   ActiveClientState,
   ClientAction,
   ClientState,
+  CompleteClientState,
   SettingsClientState,
 } from '../src/client.ts';
 
@@ -1954,4 +1956,227 @@ test('단어 건너뛰기(4): 새 단어 첫 study 카드가 처음 보일 때�
   }) as ActiveClientState;
   assert.equal(atRound1.round, 1);
   assert.equal(canShowSkipWords(atRound1), false);
+});
+
+test('하루 여러 강 화면 버튼 조건: 오늘 학습을 마치고 다음 강이 있을 때만 다음 강 시작을 허용한다', () => {
+  const base = makeStateWithSession();
+  const completedSession: SessionPayload = {
+    ...base.session!,
+    status: 'completed',
+    completedAt: 2000,
+    durationSeconds: 30,
+    lessonCompletedAt: 2000,
+  };
+  const nextLesson2 = { number: 2, title: '2강', wordCount: 6, sentenceCount: 1 };
+
+  // Home with no session yet -> false (uses 시작하기, not 다음 강 시작).
+  assert.equal(canStartNextLesson({ ...base, session: null, nextLesson: nextLesson2 }), false);
+
+  // Home with active session -> false (uses 이어하기).
+  assert.equal(canStartNextLesson({ ...base, nextLesson: nextLesson2 }), false);
+
+  // Home with completed session AND nextLesson present -> true.
+  const completedWithNext: AppStatePayload = {
+    ...base,
+    session: completedSession,
+    nextLesson: nextLesson2,
+    completedLessonCount: 1,
+    totalLessonCount: 2,
+    todayCompletedLessonCount: 1,
+  };
+  assert.equal(canStartNextLesson(completedWithNext), true);
+
+  // Home with completed session AND no next lesson -> false (shows completed notice only).
+  assert.equal(canStartNextLesson({ ...completedWithNext, nextLesson: null }), false);
+
+  // Home with completed session AND next lesson skipped due to >80 reviews -> false.
+  assert.equal(
+    canStartNextLesson({
+      ...completedWithNext,
+      nextLesson: null,
+      nextLessonSkippedByReviews: true,
+    }),
+    false,
+  );
+
+  // Complete view with completed session AND nextLesson present -> true.
+  assert.equal(canStartNextLesson(completedWithNext, completedSession), true);
+
+  // Complete view after midnight (yesterday's session completed, today has no session yet, nextLesson present) -> true.
+  assert.equal(
+    canStartNextLesson(
+      { ...completedWithNext, today: '2026-12-02', session: null },
+      completedSession,
+    ),
+    true,
+  );
+
+  // Complete view with no next lesson -> false.
+  assert.equal(canStartNextLesson({ ...completedWithNext, nextLesson: null }, completedSession), false);
+
+  // Complete view if another active session already exists in appState -> false.
+  assert.equal(
+    canStartNextLesson({ ...base, nextLesson: nextLesson2 }, completedSession),
+    false,
+  );
+});
+
+test('하루 여러 강: 홈과 완료 화면에서 다음 강 시작(성공·409 충돌·오류·401 로그인 만료)을 처리한다', async () => {
+  const base = makeStateWithSession();
+  const completedLesson1: SessionPayload = {
+    ...base.session!,
+    sessionId: 'sess-lesson-1',
+    status: 'completed',
+    completedAt: 2000,
+    durationSeconds: 30,
+    lessonCompletedAt: 2000,
+  };
+  const activeLesson2: SessionPayload = {
+    ...base.session!,
+    sessionId: 'sess-lesson-2',
+    status: 'active',
+    answers: [],
+  };
+  const completedAppState: AppStatePayload = {
+    ...base,
+    completedLessonCount: 1,
+    totalLessonCount: 2,
+    todayCompletedLessonCount: 1,
+    nextLesson: { number: 2, title: '2강', wordCount: 6, sentenceCount: 1 },
+    session: completedLesson1,
+  };
+  const startedLesson2AppState: AppStatePayload = {
+    ...completedAppState,
+    session: activeLesson2,
+  };
+
+  function makeCompleteView(): CompleteClientState {
+    const home = clientReducer(
+      clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+      { type: 'load_ok', requestId: 1, appState: completedAppState },
+    );
+    const complete = clientReducer(home, { type: 'open_complete' });
+    assert.equal(complete.view, 'complete');
+    return complete;
+  }
+
+  // 1. From Home (completed Lesson 1) -> clicking 다음 강 시작 enters Lesson 2 active view.
+  {
+    let state: ClientState = clientReducer(
+      clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+      { type: 'load_ok', requestId: 1, appState: completedAppState },
+    );
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return { kind: 'ok', state: startedLesson2AppState };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 2);
+    const after = current();
+    assert.equal(after.view, 'active');
+    if (after.view !== 'active') throw new Error('expected active view');
+    assert.equal(after.session.sessionId, 'sess-lesson-2');
+  }
+
+  // 2. From Complete screen -> clicking 다음 강 시작 enters Lesson 2 active view.
+  {
+    let state: ClientState = makeCompleteView();
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return { kind: 'ok', state: startedLesson2AppState };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 10);
+    const after = current();
+    assert.equal(after.view, 'active');
+    if (after.view !== 'active') throw new Error('expected active view');
+    assert.equal(after.session.sessionId, 'sess-lesson-2');
+  }
+
+  // 3. From Complete screen -> 409 conflict with another device's active Lesson 2 enters that active session with notice.
+  {
+    let state: ClientState = makeCompleteView();
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return { kind: 'conflict', message: CONFLICT_NOTICE, state: startedLesson2AppState };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 11);
+    const after = current();
+    assert.equal(after.view, 'active');
+    if (after.view !== 'active') throw new Error('expected active view');
+    assert.equal(after.session.sessionId, 'sess-lesson-2');
+    assert.equal(after.notice, CONFLICT_NOTICE);
+  }
+
+  // 4. From Complete screen -> 409 conflict after delete moves to Home with notice.
+  {
+    let state: ClientState = makeCompleteView();
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return {
+          kind: 'conflict',
+          message: CONFLICT_NOTICE,
+          state: { ...completedAppState, session: null, completedLessonCount: 0, todayCompletedLessonCount: 0 },
+        };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 12);
+    const after = current();
+    assert.equal(after.view, 'home');
+    if (after.view !== 'home') throw new Error('expected home view');
+    assert.equal(after.appState.session, null);
+    assert.equal(after.notice, CONFLICT_NOTICE);
+  }
+
+  // 5. From Complete screen -> network error keeps Complete view with error message and re-enables button.
+  {
+    let state: ClientState = makeCompleteView();
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return { kind: 'error', message: '학습을 시작하지 못했어요.' };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 13);
+    const after = current();
+    assert.equal(after.view, 'complete');
+    if (after.view !== 'complete') throw new Error('expected complete view');
+    assert.equal(after.starting, false);
+    assert.equal(after.error, '학습을 시작하지 못했어요.');
+    assert.equal(after.authError, false);
+  }
+
+  // 6. From Complete screen -> 401 unauthorized keeps Complete view with authError: true.
+  {
+    let state: ClientState = makeCompleteView();
+    const current = (): ClientState => state;
+    const api = makeMockApi({
+      async startSession() {
+        return { kind: 'unauthorized' };
+      },
+    });
+    await runStartSession(api, (action) => {
+      state = clientReducer(state, action);
+    }, 14);
+    const after = current();
+    assert.equal(after.view, 'complete');
+    if (after.view !== 'complete') throw new Error('expected complete view');
+    assert.equal(after.starting, false);
+    assert.equal(after.authError, true);
+  }
 });
