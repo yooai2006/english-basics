@@ -1,0 +1,852 @@
+{
+  "number": 19,
+  "title": "회사와 약속",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L19-R-W01",
+      "title": "Collins English Dictionary — help",
+      "url": "https://www.collinsdictionary.com/dictionary/english/help",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W02",
+      "title": "Collins English Dictionary — copy",
+      "url": "https://www.collinsdictionary.com/dictionary/english/copy",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W03",
+      "title": "Collins English Dictionary — explain",
+      "url": "https://www.collinsdictionary.com/dictionary/english/explain",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W04",
+      "title": "Collins English Dictionary — reserve",
+      "url": "https://www.collinsdictionary.com/dictionary/english/reserve",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W05",
+      "title": "Collins English Dictionary — night",
+      "url": "https://www.collinsdictionary.com/dictionary/english/night",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W06",
+      "title": "Collins English Dictionary — midnight",
+      "url": "https://www.collinsdictionary.com/dictionary/english/midnight",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W07",
+      "title": "Collins English Dictionary — January",
+      "url": "https://www.collinsdictionary.com/dictionary/english/january",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W08",
+      "title": "Collins English Dictionary — October",
+      "url": "https://www.collinsdictionary.com/dictionary/english/october",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W09",
+      "title": "Collins English Dictionary — cafeteria",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cafeteria",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W10",
+      "title": "Collins English Dictionary — studio",
+      "url": "https://www.collinsdictionary.com/dictionary/english/studio",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W11",
+      "title": "Collins English Dictionary — museum",
+      "url": "https://www.collinsdictionary.com/dictionary/english/museum",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W12",
+      "title": "Collins English Dictionary — client",
+      "url": "https://www.collinsdictionary.com/dictionary/english/client",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W13",
+      "title": "Collins English Dictionary — folder",
+      "url": "https://www.collinsdictionary.com/dictionary/english/folder",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W14",
+      "title": "Collins English Dictionary — keyboard",
+      "url": "https://www.collinsdictionary.com/dictionary/english/keyboard",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W15",
+      "title": "Merriam-Webster Dictionary — contract",
+      "url": "https://www.merriam-webster.com/dictionary/contract",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W16",
+      "title": "Collins English Dictionary — noon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/noon",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W17",
+      "title": "Collins English Dictionary — lunch",
+      "url": "https://www.collinsdictionary.com/dictionary/english/lunch",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W18",
+      "title": "Collins English Dictionary — arrive",
+      "url": "https://www.collinsdictionary.com/dictionary/english/arrive",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G02",
+      "title": "British Council LearnEnglish — When (time and dates)",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/when-time-dates",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G03",
+      "title": "British Council LearnEnglish — Where adverbials go in a sentence",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G04",
+      "title": "British Council LearnEnglish — Prepositions of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G05",
+      "title": "British Council LearnEnglish — Articles: a, an, the",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-G06",
+      "title": "British Council LearnEnglish — Capital letters and apostrophes",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/capital-letters-apostrophes",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L19-R-W19",
+      "title": "Cambridge Dictionary Blog — How to use articles: another look (2)",
+      "url": "https://dictionaryblog.cambridge.org/2018/01/03/how-to-use-articles-another-look-2/",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L19-P01",
+      "form": "I / You + 일반동사 기본형 (+ 목적어) + at + 시간",
+      "description": "I나 You 뒤에 일반동사 기본형을 쓰고, 필요하면 목적어를 붙입니다. 이 강의의 예문에서는 정오·밤·자정 같은 시각이나 시간대를 말할 때 문장 끝에 at noon, at night, at midnight처럼 at과 시간 표현을 붙입니다. 이 표현들 앞에는 the를 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02",
+          "L19-R-G03",
+          "L19-R-W16",
+          "L19-R-W06"
+        ],
+        "changes": [],
+        "sha256": "13d8faf59f0721df6b0c883707de740c72c6059b2243600fd294add32fec097d"
+      }
+    },
+    {
+      "id": "L19-P02",
+      "form": "I / You + 일반동사 기본형 + in + 시간",
+      "description": "I나 You 뒤에 일반동사 기본형을 씁니다. 이 강의의 예문에서는 아침·오후 같은 하루의 시간대나 월을 말할 때 문장 끝에 in과 시간 표현을 붙입니다. morning이나 afternoon 앞에는 in the morning, in the afternoon처럼 the를 쓰고, October 같은 월 이름 앞에는 the 없이 쓰며 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02",
+          "L19-R-G06"
+        ],
+        "changes": [],
+        "sha256": "57eaf33c4e3bb38cec01b87a71469088c789584b29cf54e6edfbaf194475dbd6"
+      }
+    },
+    {
+      "id": "L19-P03",
+      "form": "I / You + 일반동사 기본형 + at / in + 장소",
+      "description": "16~17강의 복습입니다. I나 You 뒤에 일반동사 기본형을 쓰고, 행동이 일어나는 장소를 말할 때 이 강의의 예문처럼 문장 끝에 at이나 in과 장소를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 장소를 가리킬 때는 명사 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G04",
+          "L19-R-G05"
+        ],
+        "changes": [],
+        "sha256": "2154e390318a2dfce6ad3432c8341f94605263dc9d793062dc1dcc470a64cc77"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L19-W01",
+      "english": "help",
+      "partOfSpeech": "동사",
+      "meaning": "돕다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W01"
+        ],
+        "changes": [],
+        "sha256": "2d90402bdf40288255e7f6346e5d2e0540893d06a8e00118fe9bc2c929310114"
+      }
+    },
+    {
+      "id": "L19-W02",
+      "english": "copy",
+      "partOfSpeech": "동사",
+      "meaning": "복사하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W02"
+        ],
+        "changes": [],
+        "sha256": "db5a4dbe5cf0c1afe7eb3c96f118734928adf92b0526fc56e51c66bcfb7c6dc9"
+      }
+    },
+    {
+      "id": "L19-W03",
+      "english": "explain",
+      "partOfSpeech": "동사",
+      "meaning": "설명하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W03"
+        ],
+        "changes": [],
+        "sha256": "8943b80e1e00e297890c4ba51f75876640382a840149c966409dd77f7e945aba"
+      }
+    },
+    {
+      "id": "L19-W04",
+      "english": "reserve",
+      "partOfSpeech": "동사",
+      "meaning": "예약하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W04"
+        ],
+        "changes": [],
+        "sha256": "bd7820365714b386df284c8bf5fedbc742195bd04ec9bfdb0c0fa34b4e4a9607"
+      }
+    },
+    {
+      "id": "L19-W05",
+      "english": "night",
+      "partOfSpeech": "명사",
+      "meaning": "밤",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W05"
+        ],
+        "changes": [],
+        "sha256": "3a3f9d71a56f0e7e53c35b96fdf56b3e17ec31655b714155e17f0cad1ec6baaa"
+      }
+    },
+    {
+      "id": "L19-W06",
+      "english": "midnight",
+      "partOfSpeech": "명사",
+      "meaning": "자정",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W06"
+        ],
+        "changes": [],
+        "sha256": "b4f093017d20235d8e2e31409efb387e0b571597b273c17e2f0af83b5398cd0b"
+      }
+    },
+    {
+      "id": "L19-W07",
+      "english": "January",
+      "partOfSpeech": "명사",
+      "meaning": "1월",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W07"
+        ],
+        "changes": [],
+        "sha256": "acdaa1ed6987b23dcf2b30b2c3135ddfd60f171f5a300675365361df452980c7"
+      }
+    },
+    {
+      "id": "L19-W08",
+      "english": "October",
+      "partOfSpeech": "명사",
+      "meaning": "10월",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W08"
+        ],
+        "changes": [],
+        "sha256": "7fdc88a2a6b76fcbdd0e8aca22e6957b2655791f0ed2a3f3fc5822531bea3efb"
+      }
+    },
+    {
+      "id": "L19-W09",
+      "english": "cafeteria",
+      "partOfSpeech": "명사",
+      "meaning": "구내식당",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W09"
+        ],
+        "changes": [],
+        "sha256": "c9737ae2edd76943d15cb03b50f29a5baabdd95d669b407e641936953a7bd98b"
+      }
+    },
+    {
+      "id": "L19-W10",
+      "english": "studio",
+      "partOfSpeech": "명사",
+      "meaning": "작업실",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W10"
+        ],
+        "changes": [],
+        "sha256": "5f8e094d7426f1ee275c48cda8b44edc11187e3a6ab7e348aa7457009359ccc9"
+      }
+    },
+    {
+      "id": "L19-W11",
+      "english": "museum",
+      "partOfSpeech": "명사",
+      "meaning": "박물관",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W11"
+        ],
+        "changes": [],
+        "sha256": "ce8b3804668ae6c7d7931e22c2f830abcbedb656f96d85146a993e55b63e76fc"
+      }
+    },
+    {
+      "id": "L19-W12",
+      "english": "client",
+      "partOfSpeech": "명사",
+      "meaning": "의뢰인",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W12"
+        ],
+        "changes": [],
+        "sha256": "323624a4f94f0cef2606cdc14307edbac32da1f194f68da9b2e18415c830e841"
+      }
+    },
+    {
+      "id": "L19-W13",
+      "english": "folder",
+      "partOfSpeech": "명사",
+      "meaning": "서류철",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W13"
+        ],
+        "changes": [],
+        "sha256": "f845f865c828ba2f152368014199831f07155021c871b6bef53a423667b220ae"
+      }
+    },
+    {
+      "id": "L19-W14",
+      "english": "keyboard",
+      "partOfSpeech": "명사",
+      "meaning": "키보드",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W14"
+        ],
+        "changes": [],
+        "sha256": "89b67f9c9b81c8241b3b7c7a1c9523953db64d9e79d2f07fa626b77efc036412"
+      }
+    },
+    {
+      "id": "L19-W15",
+      "english": "contract",
+      "partOfSpeech": "명사",
+      "meaning": "계약서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W15"
+        ],
+        "changes": [],
+        "sha256": "89ba226700dfee31ec68193817a7c1a7d27ff270a351380553bd3566ecf58bbd"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L19-S01",
+      "english": "I eat lunch at noon.",
+      "meaning": "나는 정오에 점심을 먹는다.",
+      "patternId": "L19-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "noon",
+          "at",
+          "lunch",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G03",
+          "L19-R-W16",
+          "L19-R-W19"
+        ],
+        "changes": [],
+        "sha256": "0996d6d06304651bb91f2efbdbc3a7898177df1c5cdc867ed6659540b2194468"
+      }
+    },
+    {
+      "id": "L19-S02",
+      "english": "You work at night.",
+      "meaning": "너는 밤에 일한다.",
+      "patternId": "L19-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "night",
+          "at",
+          "work"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [],
+        "sha256": "87178cac2d35f09f1882dfd2b201829a0df7d31ff5f39a1a7adfe31b5c4fbb2d"
+      }
+    },
+    {
+      "id": "L19-S03",
+      "english": "I arrive at midnight.",
+      "meaning": "나는 자정에 도착한다.",
+      "patternId": "L19-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "midnight",
+          "at",
+          "arrive"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W18",
+          "L19-R-W06",
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [
+          "sleep은 잠을 자는 상태나 행동을 나타냅니다. 문맥 없이 I sleep at midnight.를 제시하면 자정에 이미 자고 있는지, 자정에 잠들기 시작하는지 모호합니다."
+        ],
+        "sha256": "ed0c627d13c69a87d7402d486e1038690ecdff8888222aabecc6e7ab1103d45b"
+      }
+    },
+    {
+      "id": "L19-S04",
+      "english": "I study in the morning.",
+      "meaning": "나는 아침에 공부한다.",
+      "patternId": "L19-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "morning",
+          "the",
+          "in",
+          "study"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [],
+        "sha256": "abfcfaa2cd1180667917f49f9674d1018be9a05658e429ce6738f581c85ea83a"
+      }
+    },
+    {
+      "id": "L19-S05",
+      "english": "You rest in the afternoon.",
+      "meaning": "너는 오후에 쉰다.",
+      "patternId": "L19-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "afternoon",
+          "the",
+          "in",
+          "rest"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [],
+        "sha256": "2ddc06623736c9f9d536cbb1b240d559cb187f96399f024b30dc1988f5469e6f"
+      }
+    },
+    {
+      "id": "L19-S06",
+      "english": "I travel in October.",
+      "meaning": "나는 10월에 여행한다.",
+      "patternId": "L19-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "October",
+          "in",
+          "travel"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02",
+          "L19-R-G06"
+        ],
+        "changes": [],
+        "sha256": "dfecc3d9c2137609c6f7a276f2c8381048956170a1dda8d06a08742ab95f5921"
+      }
+    },
+    {
+      "id": "L19-S07",
+      "english": "I eat in the cafeteria.",
+      "meaning": "나는 구내식당에서 밥을 먹는다.",
+      "patternId": "L19-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "cafeteria",
+          "the",
+          "in",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G04",
+          "L19-R-G05",
+          "L19-R-W09"
+        ],
+        "changes": [],
+        "sha256": "611c6e95b2c3255d1dfc121403aa4beb762fde972bc7769786d484d790cb7c04"
+      }
+    },
+    {
+      "id": "L19-S08",
+      "english": "You wait at the museum.",
+      "meaning": "너는 박물관에서 기다린다.",
+      "patternId": "L19-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "museum",
+          "the",
+          "at",
+          "wait"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G04",
+          "L19-R-G05",
+          "L19-R-W11"
+        ],
+        "changes": [],
+        "sha256": "57e6c9bea452460efb113ca9e2e3588b1779b75d99137a9c225fb0b9f0cd6cf4"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L19-E01",
+      "sentenceId": "L19-S01",
+      "text": "I 뒤에 일반동사 eat의 기본형과 목적어 lunch를 씁니다. 이 문장에서는 점심 식사라는 끼니를 일반적으로 말하므로 lunch 앞에 a/an을 쓰지 않습니다. 문장 끝에 at noon을 붙여 ‘정오에’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G03",
+          "L19-R-W17",
+          "L19-R-W16",
+          "L19-R-W19"
+        ],
+        "changes": [],
+        "sha256": "7dba49e566d7cd2e059ddf4d8b8d4da5590fe7cc8fc5f8c06339c9e782846128"
+      }
+    },
+    {
+      "id": "L19-E02",
+      "sentenceId": "L19-S02",
+      "text": "You 뒤에 일반동사 work의 기본형을 씁니다. 이 문장에서는 평소 일하는 시간대가 밤이라고 말합니다. 문장 끝에 at night을 붙여 ‘밤에’라는 뜻을 더합니다. at night에서는 night 앞에 the를 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [
+          "마지막 문장은 ‘밤에’라는 뜻이면 언제나 at night을 쓴다는 규칙으로 읽힐 수 있습니다. 밤중에 일어난 일을 말할 때는 in the night도 쓰입니다."
+        ],
+        "sha256": "f5f4780a61fb3e90e2d4748ff10516b4a134513824d8bbac98fe49c74bb5cd74"
+      }
+    },
+    {
+      "id": "L19-E03",
+      "sentenceId": "L19-S03",
+      "text": "I 뒤에 ‘도착하다’라는 뜻의 일반동사 arrive의 기본형을 씁니다. 문장 끝에 at midnight을 붙여 도착하는 시각을 말합니다. at midnight은 ‘자정에’라는 뜻이며, midnight 앞에 the를 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-W18",
+          "L19-R-W06",
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [
+          "L19-S03에서 자정에 일어나는 동작을 arrive로 바꾸면 설명의 동사와 시각 설명도 함께 바꿔야 합니다."
+        ],
+        "sha256": "48c9606d0d4da986f9e4f3bfe15a175f8867c405ac8fe8ca6314d77623ae6af3"
+      }
+    },
+    {
+      "id": "L19-E04",
+      "sentenceId": "L19-S04",
+      "text": "I 뒤에 일반동사 study의 기본형을 씁니다. 이 문장에서는 평소 공부하는 시간대가 아침이라고 말합니다. 문장 끝에 in the morning을 붙이며, 이 표현에서는 morning 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [
+          "마지막 문장은 ‘아침에’를 말할 때마다 morning 앞에 the가 필요하다는 규칙으로 읽힐 수 있습니다. this morning처럼 the 없이 쓰는 표현도 있습니다."
+        ],
+        "sha256": "a66bfebf0f1f6adf17a857db37424f5cfc59f924b18010440149df5f4d8005fc"
+      }
+    },
+    {
+      "id": "L19-E05",
+      "sentenceId": "L19-S05",
+      "text": "You 뒤에 일반동사 rest의 기본형을 씁니다. 이 문장에서는 평소 쉬는 시간대가 오후라고 말합니다. 문장 끝에 in the afternoon을 붙이며, 이 표현에서는 afternoon 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02"
+        ],
+        "changes": [
+          "마지막 문장은 ‘오후에’를 말할 때마다 afternoon 앞에 the가 필요하다는 규칙으로 읽힐 수 있습니다. this afternoon처럼 the 없이 쓰는 표현도 있습니다."
+        ],
+        "sha256": "3c1356a075711a91af27b8cbf8328ccc9a13cfb8365573a2e8af17dea3ff4f4d"
+      }
+    },
+    {
+      "id": "L19-E06",
+      "sentenceId": "L19-S06",
+      "text": "I 뒤에 일반동사 travel의 기본형을 씁니다. 이 문장에서는 여행하는 달을 말하려고 문장 끝에 in October를 붙입니다. in October는 ‘10월에’라는 뜻이고, 월 이름 October의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G02",
+          "L19-R-G06"
+        ],
+        "changes": [],
+        "sha256": "e7f9919d54de1c0db62ad3bb03e09dadd6e062909ba102472552684801072768"
+      }
+    },
+    {
+      "id": "L19-E07",
+      "sentenceId": "L19-S07",
+      "text": "I 뒤에 일반동사 eat의 기본형을 쓰고, 밥을 먹는 공간 안을 나타내기 위해 문장 끝에 in the cafeteria를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 구내식당을 가리키므로 cafeteria 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G04",
+          "L19-R-G05"
+        ],
+        "changes": [],
+        "sha256": "c9ede8d3630337150d8299368911598f8416d26f529f0707b3115d658bd67259"
+      }
+    },
+    {
+      "id": "L19-E08",
+      "sentenceId": "L19-S08",
+      "text": "You 뒤에 일반동사 wait의 기본형을 쓰고, 기다리는 장소를 나타내기 위해 문장 끝에 at the museum을 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 박물관을 가리키므로 museum 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L19-R-G01",
+          "L19-R-G04",
+          "L19-R-G05"
+        ],
+        "changes": [],
+        "sha256": "2b8e7f560db9fe37d24b189f8b98593fa4290e052edd5dd56ceb6f8c39d193b3"
+      }
+    }
+  ]
+}
