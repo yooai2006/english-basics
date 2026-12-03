@@ -1,0 +1,874 @@
+{
+  "number": 13,
+  "title": "가게와 이동",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L13-R-W01",
+      "title": "Collins English Dictionary — find",
+      "url": "https://www.collinsdictionary.com/dictionary/english/find",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W02",
+      "title": "Collins English Dictionary — rent",
+      "url": "https://www.collinsdictionary.com/dictionary/english/rent",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W03",
+      "title": "Collins English Dictionary — stop",
+      "url": "https://www.collinsdictionary.com/dictionary/english/stop",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W04",
+      "title": "Collins English Dictionary — enter",
+      "url": "https://www.collinsdictionary.com/dictionary/english/enter",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W05",
+      "title": "Collins English Dictionary — customer",
+      "url": "https://www.collinsdictionary.com/dictionary/english/customer",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W06",
+      "title": "Collins English Dictionary — tourist",
+      "url": "https://www.collinsdictionary.com/dictionary/english/tourist",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W07",
+      "title": "Collins English Dictionary — passenger",
+      "url": "https://www.collinsdictionary.com/dictionary/english/passenger",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W08",
+      "title": "Collins English Dictionary — suitcase",
+      "url": "https://www.collinsdictionary.com/dictionary/english/suitcase",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W09",
+      "title": "Collins English Dictionary — luggage",
+      "url": "https://www.collinsdictionary.com/dictionary/english/luggage",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W10",
+      "title": "Collins English Dictionary — coupon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/coupon",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W11",
+      "title": "Collins English Dictionary — seat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/seat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W12",
+      "title": "Collins English Dictionary — airport",
+      "url": "https://www.collinsdictionary.com/dictionary/english/airport",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W13",
+      "title": "Collins English Dictionary — bakery",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bakery",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W14",
+      "title": "Collins English Dictionary — there",
+      "url": "https://www.collinsdictionary.com/dictionary/english/there",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W15",
+      "title": "Collins English Dictionary — slow, slowly",
+      "url": "https://www.collinsdictionary.com/dictionary/english/slow",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W16",
+      "title": "Collins English Dictionary — cashier",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cashier",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W17",
+      "title": "Collins English Dictionary — driver",
+      "url": "https://www.collinsdictionary.com/dictionary/english/driver",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W18",
+      "title": "Collins English Dictionary — bicycle",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bicycle",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W19",
+      "title": "Collins English Dictionary — need",
+      "url": "https://www.collinsdictionary.com/dictionary/english/need",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-W20",
+      "title": "Collins English Dictionary — want",
+      "url": "https://www.collinsdictionary.com/dictionary/english/want",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G01",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G02",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple?page=2",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G03",
+      "title": "British Council LearnEnglish — Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G04",
+      "title": "British Council LearnEnglish — The indefinite article: 'a' and 'an'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G05",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G06",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable?page=0",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L13-R-G07",
+      "title": "Bucks County Community College — Using Articles",
+      "url": "https://bucks.edu/media/bcccmedialibrary/tutoring/documents/writingareahandoutrevision/aeslandgrammar/Articles.pdf#page=2",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L13-P01",
+      "form": "I am not ... / You are not ...",
+      "description": "자신의 직업이나 신분을 부정할 때는 I am 뒤에 not을 붙입니다. 상대의 직업이나 신분을 부정할 때는 You are 뒤에 not을 붙입니다. 이 강의에서는 am not과 are not을 줄이지 않고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01"
+        ],
+        "changes": [
+          "‘누구가 아닌지’라는 설명은 특정 인물이 아님을 밝히는 표현처럼 들립니다. 예문은 관광객이나 계산원 같은 직업이나 신분을 부정합니다."
+        ],
+        "sha256": "6317ab10417ac7ceba0c6c2e681db02e488a8f1d1d09b5f86b2eb037edb1ad72"
+      }
+    },
+    {
+      "id": "L13-P02",
+      "form": "This is not ...",
+      "description": "this로 가까운 물건을 가리켜 그것이 무엇이 아닌지 말할 때 This is 뒤에 not을 붙여 씁니다. 이 강의에서는 줄임말을 쓰지 않고 is not으로 풀어 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G03"
+        ],
+        "changes": [],
+        "sha256": "4def6b90d8182c194a2f0f8eb51b338c73ee1ada938a4676b45c693f32158e83"
+      }
+    },
+    {
+      "id": "L13-P03",
+      "form": "Do you + 일반동사 기본형 + 목적어?",
+      "description": "12강의 복습입니다. 상대가 무엇을 필요로 하거나 원하는지, 또는 그 대상에 대해 어떤 행동을 하는지 물을 때 씁니다. Do, you, 일반동사 기본형, 목적어 순서로 쓰고 끝에 물음표를 붙입니다. 예 또는 아니요로 답할 수 있습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G02",
+          "L13-R-W19",
+          "L13-R-W20"
+        ],
+        "changes": [
+          "설명이 행동을 묻는 경우만 다룹니다. 이 형태는 12강에서 배운 want나 need처럼 현재의 바람이나 필요를 묻는 데도 쓰이며, S07과 S08의 수정안이 이 용법에 해당합니다."
+        ],
+        "sha256": "0e81428e58db3e1e2b3cb36b58ca64ee3aa27a81af69dbe484dccab7e2ffdf3f"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L13-W01",
+      "english": "find",
+      "partOfSpeech": "동사",
+      "meaning": "찾아내다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W01"
+        ],
+        "changes": [
+          "‘찾다’는 흔히 쓰이는 번역이지만, 단어 카드에서는 찾는 행동 자체로도 읽힙니다. find의 기본 뜻은 대상이나 그 위치를 알아내는 데 초점을 둡니다."
+        ],
+        "sha256": "9b25a7977422158e40e88db8c104735a3874068d28814ec677a7534d1213c259"
+      }
+    },
+    {
+      "id": "L13-W02",
+      "english": "rent",
+      "partOfSpeech": "동사",
+      "meaning": "돈을 내고 빌리다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W02"
+        ],
+        "changes": [
+          "‘빌리다’만 제시하면 무료로 잠깐 빌리는 경우에도 rent를 쓸 수 있다고 오해하기 쉽습니다."
+        ],
+        "sha256": "63d801d35906d6b443e4efbba8fa14b7cbd091a1ed82194096016f1cca4186b6"
+      }
+    },
+    {
+      "id": "L13-W03",
+      "english": "stop",
+      "partOfSpeech": "동사",
+      "meaning": "멈추다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W03"
+        ],
+        "changes": [],
+        "sha256": "ab69b4a07a222bf5ab54c4b3f3346d4bdee9c6657d33a019ea2da68836bb6d85"
+      }
+    },
+    {
+      "id": "L13-W04",
+      "english": "enter",
+      "partOfSpeech": "동사",
+      "meaning": "들어가다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W04"
+        ],
+        "changes": [],
+        "sha256": "ccdbce79760c38c462fb0f4206a8152c9458fafa1cada2888561ad50a7e6228a"
+      }
+    },
+    {
+      "id": "L13-W05",
+      "english": "customer",
+      "partOfSpeech": "명사",
+      "meaning": "고객",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W05"
+        ],
+        "changes": [],
+        "sha256": "4abaec344bc6521bd7dffaa65a11e2d2735ea0fac494137f47d83030621eff6e"
+      }
+    },
+    {
+      "id": "L13-W06",
+      "english": "tourist",
+      "partOfSpeech": "명사",
+      "meaning": "관광객",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W06"
+        ],
+        "changes": [],
+        "sha256": "2062d7e4e8827663af2d28dd3d9ab8aab39b0676c2a0aabff8ca73db6cf5ffeb"
+      }
+    },
+    {
+      "id": "L13-W07",
+      "english": "passenger",
+      "partOfSpeech": "명사",
+      "meaning": "승객",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W07"
+        ],
+        "changes": [],
+        "sha256": "0d2890188b8a5604132bb1bc4c576d64497a3c50a8817a4c6c1fb3267d4688b1"
+      }
+    },
+    {
+      "id": "L13-W08",
+      "english": "suitcase",
+      "partOfSpeech": "명사",
+      "meaning": "여행 가방",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W08"
+        ],
+        "changes": [],
+        "sha256": "83bc2deac39a6f59cf15f6c93725f1c25cac16012a5604d124693519474cad75"
+      }
+    },
+    {
+      "id": "L13-W09",
+      "english": "luggage",
+      "partOfSpeech": "명사",
+      "meaning": "여행 짐",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W09",
+          "L13-R-G06"
+        ],
+        "changes": [],
+        "sha256": "9fa6aca7974b12fc64b14d979953565a6dc6abc2cd5bf89245e9dadc366a57c0"
+      }
+    },
+    {
+      "id": "L13-W10",
+      "english": "coupon",
+      "partOfSpeech": "명사",
+      "meaning": "쿠폰",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W10"
+        ],
+        "changes": [],
+        "sha256": "54971c98344657115698bd2081722aa118c8845f50e4a771c21a48f3b5561c68"
+      }
+    },
+    {
+      "id": "L13-W11",
+      "english": "seat",
+      "partOfSpeech": "명사",
+      "meaning": "좌석",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W11"
+        ],
+        "changes": [],
+        "sha256": "f452fc0011e4a645d903e90b61f241651768fee636b5d7df4281dd4c9b8a7215"
+      }
+    },
+    {
+      "id": "L13-W12",
+      "english": "airport",
+      "partOfSpeech": "명사",
+      "meaning": "공항",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W12"
+        ],
+        "changes": [],
+        "sha256": "008c0769886bf0a2ae215c660856d41de08faaaa916313f149894b39904464c4"
+      }
+    },
+    {
+      "id": "L13-W13",
+      "english": "bakery",
+      "partOfSpeech": "명사",
+      "meaning": "빵집",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W13"
+        ],
+        "changes": [],
+        "sha256": "aa6098031c3547c4d8312deab6de12fc67c1fc865efcecb06438db8c9714d180"
+      }
+    },
+    {
+      "id": "L13-W14",
+      "english": "there",
+      "partOfSpeech": "부사",
+      "meaning": "거기서, 거기에",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W14"
+        ],
+        "changes": [],
+        "sha256": "b26af6081b9fdfab3fc12307477cbbfe16d4a73aa8dde4d3b77f074ecbaf6cf7"
+      }
+    },
+    {
+      "id": "L13-W15",
+      "english": "slowly",
+      "partOfSpeech": "부사",
+      "meaning": "천천히",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-W15"
+        ],
+        "changes": [],
+        "sha256": "690772019feec445062cccf4b28e3013c63c3d4fb211131a9a03557780706ddd"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L13-S01",
+      "english": "I am not a tourist.",
+      "meaning": "나는 관광객이 아니다.",
+      "patternId": "L13-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "tourist",
+          "a",
+          "not",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W06"
+        ],
+        "changes": [],
+        "sha256": "ad2785094d740cc772d86fe4082ef91dd28445f8ac11805e20e16115f6ed1d14"
+      }
+    },
+    {
+      "id": "L13-S02",
+      "english": "I am not a cashier.",
+      "meaning": "나는 계산원이 아니다.",
+      "patternId": "L13-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "cashier",
+          "a",
+          "not",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W16"
+        ],
+        "changes": [],
+        "sha256": "a4a3f7f2225006e8cedb23e14e2fbb366294e7abe9e9cdcda405933d56cbe0d0"
+      }
+    },
+    {
+      "id": "L13-S03",
+      "english": "You are not a passenger.",
+      "meaning": "너는 승객이 아니다.",
+      "patternId": "L13-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "passenger",
+          "a",
+          "not",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W07"
+        ],
+        "changes": [],
+        "sha256": "ee6726c0852db5f973a0721a946768eb37713376cc4ce3f74c64c04c093882b1"
+      }
+    },
+    {
+      "id": "L13-S04",
+      "english": "You are not a driver.",
+      "meaning": "너는 운전사가 아니다.",
+      "patternId": "L13-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "driver",
+          "a",
+          "not",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W17"
+        ],
+        "changes": [],
+        "sha256": "c671ef884d7e088a93b282f4b4c4de3eec0c6a832c0b388d947f9b78be9491ac"
+      }
+    },
+    {
+      "id": "L13-S05",
+      "english": "This is not my suitcase.",
+      "meaning": "이것은 내 여행 가방이 아니다.",
+      "patternId": "L13-P02",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "suitcase",
+          "my",
+          "not",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G03",
+          "L13-R-G05",
+          "L13-R-W08"
+        ],
+        "changes": [],
+        "sha256": "f7c85ccaae5f1e0665e9a48d622ea2aa0d3313974a57c8679677628251db12b4"
+      }
+    },
+    {
+      "id": "L13-S06",
+      "english": "This is not your seat.",
+      "meaning": "이것은 네 좌석이 아니다.",
+      "patternId": "L13-P02",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "seat",
+          "your",
+          "not",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G03",
+          "L13-R-G05",
+          "L13-R-W11"
+        ],
+        "changes": [],
+        "sha256": "51783aaca2f1874423af68970dafe58a0c0637d30b8321feb4d4f49df0e565e5"
+      }
+    },
+    {
+      "id": "L13-S07",
+      "english": "Do you need a bicycle?",
+      "meaning": "자전거가 필요하니?",
+      "patternId": "L13-P03",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "bicycle",
+          "a",
+          "need",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G02",
+          "L13-R-G04",
+          "L13-R-W19",
+          "L13-R-W18"
+        ],
+        "changes": [
+          "문법과 배열은 맞습니다. 다만 단독으로 제시하면 언제 자전거를 빌리는지 맥락이 없어 습관을 묻는 질문으로는 어색하고, 한국어 ‘빌리니?’는 지금 빌릴지를 묻는 말로도 읽힙니다."
+        ],
+        "sha256": "6ddecd7d5b2b5c3c69fa6338250923145146b47fade37b689039b0575d6390d7"
+      }
+    },
+    {
+      "id": "L13-S08",
+      "english": "Do you want a coupon?",
+      "meaning": "쿠폰을 받고 싶니?",
+      "patternId": "L13-P03",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "coupon",
+          "a",
+          "want",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G02",
+          "L13-R-G04",
+          "L13-R-W20",
+          "L13-R-W10"
+        ],
+        "changes": [
+          "문법과 배열은 맞습니다. 다만 단수 a coupon으로 습관을 물으려면 어떤 상황에서 쿠폰을 쓰는지 맥락이 필요합니다. 단독으로 제시하면 현재 결제에서 쿠폰을 쓸지를 묻는 표현으로도 오해할 수 있습니다."
+        ],
+        "sha256": "60309e0fcba8555dc95ebbc649254fb69eb52929dd0b4ad047b6abde1a5da035"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L13-E01",
+      "sentenceId": "L13-S01",
+      "text": "I am 뒤에 not을 붙여 내가 관광객이 아니라고 말합니다. 셀 수 있는 단수 명사 tourist가 자음 소리 /t/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W06"
+        ],
+        "changes": [],
+        "sha256": "24e03a27281a0b1a9cbd9ed47684fee1547e7568f18ae3fbbda4e8525c50931e"
+      }
+    },
+    {
+      "id": "L13-E02",
+      "sentenceId": "L13-S02",
+      "text": "I am 뒤에 not을 붙여 내가 계산원이 아니라고 말합니다. 셀 수 있는 단수 명사 cashier가 자음 소리 /k/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W16"
+        ],
+        "changes": [],
+        "sha256": "bc59f56f3fa1a2c274c2dfcf9f4b70cf828422863d11d65cd3bdd78470335bf3"
+      }
+    },
+    {
+      "id": "L13-E03",
+      "sentenceId": "L13-S03",
+      "text": "You are 뒤에 not을 붙여 상대가 승객이 아니라고 말합니다. 셀 수 있는 단수 명사 passenger가 자음 소리 /p/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W07"
+        ],
+        "changes": [],
+        "sha256": "135e0159abb1b8bde86d8214837037d990006f381fd5de8d24ea5044ff69dda1"
+      }
+    },
+    {
+      "id": "L13-E04",
+      "sentenceId": "L13-S04",
+      "text": "You are 뒤에 not을 붙여 상대가 운전사가 아니라고 말합니다. 셀 수 있는 단수 명사 driver가 자음 소리 /d/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G04",
+          "L13-R-W17"
+        ],
+        "changes": [],
+        "sha256": "4329d82649e8774fd51253af8aeac2665c157a6f99425333cd5524b8c93ee3e0"
+      }
+    },
+    {
+      "id": "L13-E05",
+      "sentenceId": "L13-S05",
+      "text": "This is 뒤에 not을 붙여 가리키는 물건이 내 여행 가방이 아니라고 말합니다. suitcase 앞의 my는 ‘내’라는 뜻이며, 같은 명사 앞에 my와 a/an을 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G05",
+          "L13-R-G07"
+        ],
+        "changes": [],
+        "sha256": "9ee686c538b8c9def3613110d1abe3144e34ddc2cd7a239ccc254322daa3a88f"
+      }
+    },
+    {
+      "id": "L13-E06",
+      "sentenceId": "L13-S06",
+      "text": "This is 뒤에 not을 붙여 가리키는 자리가 네 좌석이 아니라고 말합니다. seat 앞의 your는 ‘네’라는 뜻이며, 같은 명사 앞에 your와 a/an을 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G01",
+          "L13-R-G05",
+          "L13-R-G07"
+        ],
+        "changes": [],
+        "sha256": "6b16f1f3d635c05ca9de43834128af8b90bd4c740c2c473be5d2b133f7275d82"
+      }
+    },
+    {
+      "id": "L13-E07",
+      "sentenceId": "L13-S07",
+      "text": "자전거가 필요한지 물을 때 Do you 뒤에 일반동사 need의 기본형과 목적어 a bicycle을 씁니다. bicycle은 셀 수 있는 단수 명사이고, 어느 자전거인지 특정하지 않습니다. bicycle의 첫소리가 자음 /b/이므로 a를 씁니다. 질문 끝에는 물음표를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G02",
+          "L13-R-G04",
+          "L13-R-W19",
+          "L13-R-W18"
+        ],
+        "changes": [
+          "현재 설명의 어순과 관사 규칙은 맞지만, S07 수정안에서는 동사가 need로 바뀝니다."
+        ],
+        "sha256": "e47532a546c2bcb77a2fb39daeeea3473d7b2173c55823d82508d65477bb428d"
+      }
+    },
+    {
+      "id": "L13-E08",
+      "sentenceId": "L13-S08",
+      "text": "상대가 쿠폰을 원하는지 물을 때 Do you 뒤에 일반동사 want의 기본형과 목적어 a coupon을 씁니다. coupon은 셀 수 있는 단수 명사이고, 어느 쿠폰인지 특정하지 않습니다. coupon의 첫소리가 자음 /k/이므로 a를 씁니다. 질문 끝에는 물음표를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L13-R-G02",
+          "L13-R-G04",
+          "L13-R-W20",
+          "L13-R-W10"
+        ],
+        "changes": [
+          "현재 설명의 어순과 관사 규칙은 맞지만, S08 수정안에서는 동사가 want로 바뀝니다."
+        ],
+        "sha256": "4825bd3e749801fb7610fbfc591a37d0ac925b571ee0c888037c10844f1bb875"
+      }
+    }
+  ]
+}
