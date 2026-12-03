@@ -1,0 +1,846 @@
+{
+  "number": 9,
+  "title": "하루 일과",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L09-R-W01",
+      "title": "Collins English Dictionary — wear",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wear",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W02",
+      "title": "Collins English Dictionary — bring",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bring",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W03",
+      "title": "Collins English Dictionary — sing",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sing",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W04",
+      "title": "Collins English Dictionary — swim",
+      "url": "https://www.collinsdictionary.com/dictionary/english/swim",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W05",
+      "title": "Collins English Dictionary — learn",
+      "url": "https://www.collinsdictionary.com/dictionary/english/learn",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W06",
+      "title": "Collins English Dictionary — bake",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bake",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W07",
+      "title": "Collins English Dictionary — finish",
+      "url": "https://www.collinsdictionary.com/dictionary/english/finish",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W08",
+      "title": "Collins English Dictionary — like",
+      "url": "https://www.collinsdictionary.com/dictionary/english/like",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W09",
+      "title": "Collins English Dictionary — shirt",
+      "url": "https://www.collinsdictionary.com/dictionary/english/shirt",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W10",
+      "title": "Collins English Dictionary — cake",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cake",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W11",
+      "title": "Collins English Dictionary — song",
+      "url": "https://www.collinsdictionary.com/dictionary/english/song",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W12",
+      "title": "Collins English Dictionary — homework",
+      "url": "https://www.collinsdictionary.com/dictionary/english/homework",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W13",
+      "title": "Collins English Dictionary — music",
+      "url": "https://www.collinsdictionary.com/dictionary/english/music",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W14",
+      "title": "Collins English Dictionary — soup",
+      "url": "https://www.collinsdictionary.com/dictionary/english/soup",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W15",
+      "title": "Collins English Dictionary — newspaper",
+      "url": "https://www.collinsdictionary.com/dictionary/english/newspaper",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W16",
+      "title": "Collins English Dictionary — well",
+      "url": "https://www.collinsdictionary.com/dictionary/english/well",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W17",
+      "title": "Collins English Dictionary — fast",
+      "url": "https://www.collinsdictionary.com/dictionary/english/fast",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-W18",
+      "title": "Collins English Dictionary — eat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/eat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G02",
+      "title": "British Council LearnEnglish — Present simple: ‘to be’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G03",
+      "title": "British Council LearnEnglish — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G04",
+      "title": "British Council LearnEnglish — Adverbials of manner",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-manner",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G05",
+      "title": "British Council LearnEnglish — The indefinite article: ‘a’ and ‘an’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G06",
+      "title": "British Council LearnEnglish — Articles: ‘a’, ‘an’, ‘the’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L09-R-G07",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L09-P01",
+      "form": "I / You + 일반동사 기본형 + 부사",
+      "description": "평소에 하는 행동을 말할 때 I나 You 뒤에 일반동사를 단어 카드에 나온 형태 그대로 쓸 수 있습니다. 이 유형의 두 문장에서는 동사 뒤에 well이나 fast를 붙여 어떻게 하는지를 말합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G02",
+          "L09-R-G04"
+        ],
+        "changes": [],
+        "sha256": "00906499703f21b6c1fe9de6b34014540e23b344744a10df34f14b56f7aae411"
+      }
+    },
+    {
+      "id": "L09-P02",
+      "form": "I + 일반동사 기본형 + 목적어",
+      "description": "평소에 하는 일이나 무엇을 좋아하는지 말할 때, I 뒤에 일반동사의 기본형을 씁니다. 이 유형에서는 동사 뒤에 행동이나 취향의 대상인 목적어를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G03",
+          "L09-R-W08"
+        ],
+        "changes": [
+          "설명이 평소에 하는 행동으로 쓰임을 좁힙니다. 같은 유형의 I like music.은 음악을 좋아하는 취향을 나타냅니다."
+        ],
+        "sha256": "d5b9adbbd0289664373d0431d56764e32d4e31c78c4a40839afa2b22b5c6530e"
+      }
+    },
+    {
+      "id": "L09-P03",
+      "form": "You + 일반동사 기본형 + 목적어",
+      "description": "상대가 평소에 무엇을 하는지 대상까지 말할 때 You 바로 뒤에 일반동사를 기본형 그대로 쓰고, 그 뒤에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G03"
+        ],
+        "changes": [],
+        "sha256": "a7ad85d6f99e5bd693532233cfe03c88887ef830172d471fc5394ebdce5d63a8"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L09-W01",
+      "english": "wear",
+      "partOfSpeech": "동사",
+      "meaning": "입다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W01"
+        ],
+        "changes": [],
+        "sha256": "a6f6241a2b6cab454653d6e650edc223ed4086df4af0929d8832a6a5ad4b9790"
+      }
+    },
+    {
+      "id": "L09-W02",
+      "english": "bring",
+      "partOfSpeech": "동사",
+      "meaning": "가져오다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W02"
+        ],
+        "changes": [],
+        "sha256": "fe8140b84daef9a8c8ebab1fbdd2c55c9433f9bd6d7fd585f743cc889e0e7eb4"
+      }
+    },
+    {
+      "id": "L09-W03",
+      "english": "sing",
+      "partOfSpeech": "동사",
+      "meaning": "노래하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W03"
+        ],
+        "changes": [],
+        "sha256": "9b3a9f7c41f29c8962a92448a6190d2097127f4d63259429fcb98d213450e70c"
+      }
+    },
+    {
+      "id": "L09-W04",
+      "english": "swim",
+      "partOfSpeech": "동사",
+      "meaning": "수영하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W04"
+        ],
+        "changes": [],
+        "sha256": "6d7f8a5ef60c94634b4aee667034d4330d57d2aee4d2a1f72ecdf6bac7604b6b"
+      }
+    },
+    {
+      "id": "L09-W05",
+      "english": "learn",
+      "partOfSpeech": "동사",
+      "meaning": "배우다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W05"
+        ],
+        "changes": [],
+        "sha256": "553403a61aacf30c674f4acb1ac4ccabe1c608902e2d8e2512c2a04c27787d5d"
+      }
+    },
+    {
+      "id": "L09-W06",
+      "english": "bake",
+      "partOfSpeech": "동사",
+      "meaning": "굽다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W06"
+        ],
+        "changes": [],
+        "sha256": "f573b933d444232c535f99e5c057cc188e1766f9269f5aa59493c40b804c32d0"
+      }
+    },
+    {
+      "id": "L09-W07",
+      "english": "finish",
+      "partOfSpeech": "동사",
+      "meaning": "끝내다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W07"
+        ],
+        "changes": [],
+        "sha256": "32753f2faef367ad9138b708a249792d6960fa5bd3209611329c101324dfcf3d"
+      }
+    },
+    {
+      "id": "L09-W08",
+      "english": "like",
+      "partOfSpeech": "동사",
+      "meaning": "좋아하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W08"
+        ],
+        "changes": [],
+        "sha256": "fa54a219915bb23a39c7c5ae42fac33d2805216f611310c06b81c114fd7e1b68"
+      }
+    },
+    {
+      "id": "L09-W09",
+      "english": "shirt",
+      "partOfSpeech": "명사",
+      "meaning": "셔츠",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W09"
+        ],
+        "changes": [],
+        "sha256": "c79dc6f8e2dd69aee002794b8193041a9fc32050599dfce5e8b5d94e3cd2c83d"
+      }
+    },
+    {
+      "id": "L09-W10",
+      "english": "cake",
+      "partOfSpeech": "명사",
+      "meaning": "케이크",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W10"
+        ],
+        "changes": [],
+        "sha256": "435df482d745906a5c63e724b3c3a6b573d84421f1d7bea07a1bb96cfb990751"
+      }
+    },
+    {
+      "id": "L09-W11",
+      "english": "song",
+      "partOfSpeech": "명사",
+      "meaning": "노래",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W11"
+        ],
+        "changes": [],
+        "sha256": "3d16990bc66199ae52498b8fc39d1350b878ce85a14ce52b098947423fe2bbd6"
+      }
+    },
+    {
+      "id": "L09-W12",
+      "english": "homework",
+      "partOfSpeech": "명사",
+      "meaning": "숙제",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W12"
+        ],
+        "changes": [],
+        "sha256": "9527af51d3a164db6098a6711327805dfeacb4f94f046a944bac848a65e2aa6b"
+      }
+    },
+    {
+      "id": "L09-W13",
+      "english": "music",
+      "partOfSpeech": "명사",
+      "meaning": "음악",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W13"
+        ],
+        "changes": [],
+        "sha256": "7e3e5c953bc686027d138a2b53035d25afde606c0a25a5efbedf20731365a33e"
+      }
+    },
+    {
+      "id": "L09-W14",
+      "english": "soup",
+      "partOfSpeech": "명사",
+      "meaning": "수프",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W14"
+        ],
+        "changes": [],
+        "sha256": "ea4338beaf21286c1a10f88e46246076b84d4ba009dd7d090e1289ce3f095f06"
+      }
+    },
+    {
+      "id": "L09-W15",
+      "english": "newspaper",
+      "partOfSpeech": "명사",
+      "meaning": "신문",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-W15"
+        ],
+        "changes": [],
+        "sha256": "9e47e07aa14a42b2c575e68abef8c99fad45e4e09f58ce4a6a20d063ee791ab2"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L09-S01",
+      "english": "I swim well.",
+      "meaning": "나는 수영을 잘한다.",
+      "patternId": "L09-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "well",
+          "swim"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G04",
+          "L09-R-W04",
+          "L09-R-W16"
+        ],
+        "changes": [],
+        "sha256": "d2f6aa6217812752215cf62e723b2d1e82fe9ce2b678ef585e821db28385f195"
+      }
+    },
+    {
+      "id": "L09-S02",
+      "english": "You learn fast.",
+      "meaning": "너는 빠르게 배운다.",
+      "patternId": "L09-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "fast",
+          "learn"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G04",
+          "L09-R-W05",
+          "L09-R-W17"
+        ],
+        "changes": [],
+        "sha256": "90f6c93a09777a8ae54bfc57c874daf331b63c1a3423f5f78a35680ca0448fc5"
+      }
+    },
+    {
+      "id": "L09-S03",
+      "english": "I wear a shirt.",
+      "meaning": "나는 셔츠를 입는다.",
+      "patternId": "L09-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "shirt",
+          "a",
+          "wear"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G05",
+          "L09-R-W01",
+          "L09-R-W09"
+        ],
+        "changes": [],
+        "sha256": "a4b1a2c96f802108414e039609143324666809fb827820eb70dedea7b8306aa0"
+      }
+    },
+    {
+      "id": "L09-S04",
+      "english": "I finish my homework.",
+      "meaning": "나는 내 숙제를 끝낸다.",
+      "patternId": "L09-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "homework",
+          "my",
+          "finish"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G07",
+          "L09-R-W07",
+          "L09-R-W12"
+        ],
+        "changes": [],
+        "sha256": "b6a0e143e873eb634f22e0f268af710940ba6c3af71677cac644ce61e3b30d19"
+      }
+    },
+    {
+      "id": "L09-S05",
+      "english": "I like music.",
+      "meaning": "나는 음악을 좋아한다.",
+      "patternId": "L09-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "music",
+          "like"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G06",
+          "L09-R-W08",
+          "L09-R-W13"
+        ],
+        "changes": [],
+        "sha256": "928c0d40461b2f4940f2ede600b25c0e90a649bbe2e4f99294077a48bd7b4578"
+      }
+    },
+    {
+      "id": "L09-S06",
+      "english": "You sing a song.",
+      "meaning": "너는 노래를 부른다.",
+      "patternId": "L09-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "song",
+          "a",
+          "sing"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G05",
+          "L09-R-W03",
+          "L09-R-W11"
+        ],
+        "changes": [],
+        "sha256": "e390e9ea376fe22951b2f57ad8b3a0311af01d5bcbbd31658656d9ebcf95cf72"
+      }
+    },
+    {
+      "id": "L09-S07",
+      "english": "You eat soup.",
+      "meaning": "너는 수프를 먹는다.",
+      "patternId": "L09-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "soup",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G06",
+          "L09-R-W18",
+          "L09-R-W14"
+        ],
+        "changes": [],
+        "sha256": "b1671db33c9bd9ed138f29ce3247e26ebf9d3bb981c3bfdafb9462866e565092"
+      }
+    },
+    {
+      "id": "L09-S08",
+      "english": "You bring your newspaper.",
+      "meaning": "너는 네 신문을 가져온다.",
+      "patternId": "L09-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "newspaper",
+          "your",
+          "bring"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G07",
+          "L09-R-G06",
+          "L09-R-W02",
+          "L09-R-W15"
+        ],
+        "changes": [],
+        "sha256": "76ff09df5f8db0cbea8fd90efc4c3d947ac528476aa040bb57666a85a0b4e5bf"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L09-E01",
+      "sentenceId": "L09-S01",
+      "text": "평소에 내가 수영을 잘한다고 말하는 문장입니다. I 바로 뒤에 일반동사 swim을 기본형 그대로 쓰고, swim 뒤에 부사 well을 붙여 ‘잘’이라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G04",
+          "L09-R-W16"
+        ],
+        "changes": [],
+        "sha256": "f43b65abb6f25ee442a1df86148f4be6c6b53c2ca2b1dbfa05fefbf22f4ccdbf"
+      }
+    },
+    {
+      "id": "L09-E02",
+      "sentenceId": "L09-S02",
+      "text": "상대가 평소에 빠르게 배운다고 말하는 문장입니다. You 바로 뒤에 일반동사 learn을 기본형 그대로 쓰고, learn 뒤에 부사 fast를 붙여 ‘빠르게’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G04",
+          "L09-R-W17"
+        ],
+        "changes": [],
+        "sha256": "d66c53c1aaacbe6578a67b68459588082d36a213d1227770fce48095f07fb19c"
+      }
+    },
+    {
+      "id": "L09-E03",
+      "sentenceId": "L09-S03",
+      "text": "I 바로 뒤에 일반동사 wear를 기본형 그대로 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 shirt의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G05",
+          "L09-R-W09"
+        ],
+        "changes": [],
+        "sha256": "d9554cae6ace355873772b10b90ed8f6bdc28a15e512ef238ba3556bdb67bd81"
+      }
+    },
+    {
+      "id": "L09-E04",
+      "sentenceId": "L09-S04",
+      "text": "I 바로 뒤에 일반동사 finish를 기본형 그대로 씁니다. homework 앞의 my는 ‘내’라는 뜻이며, 셀 수 없는 명사 homework 앞에는 a/an을 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G07",
+          "L09-R-G05",
+          "L09-R-W12"
+        ],
+        "changes": [],
+        "sha256": "a2fd54121611e254f43f4ce7e036e03f0e640babbe6032f475fc1c46d316144f"
+      }
+    },
+    {
+      "id": "L09-E05",
+      "sentenceId": "L09-S05",
+      "text": "I 뒤에 일반동사 like를 기본형으로 써서 무엇을 좋아하는지 말합니다. 여기서는 음악 전반을 뜻하므로 셀 수 없는 명사 music을 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G06",
+          "L09-R-W13"
+        ],
+        "changes": [
+          "a/an을 쓸 수 없다는 규칙만으로는 이 문장에서 관사를 아예 생략하는 이유가 설명되지 않습니다. 셀 수 없는 명사도 특정 대상을 가리킬 때는 the와 함께 쓸 수 있습니다."
+        ],
+        "sha256": "435d4153347e9faef904b8123f756732e78f9a0e4d68ff29dacf1d670d52196e"
+      }
+    },
+    {
+      "id": "L09-E06",
+      "sentenceId": "L09-S06",
+      "text": "You 바로 뒤에 일반동사 sing을 기본형 그대로 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 song의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G05",
+          "L09-R-W11"
+        ],
+        "changes": [],
+        "sha256": "b03592cba39eb181df3444fe6eddf9b431db05e389fa2a3e36a0ab27c673ab90"
+      }
+    },
+    {
+      "id": "L09-E07",
+      "sentenceId": "L09-S07",
+      "text": "You 뒤에 일반동사 eat을 기본형으로 씁니다. 여기서는 수프라는 음식을 일반적으로 말하므로 soup를 셀 수 없는 명사로 보고 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G06",
+          "L09-R-W14"
+        ],
+        "changes": [
+          "이 문장에서 soup를 셀 수 없는 명사로 본 것은 맞습니다. 다만 a/an을 붙이지 않는다는 설명만으로는 관사를 아예 생략하는 이유가 드러나지 않습니다."
+        ],
+        "sha256": "34bf31b08e1de040e1b0d8a0158c475f9af41ab8fdfea4daabd55c572e41ca5a"
+      }
+    },
+    {
+      "id": "L09-E08",
+      "sentenceId": "L09-S08",
+      "text": "You 바로 뒤에 일반동사 bring을 기본형 그대로 씁니다. newspaper 앞의 your는 ‘네’라는 뜻이며, 같은 명사 앞에 your와 a/an을 함께 쓰지 않으므로 여기서는 your newspaper라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L09-R-G01",
+          "L09-R-G07",
+          "L09-R-G06",
+          "L09-R-W15"
+        ],
+        "changes": [],
+        "sha256": "299004bed076fcce0488249eed6db9c5ab0c82dded292a1f19f12d65241ca630"
+      }
+    }
+  ]
+}
