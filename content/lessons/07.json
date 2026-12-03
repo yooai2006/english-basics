@@ -1,0 +1,847 @@
+{
+  "number": 7,
+  "title": "하루 일과",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L07-R-W01",
+      "title": "Collins English Dictionary — write",
+      "url": "https://www.collinsdictionary.com/dictionary/english/write",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W02",
+      "title": "Collins English Dictionary — clean",
+      "url": "https://www.collinsdictionary.com/dictionary/english/clean",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W03",
+      "title": "Collins English Dictionary — open",
+      "url": "https://www.collinsdictionary.com/dictionary/english/open",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W04",
+      "title": "Collins English Dictionary — close",
+      "url": "https://www.collinsdictionary.com/dictionary/english/close",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W05",
+      "title": "Collins English Dictionary — make",
+      "url": "https://www.collinsdictionary.com/dictionary/english/make",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W06",
+      "title": "Collins English Dictionary — buy",
+      "url": "https://www.collinsdictionary.com/dictionary/english/buy",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W07",
+      "title": "Collins English Dictionary — run",
+      "url": "https://www.collinsdictionary.com/dictionary/english/run",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W08",
+      "title": "Collins English Dictionary — drive",
+      "url": "https://www.collinsdictionary.com/dictionary/english/drive",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W09",
+      "title": "Collins English Dictionary — fast",
+      "url": "https://www.collinsdictionary.com/dictionary/english/fast",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W10",
+      "title": "Collins English Dictionary — room",
+      "url": "https://www.collinsdictionary.com/dictionary/english/room",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W11",
+      "title": "Collins English Dictionary — window",
+      "url": "https://www.collinsdictionary.com/dictionary/english/window",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W12",
+      "title": "Collins English Dictionary — email",
+      "url": "https://www.collinsdictionary.com/dictionary/english/email",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W13",
+      "title": "Collins English Dictionary — bread",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bread",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W14",
+      "title": "Collins English Dictionary — milk",
+      "url": "https://www.collinsdictionary.com/dictionary/english/milk",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W15",
+      "title": "Collins English Dictionary — breakfast",
+      "url": "https://www.collinsdictionary.com/dictionary/english/breakfast",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W16",
+      "title": "Collins English Dictionary — home",
+      "url": "https://www.collinsdictionary.com/dictionary/english/home",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-W17",
+      "title": "Collins English Dictionary — notebook",
+      "url": "https://www.collinsdictionary.com/dictionary/english/notebook",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G02",
+      "title": "British Council LearnEnglish — The verb ‘be’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verb-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G03",
+      "title": "British Council LearnEnglish — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G04",
+      "title": "British Council LearnEnglish — Adverbials of manner",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-manner",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G05",
+      "title": "British Council LearnEnglish — Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G06",
+      "title": "British Council LearnEnglish — The indefinite article ‘a’ and ‘an’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G07",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G08",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L07-R-G09",
+      "title": "Cambridge University Press & Assessment — Both Sides Level 3 Workbook, Grammar Reference: No article",
+      "url": "https://assets.cambridge.org/97810090/91183/excerpt/9781009091183_excerpt.pdf",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L07-P01",
+      "form": "I / You + 일반동사 기본형 + 부사",
+      "description": "평소에 하는 행동을 말할 때 I나 You 뒤에 일반동사를 단어 카드에 나온 형태 그대로 쓸 수 있습니다. 이 유형의 두 문장에서는 동사 뒤에 fast나 home을 붙여 어떻게 하는지 또는 어디로 가는지를 말합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G02",
+          "L07-R-G04",
+          "L07-R-G05"
+        ],
+        "changes": [
+          "설명에서 부사의 위치를 이 유형의 예문으로 한정하지 않아, 평소 행동을 말하는 문장에는 부사가 꼭 필요하고 부사는 늘 동사 뒤에 온다고 읽힐 수 있습니다."
+        ],
+        "sha256": "98ec3f6a1516964dffa39d42c73607e219e3b83cd25ba0e095a41a71e8e02d7c"
+      }
+    },
+    {
+      "id": "L07-P02",
+      "form": "I + 일반동사 기본형 + 목적어",
+      "description": "평소에 내가 무엇을 하는지 대상까지 말할 때 I 바로 뒤에 일반동사를 기본형 그대로 쓰고, 그 뒤에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G03"
+        ],
+        "changes": [],
+        "sha256": "a406351ff13dc2828e7a24cee2358b77fccb6d7ec7a1b17a882b3fce05c95bc8"
+      }
+    },
+    {
+      "id": "L07-P03",
+      "form": "You + 일반동사 기본형 + 목적어",
+      "description": "상대가 평소에 무엇을 하는지 대상까지 말할 때 You 바로 뒤에 일반동사를 기본형 그대로 쓰고, 그 뒤에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G03"
+        ],
+        "changes": [],
+        "sha256": "c00221e87765901c9bd23d940458b90f5690e661ccdce6698dc5722183f14615"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L07-W01",
+      "english": "write",
+      "partOfSpeech": "동사",
+      "meaning": "글을 쓰다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W01"
+        ],
+        "changes": [],
+        "sha256": "8694fd4eeb2778aba5735b3abe08edba942793233e9fb8bd58028814ccc4adc9"
+      }
+    },
+    {
+      "id": "L07-W02",
+      "english": "clean",
+      "partOfSpeech": "동사",
+      "meaning": "청소하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W02"
+        ],
+        "changes": [],
+        "sha256": "7235144ab00043fda4da18166fca12d7fb0ba7b34371d7979df7e56ea85f53f3"
+      }
+    },
+    {
+      "id": "L07-W03",
+      "english": "open",
+      "partOfSpeech": "동사",
+      "meaning": "열다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W03"
+        ],
+        "changes": [],
+        "sha256": "369f2c0901ea7fdcd56e361e24972521a5eae11d748b74079ba6ce41377b65d3"
+      }
+    },
+    {
+      "id": "L07-W04",
+      "english": "close",
+      "partOfSpeech": "동사",
+      "meaning": "닫다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W04"
+        ],
+        "changes": [],
+        "sha256": "4e9f61c9f681908f3b7ddc80b901b5398ebac70f124bff1f060311f994ab872d"
+      }
+    },
+    {
+      "id": "L07-W05",
+      "english": "make",
+      "partOfSpeech": "동사",
+      "meaning": "만들다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W05"
+        ],
+        "changes": [],
+        "sha256": "f7f44c851a21836f035d7503695adadfa2dee1158913e78501307a5a816da566"
+      }
+    },
+    {
+      "id": "L07-W06",
+      "english": "buy",
+      "partOfSpeech": "동사",
+      "meaning": "사다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W06"
+        ],
+        "changes": [],
+        "sha256": "6e5cf2073e54abfa0d5d3f51ea57614f3cda90f8ee09c745f7ea23fa67e4aef1"
+      }
+    },
+    {
+      "id": "L07-W07",
+      "english": "run",
+      "partOfSpeech": "동사",
+      "meaning": "달리다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W07"
+        ],
+        "changes": [],
+        "sha256": "57854567b3e8e56d027e5ed0cc1fcca2bbf04f665655d02985381f4416c6493a"
+      }
+    },
+    {
+      "id": "L07-W08",
+      "english": "drive",
+      "partOfSpeech": "동사",
+      "meaning": "운전하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W08"
+        ],
+        "changes": [],
+        "sha256": "71aa79081629085f583255b61793c7b4c2b182637e684ea0a9406e53ff75f184"
+      }
+    },
+    {
+      "id": "L07-W09",
+      "english": "fast",
+      "partOfSpeech": "부사",
+      "meaning": "빠르게",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W09"
+        ],
+        "changes": [],
+        "sha256": "a1e412c2258d26806bb816aca0c590ecbb1734776423d1c71184d7ba2e5829b2"
+      }
+    },
+    {
+      "id": "L07-W10",
+      "english": "room",
+      "partOfSpeech": "명사",
+      "meaning": "방",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W10"
+        ],
+        "changes": [],
+        "sha256": "2b5253719c5f322ae1dfbc6892d72e1fc2878d19aeb2ff340cb91c3303bd7b0c"
+      }
+    },
+    {
+      "id": "L07-W11",
+      "english": "window",
+      "partOfSpeech": "명사",
+      "meaning": "창문",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W11"
+        ],
+        "changes": [],
+        "sha256": "65c0fcf3ba9d69598bafc82971c370256b30ea95004d23aebe33bbfd913b8f25"
+      }
+    },
+    {
+      "id": "L07-W12",
+      "english": "email",
+      "partOfSpeech": "명사",
+      "meaning": "이메일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W12"
+        ],
+        "changes": [],
+        "sha256": "86f8e00888d1b600dce078bee7c47c4218d2a4fc4a70f4db83a5174346283c04"
+      }
+    },
+    {
+      "id": "L07-W13",
+      "english": "bread",
+      "partOfSpeech": "명사",
+      "meaning": "빵",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W13"
+        ],
+        "changes": [],
+        "sha256": "8e90c4afb9c2dafaab455a042fa044110eb161f0713c7c51b115910a7c687ccf"
+      }
+    },
+    {
+      "id": "L07-W14",
+      "english": "milk",
+      "partOfSpeech": "명사",
+      "meaning": "우유",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W14"
+        ],
+        "changes": [],
+        "sha256": "0369126a144bce5ac8bfb395e3ba395deeff859362e3755a85a7a5baa378aa6f"
+      }
+    },
+    {
+      "id": "L07-W15",
+      "english": "breakfast",
+      "partOfSpeech": "명사",
+      "meaning": "아침 식사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-W15"
+        ],
+        "changes": [],
+        "sha256": "1f7a785ce4c1913736c073ef5842f983ad76a4c284c4839fc71c37454f86bd03"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L07-S01",
+      "english": "I run fast.",
+      "meaning": "나는 빠르게 달린다.",
+      "patternId": "L07-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "fast",
+          "run"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G04",
+          "L07-R-W07",
+          "L07-R-W09"
+        ],
+        "changes": [],
+        "sha256": "8c203bf6718d0049a11054bace3bc130abdc60ab14154a4bc8ca30d12d3afcdb"
+      }
+    },
+    {
+      "id": "L07-S02",
+      "english": "You drive home.",
+      "meaning": "너는 운전해서 집에 간다.",
+      "patternId": "L07-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "home",
+          "drive"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G05",
+          "L07-R-W08",
+          "L07-R-W16"
+        ],
+        "changes": [],
+        "sha256": "6aab551759f71c9df22a9e28ec96f5a79891e19cf777dbe749aa3001fdd38251"
+      }
+    },
+    {
+      "id": "L07-S03",
+      "english": "I make breakfast.",
+      "meaning": "나는 아침 식사를 만든다.",
+      "patternId": "L07-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "breakfast",
+          "make"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G09",
+          "L07-R-W05",
+          "L07-R-W15"
+        ],
+        "changes": [],
+        "sha256": "88398f75fe086a87a848bd09fd83c06da2f3e6a0aff963474c15d7afcc7bb951"
+      }
+    },
+    {
+      "id": "L07-S04",
+      "english": "I clean my room.",
+      "meaning": "나는 내 방을 청소한다.",
+      "patternId": "L07-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "room",
+          "my",
+          "clean"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G09",
+          "L07-R-W02",
+          "L07-R-W10"
+        ],
+        "changes": [],
+        "sha256": "2ad2660a62888d6294c8daf056c436a21ecc0510ef6e063852b7741a04a32618"
+      }
+    },
+    {
+      "id": "L07-S05",
+      "english": "I open a window.",
+      "meaning": "나는 창문을 연다.",
+      "patternId": "L07-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "window",
+          "a",
+          "open"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G06",
+          "L07-R-W03",
+          "L07-R-W11"
+        ],
+        "changes": [],
+        "sha256": "b163808ae06944f0b01941b976a1523e2c5e9413741e570861f3aeac1ac877fc"
+      }
+    },
+    {
+      "id": "L07-S06",
+      "english": "You write an email.",
+      "meaning": "너는 이메일을 쓴다.",
+      "patternId": "L07-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "email",
+          "an",
+          "write"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G06",
+          "L07-R-W01",
+          "L07-R-W12"
+        ],
+        "changes": [],
+        "sha256": "16ec627eab6245501440d79f2d7bbdd9f86d4c6d09d57a6b36143e8046452902"
+      }
+    },
+    {
+      "id": "L07-S07",
+      "english": "You buy bread.",
+      "meaning": "너는 빵을 산다.",
+      "patternId": "L07-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "bread",
+          "buy"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G08",
+          "L07-R-G09",
+          "L07-R-W06"
+        ],
+        "changes": [],
+        "sha256": "a044a21b06d9409017e7fcb7691e069fbbf254b152460269e78faaaee3f94f6e"
+      }
+    },
+    {
+      "id": "L07-S08",
+      "english": "You close your notebook.",
+      "meaning": "너는 네 공책을 덮는다.",
+      "patternId": "L07-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "notebook",
+          "your",
+          "close"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G09",
+          "L07-R-W04",
+          "L07-R-W17"
+        ],
+        "changes": [],
+        "sha256": "3e75585d798cde052eeb10eb11a130ac6fed7b8f36084f7007eb70e98d3a116c"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L07-E01",
+      "sentenceId": "L07-S01",
+      "text": "평소에 내가 빠르게 달린다고 말하는 문장입니다. I 바로 뒤에 일반동사 run을 기본형 그대로 쓰고, run 뒤에 부사 fast를 붙여 ‘빠르게’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G04",
+          "L07-R-W09"
+        ],
+        "changes": [],
+        "sha256": "6c5ae1929d34de052ba90514e7e4e468f5fbc41ec0a807a46fe874356b11695d"
+      }
+    },
+    {
+      "id": "L07-E02",
+      "sentenceId": "L07-S02",
+      "text": "상대가 평소에 운전해서 집에 간다고 말하는 문장입니다. You 바로 뒤에 일반동사 drive를 기본형 그대로 쓰고, drive 뒤에 부사 home을 붙여 어디로 가는지 말합니다. 여기서 home은 ‘집으로’라는 뜻입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G05",
+          "L07-R-W16"
+        ],
+        "changes": [],
+        "sha256": "a8c7870d346e667b9a371a69a486cf07059bdb0d0ac01a67fd3e2ab54a0e308d"
+      }
+    },
+    {
+      "id": "L07-E03",
+      "sentenceId": "L07-S03",
+      "text": "I 바로 뒤에 일반동사 make를 기본형 그대로 쓰고, 만드는 대상인 breakfast를 목적어로 붙입니다. 이 문장에서는 아침 식사라는 끼니를 일반적으로 말하므로 breakfast 앞에 a/an을 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G03",
+          "L07-R-G09"
+        ],
+        "changes": [],
+        "sha256": "0c8a3ec686e98a021984bb15377dd54794ba0a4e37d311a6166213c2d6bfaaa4"
+      }
+    },
+    {
+      "id": "L07-E04",
+      "sentenceId": "L07-S04",
+      "text": "I 바로 뒤에 일반동사 clean을 기본형 그대로 씁니다. room 앞의 my는 ‘내’라는 뜻이며, 같은 명사 앞에 my와 a/an을 함께 쓰지 않으므로 여기서는 my room이라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G07",
+          "L07-R-G09"
+        ],
+        "changes": [],
+        "sha256": "f5489325b7cf95481f6b23d2a4f1727d20ea42f48d6f3badbec15f9ca2dca2e0"
+      }
+    },
+    {
+      "id": "L07-E05",
+      "sentenceId": "L07-S05",
+      "text": "I 바로 뒤에 일반동사 open을 기본형 그대로 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 window의 첫소리가 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G06",
+          "L07-R-W11"
+        ],
+        "changes": [],
+        "sha256": "408bbf8bff10d34251a2a33251a4ea7793360040d294ee7e4dfbfc0e9edd8487"
+      }
+    },
+    {
+      "id": "L07-E06",
+      "sentenceId": "L07-S06",
+      "text": "You 바로 뒤에 일반동사 write를 기본형 그대로 쓰고, a/an 바로 뒤에 오는 셀 수 있는 단수 명사 email의 첫소리가 모음 소리이므로 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G06",
+          "L07-R-W12"
+        ],
+        "changes": [],
+        "sha256": "69f293eaee132fedb98a544b03e94d03620ac0a4b34df184f710f49584b0e701"
+      }
+    },
+    {
+      "id": "L07-E07",
+      "sentenceId": "L07-S07",
+      "text": "You 바로 뒤에 일반동사 buy를 기본형 그대로 씁니다. 여기서 bread는 ‘빵’이라는 음식을 가리키는 셀 수 없는 명사입니다. 셀 수 없는 명사 앞에는 a/an을 붙이지 않으므로 buy bread라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G08",
+          "L07-R-G06"
+        ],
+        "changes": [
+          "‘개수를 세지 않고’라는 표현은 말하는 사람이 개수를 따로 말하지 않으면 셀 수 있는 단수 명사에서도 a/an을 뺄 수 있다고 오해하게 할 수 있습니다."
+        ],
+        "sha256": "8e1d07eb7c5c682995e33e99e8019d5216ac4281ccbdb715fb13245b20d71f93"
+      }
+    },
+    {
+      "id": "L07-E08",
+      "sentenceId": "L07-S08",
+      "text": "You 바로 뒤에 일반동사 close를 기본형 그대로 씁니다. notebook 앞의 your는 ‘네’라는 뜻이며, 같은 명사 앞에 your와 a/an을 함께 쓰지 않으므로 여기서는 your notebook이라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L07-R-G01",
+          "L07-R-G07",
+          "L07-R-G09"
+        ],
+        "changes": [],
+        "sha256": "aeac4a018e2b6d04ac454d9e80fb2f33613dfde55ec1b899b4c636f23a65a371"
+      }
+    }
+  ]
+}
