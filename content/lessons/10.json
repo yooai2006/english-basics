@@ -1,0 +1,855 @@
+{
+  "number": 10,
+  "title": "하루 일과",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L10-R-W01",
+      "title": "Collins English Dictionary — draw",
+      "url": "https://www.collinsdictionary.com/dictionary/english/draw",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W02",
+      "title": "Collins English Dictionary — dance",
+      "url": "https://www.collinsdictionary.com/dictionary/english/dance",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W03",
+      "title": "Collins English Dictionary — teach",
+      "url": "https://www.collinsdictionary.com/dictionary/english/teach",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W04",
+      "title": "Collins English Dictionary — boil",
+      "url": "https://www.collinsdictionary.com/dictionary/english/boil",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W05",
+      "title": "Collins English Dictionary — cut",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cut",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W06",
+      "title": "Collins English Dictionary — fold",
+      "url": "https://www.collinsdictionary.com/dictionary/english/fold",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W07",
+      "title": "Collins English Dictionary — carry",
+      "url": "https://www.collinsdictionary.com/dictionary/english/carry",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W08",
+      "title": "Collins English Dictionary — visit",
+      "url": "https://www.collinsdictionary.com/dictionary/english/visit",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W09",
+      "title": "Collins English Dictionary — picture",
+      "url": "https://www.collinsdictionary.com/dictionary/english/picture",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W10",
+      "title": "Collins English Dictionary — backpack",
+      "url": "https://www.collinsdictionary.com/dictionary/english/backpack",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W11",
+      "title": "Collins English Dictionary — sweater",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sweater",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W12",
+      "title": "Collins English Dictionary — tomato",
+      "url": "https://www.collinsdictionary.com/dictionary/english/tomato",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W13",
+      "title": "Collins English Dictionary — calendar",
+      "url": "https://www.collinsdictionary.com/dictionary/english/calendar",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W14",
+      "title": "Collins English Dictionary — cheese",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cheese",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W15",
+      "title": "Collins English Dictionary — butter",
+      "url": "https://www.collinsdictionary.com/dictionary/english/butter",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W16",
+      "title": "Collins English Dictionary — well",
+      "url": "https://www.collinsdictionary.com/dictionary/english/well",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W17",
+      "title": "Collins English Dictionary — water",
+      "url": "https://www.collinsdictionary.com/dictionary/english/water",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W18",
+      "title": "Collins English Dictionary — music",
+      "url": "https://www.collinsdictionary.com/dictionary/english/music",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-W19",
+      "title": "Collins English Dictionary — eat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/eat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G02",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G03",
+      "title": "British Council LearnEnglish — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G04",
+      "title": "British Council LearnEnglish — Adverbials of manner",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-manner",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G05",
+      "title": "British Council LearnEnglish — The indefinite article: 'a' and 'an'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G06",
+      "title": "British Council LearnEnglish — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G07",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L10-R-G08",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L10-P01",
+      "form": "I / You + 일반동사 기본형 + 부사",
+      "description": "평소에 하는 행동을 말할 때 I나 You 뒤에 일반동사를 단어 카드에 나온 형태 그대로 쓸 수 있습니다. 이 유형의 두 문장에서는 동사 뒤에 well을 붙여 잘한다는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G02",
+          "L10-R-G04"
+        ],
+        "changes": [],
+        "sha256": "67b884b3188a7765b2990d68066a1eef6446bd13fda7c6a701089c01158fbfd9"
+      }
+    },
+    {
+      "id": "L10-P02",
+      "form": "I + 일반동사 기본형 + 목적어",
+      "description": "평소에 내가 무엇을 하는지 대상까지 말할 때 I 바로 뒤에 일반동사를 기본형 그대로 쓰고, 그 뒤에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G03"
+        ],
+        "changes": [],
+        "sha256": "5c53b02929f03ba926335674e3eaa74ffcf3747d45d8e649d3fb1e19a354e911"
+      }
+    },
+    {
+      "id": "L10-P03",
+      "form": "You + 일반동사 기본형 + 목적어",
+      "description": "상대가 평소에 무엇을 하는지 대상까지 말할 때 You 바로 뒤에 일반동사를 기본형 그대로 쓰고, 그 뒤에 목적어를 붙여 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G03"
+        ],
+        "changes": [],
+        "sha256": "553dcaa7715aa7d479e9d9f22cf0b94a0a19f3224d0d8a7229eb00dd5cd0a834"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L10-W01",
+      "english": "draw",
+      "partOfSpeech": "동사",
+      "meaning": "그리다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W01"
+        ],
+        "changes": [],
+        "sha256": "bd9bbf4e31ad0102c51a83a6cd856bddc234076435ddcec35a773c3422880a27"
+      }
+    },
+    {
+      "id": "L10-W02",
+      "english": "dance",
+      "partOfSpeech": "동사",
+      "meaning": "춤추다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W02"
+        ],
+        "changes": [],
+        "sha256": "f26d8450228d0159a4bbe4bcd6f9bff2deec38bf110e061fdaeb59f7e8c8a5ff"
+      }
+    },
+    {
+      "id": "L10-W03",
+      "english": "teach",
+      "partOfSpeech": "동사",
+      "meaning": "가르치다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W03"
+        ],
+        "changes": [],
+        "sha256": "48e248ab807443a2ff128f81b14000edd3682db596c18a579e149aba59e7a4f6"
+      }
+    },
+    {
+      "id": "L10-W04",
+      "english": "boil",
+      "partOfSpeech": "동사",
+      "meaning": "끓이다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W04"
+        ],
+        "changes": [],
+        "sha256": "a334812bc83fd30837cca1e58cb5e0d4922e89246a6e1941812c4b4cdf24e8c7"
+      }
+    },
+    {
+      "id": "L10-W05",
+      "english": "cut",
+      "partOfSpeech": "동사",
+      "meaning": "자르다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W05"
+        ],
+        "changes": [],
+        "sha256": "ba67fe290e205ea8e75f0c1d6c504c498204d88337623da1535b53e599eb7f0b"
+      }
+    },
+    {
+      "id": "L10-W06",
+      "english": "fold",
+      "partOfSpeech": "동사",
+      "meaning": "접다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W06"
+        ],
+        "changes": [],
+        "sha256": "2f08fb07ee09ff9b02a7b1b9aae7ff6acf2176cd9e8b0fc08ead464080dbc95a"
+      }
+    },
+    {
+      "id": "L10-W07",
+      "english": "carry",
+      "partOfSpeech": "동사",
+      "meaning": "들고 다니다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W07"
+        ],
+        "changes": [],
+        "sha256": "3005aecbc2472d75a1b2b4334dbc40735a8117828b892fae6de957fc245f1bdb"
+      }
+    },
+    {
+      "id": "L10-W08",
+      "english": "visit",
+      "partOfSpeech": "동사",
+      "meaning": "방문하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W08"
+        ],
+        "changes": [],
+        "sha256": "8f076620b7240cfbe1387c595bf07e0131d6a3d97b8268328719899bf7d6f54b"
+      }
+    },
+    {
+      "id": "L10-W09",
+      "english": "picture",
+      "partOfSpeech": "명사",
+      "meaning": "그림",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W09"
+        ],
+        "changes": [],
+        "sha256": "a1b11d5f65259569cc14c6d1e793a5a611db3edeea753d882608203eeea79fd4"
+      }
+    },
+    {
+      "id": "L10-W10",
+      "english": "backpack",
+      "partOfSpeech": "명사",
+      "meaning": "배낭",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W10"
+        ],
+        "changes": [],
+        "sha256": "0319d1ba0b85b1c7ef05cf0df82195816420e01359a4b437182fe977d31db89d"
+      }
+    },
+    {
+      "id": "L10-W11",
+      "english": "sweater",
+      "partOfSpeech": "명사",
+      "meaning": "스웨터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W11"
+        ],
+        "changes": [],
+        "sha256": "58a57148785b9dffd569e0a9a8c5deab0969bb0ada5a79b2a3b04dd89d59cd3f"
+      }
+    },
+    {
+      "id": "L10-W12",
+      "english": "tomato",
+      "partOfSpeech": "명사",
+      "meaning": "토마토",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W12"
+        ],
+        "changes": [],
+        "sha256": "2274a35d5d5ef49785608bf5e8c191eb809709b244b7eaf1ad3f2e68654d63ac"
+      }
+    },
+    {
+      "id": "L10-W13",
+      "english": "calendar",
+      "partOfSpeech": "명사",
+      "meaning": "달력",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W13"
+        ],
+        "changes": [],
+        "sha256": "90d6f8927e1f12fe76ffff2f1b18230c1485ffd8d6972524cb30ffe29d52d9e6"
+      }
+    },
+    {
+      "id": "L10-W14",
+      "english": "cheese",
+      "partOfSpeech": "명사",
+      "meaning": "치즈",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W14"
+        ],
+        "changes": [],
+        "sha256": "21043419815ffb06ce38157fda8f4d85e649c98714cfd7a86a5d1f63c4be8b55"
+      }
+    },
+    {
+      "id": "L10-W15",
+      "english": "butter",
+      "partOfSpeech": "명사",
+      "meaning": "버터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-W15"
+        ],
+        "changes": [],
+        "sha256": "54d17982109002e804874a0355f4247ee486c7b51e4e5a8c02155d97b0f6c1b3"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L10-S01",
+      "english": "I draw well.",
+      "meaning": "나는 그림을 잘 그린다.",
+      "patternId": "L10-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "well",
+          "draw"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G04",
+          "L10-R-W01",
+          "L10-R-W16"
+        ],
+        "changes": [],
+        "sha256": "1eb2dbcb23465bf1b5540ea5461ac46f070d03ff7cc1ec233c557a2ce828aa38"
+      }
+    },
+    {
+      "id": "L10-S02",
+      "english": "You dance well.",
+      "meaning": "너는 춤을 잘 춘다.",
+      "patternId": "L10-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "well",
+          "dance"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G04",
+          "L10-R-W02",
+          "L10-R-W16"
+        ],
+        "changes": [],
+        "sha256": "fe733b461f0c9bd735a5177c0ee00b2ae5d8c5cd4e852524ee1577b4bd650307"
+      }
+    },
+    {
+      "id": "L10-S03",
+      "english": "I boil water.",
+      "meaning": "나는 물을 끓인다.",
+      "patternId": "L10-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "water",
+          "boil"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G06",
+          "L10-R-W04",
+          "L10-R-W17"
+        ],
+        "changes": [],
+        "sha256": "8ace885a15e8191e1b5236af343540cf0cfb401383f67d92a576d9ffa8ec8c0b"
+      }
+    },
+    {
+      "id": "L10-S04",
+      "english": "I cut a tomato.",
+      "meaning": "나는 토마토를 자른다.",
+      "patternId": "L10-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "tomato",
+          "a",
+          "cut"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G05",
+          "L10-R-W05",
+          "L10-R-W12"
+        ],
+        "changes": [],
+        "sha256": "795060ecc015e9a99d7482107e3097a48370035bf1cb0b173510152b5d1243b2"
+      }
+    },
+    {
+      "id": "L10-S05",
+      "english": "I fold my sweater.",
+      "meaning": "나는 내 스웨터를 접는다.",
+      "patternId": "L10-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "sweater",
+          "my",
+          "fold"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G07",
+          "L10-R-G06",
+          "L10-R-W06",
+          "L10-R-W11"
+        ],
+        "changes": [],
+        "sha256": "7e87cbb5e22e1b8e15d7cae41aa9b7dda0e87d57c0b26775195bf9ac16d5ea32"
+      }
+    },
+    {
+      "id": "L10-S06",
+      "english": "You teach music.",
+      "meaning": "너는 음악을 가르친다.",
+      "patternId": "L10-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "music",
+          "teach"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G06",
+          "L10-R-W03",
+          "L10-R-W18"
+        ],
+        "changes": [],
+        "sha256": "b19b8b060ec679c1d9222726ad7e56be24ebea1755a2ab3ee9f58a19638af744"
+      }
+    },
+    {
+      "id": "L10-S07",
+      "english": "You eat cheese.",
+      "meaning": "너는 치즈를 먹는다.",
+      "patternId": "L10-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "cheese",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G06",
+          "L10-R-W19",
+          "L10-R-W14"
+        ],
+        "changes": [],
+        "sha256": "985175c57bcbba1e7991af29ab902bf8f2c9bb6e5bc05970e5bd8666b8657215"
+      }
+    },
+    {
+      "id": "L10-S08",
+      "english": "You carry your backpack.",
+      "meaning": "너는 네 배낭을 들고 다닌다.",
+      "patternId": "L10-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "backpack",
+          "your",
+          "carry"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G07",
+          "L10-R-G06",
+          "L10-R-W07",
+          "L10-R-W10"
+        ],
+        "changes": [],
+        "sha256": "f825eb91cb85520d772425a735bb360c747eae4f840a16e4a0c46014efcc3b94"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L10-E01",
+      "sentenceId": "L10-S01",
+      "text": "평소에 내가 그림을 잘 그린다고 말하는 문장입니다. I 바로 뒤에 일반동사 draw를 기본형 그대로 쓰고, draw 뒤에 부사 well을 붙여 ‘잘’이라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G04",
+          "L10-R-W16"
+        ],
+        "changes": [],
+        "sha256": "905a1fdacb3c5d4020b5de1f76c649a17b6189e07445307d6316691cbac388c5"
+      }
+    },
+    {
+      "id": "L10-E02",
+      "sentenceId": "L10-S02",
+      "text": "상대가 평소에 춤을 잘 춘다고 말하는 문장입니다. You 바로 뒤에 일반동사 dance를 기본형 그대로 쓰고, dance 뒤에 부사 well을 붙여 ‘잘’이라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G04",
+          "L10-R-W16"
+        ],
+        "changes": [],
+        "sha256": "ffad14434534431c04f9509c9556cd47d6d3d5032dd4f9c93aa6d2e30393f6f3"
+      }
+    },
+    {
+      "id": "L10-E03",
+      "sentenceId": "L10-S03",
+      "text": "I 바로 뒤에 일반동사 boil을 기본형 그대로 씁니다. 여기서는 물이라는 액체를 일반적으로 말하므로 셀 수 없는 명사 water를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G08",
+          "L10-R-G06"
+        ],
+        "changes": [],
+        "sha256": "59ca68c3c4239717b7929c75e4bbca279777c4c7cffccfb3df452d8ede18a6f7"
+      }
+    },
+    {
+      "id": "L10-E04",
+      "sentenceId": "L10-S04",
+      "text": "이 강의에서는 평소에 하는 행동을 말하므로 I 뒤에 cut을 현재형으로 씁니다. cut은 기본형과 과거형의 모양이 같습니다. 여기서는 토마토 한 개를 뜻하고 tomato가 자음 소리 /t/로 시작하므로 a tomato라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G05",
+          "L10-R-W05",
+          "L10-R-W12"
+        ],
+        "changes": [
+          "cut은 기본형과 과거형이 같아서 단어 모양만으로는 시제를 구별할 수 없습니다. 이 예문에서는 평소 행동을 말한다는 점을 밝혀 현재형으로 읽는 근거를 줘야 합니다."
+        ],
+        "sha256": "1fb8ef50a6e20f523bdfbb8f6635d7cdcc104f751dd055216940e26bc5d7eebb"
+      }
+    },
+    {
+      "id": "L10-E05",
+      "sentenceId": "L10-S05",
+      "text": "I 바로 뒤에 일반동사 fold를 기본형 그대로 씁니다. sweater 앞의 my는 ‘내’라는 뜻이며, 같은 명사 앞에 my와 a/an을 함께 쓰지 않으므로 여기서는 my sweater라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G07",
+          "L10-R-G06"
+        ],
+        "changes": [],
+        "sha256": "fe81718697ca4b7705c150be23437b2d6f061dadefe526084243659e1937e59f"
+      }
+    },
+    {
+      "id": "L10-E06",
+      "sentenceId": "L10-S06",
+      "text": "You 바로 뒤에 일반동사 teach를 기본형 그대로 씁니다. 여기서 music은 가르치는 과목인 ‘음악’을 뜻합니다. 이 뜻의 music은 셀 수 없는 명사이므로 여기서는 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G06",
+          "L10-R-W03",
+          "L10-R-W18"
+        ],
+        "changes": [
+          "‘음악 전반’은 음악의 모든 분야를 가르친다는 뜻으로 읽힐 수 있습니다. 여기서 music은 가르치는 분야나 과목의 이름입니다."
+        ],
+        "sha256": "f6b8d30e814a5b67731dc4473d0261f2ed69f2cd1b9cc4fdd82cdba28d30ec0c"
+      }
+    },
+    {
+      "id": "L10-E07",
+      "sentenceId": "L10-S07",
+      "text": "You 바로 뒤에 일반동사 eat을 기본형 그대로 씁니다. 여기서는 치즈라는 음식을 일반적으로 말하므로 셀 수 없는 명사 cheese를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G06",
+          "L10-R-W14"
+        ],
+        "changes": [],
+        "sha256": "1866bdee3890dd4ab29d65c2473f0a6ea76304cb501b940ee710e4ffc5320458"
+      }
+    },
+    {
+      "id": "L10-E08",
+      "sentenceId": "L10-S08",
+      "text": "You 바로 뒤에 일반동사 carry를 기본형 그대로 씁니다. backpack 앞의 your는 ‘네’라는 뜻이며, 같은 명사 앞에 your와 a/an을 함께 쓰지 않으므로 여기서는 your backpack이라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L10-R-G01",
+          "L10-R-G07",
+          "L10-R-G06"
+        ],
+        "changes": [],
+        "sha256": "f39b724f00aa85a102c6bba6a7d8a3a2ab4e41bcd43a49e42c0933846907a8cf"
+      }
+    }
+  ]
+}
