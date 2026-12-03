@@ -227,9 +227,21 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
 .button-link:hover {
   background: var(--accent-wash);
 }
+.secondary-btn:disabled {
+  opacity: .6;
+}
 .button-link:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+.skip-words {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.skip-error-banner {
+  margin-bottom: 0;
 }
 
 .banner .secondary-btn {

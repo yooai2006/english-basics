@@ -14,7 +14,9 @@ import { createFetchApiClient } from './api.ts';
 import type { ApiClient } from './api.ts';
 import {
   canConfirmAnswer,
+  canShowSkipWords,
   clientReducer,
+  getUnansweredWordQuestions,
   hasUnsavedAnswer,
   initialClientState,
   createExportGuard,
@@ -22,6 +24,7 @@ import {
   runExportRecords,
   runLoadState,
   runReturnHome,
+  runSkipWords,
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
@@ -534,6 +537,111 @@ function Arrangement({
   );
 }
 
+function SkipWordsConfirmDialog({
+  wordCount,
+  onConfirm,
+  onCancel,
+  returnFocusTo,
+}: {
+  wordCount: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+  returnFocusTo: RefObject<HTMLButtonElement | null>;
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const confirmedRef = useRef(false);
+
+  useEffect(() => {
+    const returnEl = returnFocusTo.current;
+    cancelRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCancel();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = [cancelRef.current, confirmRef.current].filter(
+          (el): el is HTMLButtonElement => el !== null && !el.disabled,
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !focusables.includes(document.activeElement as HTMLButtonElement)
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !focusables.includes(document.activeElement as HTMLButtonElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (!confirmedRef.current) {
+        returnEl?.focus();
+      }
+    };
+  }, [onCancel, returnFocusTo]);
+
+  return (
+    <div
+      className="dialog-backdrop"
+      role="presentation"
+      onClick={onCancel}
+    >
+      <div
+        className="dialog panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="skip-words-dialog-title"
+        aria-describedby="skip-words-dialog-desc"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="skip-words-dialog-title">단어 건너뛰고 문장으로</h2>
+        <p id="skip-words-dialog-desc">
+          오늘 새 단어 {wordCount}개를 아는 것으로 기록하고 문장으로 넘어갈까요? 건너뛴 단어는 내일
+          복습에 나와요.
+        </p>
+        <div className="dialog-actions">
+          <button
+            ref={cancelRef}
+            type="button"
+            className="exit"
+            onClick={onCancel}
+          >
+            취소
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            className="primary"
+            onClick={() => {
+              if (confirmedRef.current) return;
+              confirmedRef.current = true;
+              onConfirm();
+            }}
+          >
+            건너뛰기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Study({
   state,
   heading,
@@ -541,6 +649,7 @@ function Study({
   speech,
   speechAvailable,
   onSubmit,
+  onSkipWords,
   onRetryDeletedSync,
 }: {
   state: ActiveClientState;
@@ -549,6 +658,7 @@ function Study({
   speech: SpeechController;
   speechAvailable: boolean;
   onSubmit: () => void;
+  onSkipWords: () => void;
   onRetryDeletedSync: () => void;
 }) {
   const { label, current, total } = stepProgress(state.queue, state.index, state.round);
@@ -558,6 +668,9 @@ function Study({
   const feedbackRef = useRef<HTMLDivElement>(null);
   const actionBar = useRef<HTMLDivElement>(null);
   const lockedAt = useRef<{ key: string; time: number } | null>(null);
+  const skipTriggerRef = useRef<HTMLButtonElement>(null);
+  const [showSkipDialog, setShowSkipDialog] = useState(false);
+  const handleCancelSkipDialog = useCallback(() => setShowSkipDialog(false), []);
 
   const question = isQuestion(step);
   const answered = state.feedback !== null;
@@ -567,6 +680,12 @@ function Study({
     state.pendingAttempt !== null ||
     state.deletedSyncError !== null;
   const allowNext = !question || answered;
+  const showSkipButton = state.skipStatus === 'idle' && canShowSkipWords(state);
+  const skipWordCount = getUnansweredWordQuestions(state.session).length;
+  const showSkipArea =
+    showSkipButton ||
+    state.skipStatus === 'saving' ||
+    (state.skipStatus === 'error' && !state.authError);
 
   const speakable = speechAvailable ? speakableTextForStep(step, answered) : null;
   const promptSpeakable =
@@ -579,6 +698,7 @@ function Study({
       : null;
 
   useEffect(() => {
+    setShowSkipDialog(false);
     speech.stop();
     return () => {
       speech.stop();
@@ -705,6 +825,47 @@ function Study({
             />
           )}
         </div>
+        {showSkipArea && (
+          <div className="skip-words">
+            {state.skipStatus === 'saving' ? (
+              <div role="status" aria-live="polite">
+                <button type="button" className="secondary-btn" disabled>
+                  {state.skipProgress
+                    ? `단어 기록 저장 중... (${state.skipProgress.done} / ${state.skipProgress.total})`
+                    : '단어 기록 저장 중...'}
+                </button>
+              </div>
+            ) : state.skipStatus === 'error' ? (
+              <div role="alert" className="banner danger skip-error-banner">
+                <p>{state.skipErrorMessage ?? '단어 건너뛰기를 저장하지 못했어요.'}</p>
+                {state.skipProgress && state.skipProgress.done > 0 && (
+                  <p>
+                    이미 저장된 {state.skipProgress.done}개는 그대로 두고 남은 단어부터 이어서
+                    저장해요.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  disabled={state.deletedSyncError !== null}
+                  onClick={onSkipWords}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ) : (
+              <button
+                ref={skipTriggerRef}
+                type="button"
+                className="secondary-btn"
+                disabled={state.deletedSyncError !== null || state.authError !== null}
+                onClick={() => setShowSkipDialog(true)}
+              >
+                단어 건너뛰고 문장으로
+              </button>
+            )}
+          </div>
+        )}
         <div role="status" aria-atomic="true" className="feedback-space">
           {question && state.saveStatus === 'error' && !state.authError && (
             <div ref={feedbackRef} className="feedback incorrect">
@@ -748,7 +909,12 @@ function Study({
             ref={confirm}
             className="primary"
             type="button"
-            disabled={state.deletedSyncError !== null || (!allowNext && !canConfirmAnswer(state))}
+            disabled={
+              state.deletedSyncError !== null ||
+              state.skipStatus !== 'idle' ||
+              state.skipPendingAttempt !== null ||
+              (!allowNext && !canConfirmAnswer(state))
+            }
             onKeyDown={(event) => {
               if (event.repeat) event.preventDefault();
             }}
@@ -769,6 +935,18 @@ function Study({
           </button>
         </div>
       </div>
+      {showSkipDialog && showSkipButton && (
+        <SkipWordsConfirmDialog
+          wordCount={skipWordCount}
+          returnFocusTo={skipTriggerRef}
+          onCancel={handleCancelSkipDialog}
+          onConfirm={() => {
+            setShowSkipDialog(false);
+            speech.stop();
+            onSkipWords();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -924,6 +1102,7 @@ export function App({
   stateRef.current = state;
   const unmountedRef = useRef(false);
   const exportGuardRef = useRef(createExportGuard());
+  const skipInFlightEntryRef = useRef<number | null>(null);
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -1092,6 +1271,20 @@ export function App({
                   isCancelled: () => unmountedRef.current,
                 })
               }
+              onSkipWords={() => {
+                const entryId = state.entryId;
+                if (skipInFlightEntryRef.current === entryId) return;
+                skipInFlightEntryRef.current = entryId;
+                void runSkipWords(state, api, dispatch, undefined, {
+                  getCurrentState: () => stateRef.current,
+                  nextRequestId,
+                  isCancelled: () => unmountedRef.current,
+                }).finally(() => {
+                  if (skipInFlightEntryRef.current === entryId) {
+                    skipInFlightEntryRef.current = null;
+                  }
+                });
+              }}
               onRetryDeletedSync={() =>
                 void runSyncAfterDeletedSession(
                   state,

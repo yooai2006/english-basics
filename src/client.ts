@@ -1,4 +1,4 @@
-import { deriveSessionProgress, isQuestion } from '../shared/learning.ts';
+import { deriveSessionProgress, expectedChoiceAnswer, isQuestion } from '../shared/learning.ts';
 import type {
   AnswerResponsePayload,
   AnswerValue,
@@ -6,6 +6,7 @@ import type {
   ExportRecordsPayload,
   SessionPayload,
   Step,
+  WordQuestion,
 } from '../shared/types.ts';
 import type { ApiClient } from './api.ts';
 
@@ -39,6 +40,10 @@ export type ActiveClientState = ClientMeta & {
   saveStatus: 'idle' | 'saving' | 'error';
   saveErrorMessage: string | null;
   pendingAttempt: PendingAttempt | null;
+  skipStatus: 'idle' | 'saving' | 'error';
+  skipErrorMessage: string | null;
+  skipPendingAttempt: PendingAttempt | null;
+  skipProgress: { done: number; total: number } | null;
   deletedSyncError: string | null;
   notice: string | null;
   authError: { unsaved: boolean } | null;
@@ -124,6 +129,39 @@ export type ClientAction =
       | { type: 'save_not_found_error'; entryId: number; answerId: string; message: string }
       | { type: 'save_not_found_unauthorized'; entryId: number; answerId: string }
       | { type: 'save_unauthorized'; entryId: number; answerId: string }
+      | { type: 'skip_words_start'; entryId: number; done: number; total: number }
+      | { type: 'skip_words_attempt'; entryId: number; attempt: PendingAttempt }
+      | {
+          type: 'skip_words_progress';
+          entryId: number;
+          answerId: string;
+          data: AnswerResponsePayload;
+          done: number;
+          total: number;
+        }
+      | {
+          type: 'skip_words_error';
+          entryId: number;
+          attempt: PendingAttempt | null;
+          message?: string;
+        }
+      | {
+          type: 'skip_words_conflict';
+          entryId: number;
+          answerId: string;
+          appState: AppStatePayload;
+          message: string;
+        }
+      | {
+          type: 'skip_words_not_found_ok';
+          entryId: number;
+          answerId: string;
+          appState: AppStatePayload;
+        }
+      | { type: 'skip_words_not_found_error'; entryId: number; answerId: string; message: string }
+      | { type: 'skip_words_not_found_unauthorized'; entryId: number; answerId: string }
+      | { type: 'skip_words_unauthorized'; entryId: number; answerId: string }
+      | { type: 'skip_words_complete'; entryId: number }
       | { type: 'next' }
     ));
 
@@ -172,14 +210,74 @@ export function enterActiveSession(
     saveStatus: 'idle',
     saveErrorMessage: null,
     pendingAttempt: null,
+    skipStatus: 'idle',
+    skipErrorMessage: null,
+    skipPendingAttempt: null,
+    skipProgress: null,
     deletedSyncError: null,
     notice,
     authError: null,
   };
 }
 
+export function getUnansweredWordQuestions(session: SessionPayload): WordQuestion[] {
+  const answeredSlots = new Set(session.answers.map((answer) => answer.slot));
+  return session.plan.steps.filter(
+    (step): step is WordQuestion => step.kind === 'word' && !answeredSlots.has(step.slot),
+  );
+}
+
+export function correctWordOptionIndex(question: WordQuestion): number {
+  return question.options.indexOf(expectedChoiceAnswer(question));
+}
+
+export function canShowSkipWords(state: ActiveClientState): boolean {
+  if (state.round !== 0) return false;
+  const step = state.queue[state.index];
+  if (!step || step.kind !== 'study') return false;
+  const firstStudyIndex = state.queue.findIndex((item) => item.kind === 'study');
+  if (firstStudyIndex === -1 || state.index !== firstStudyIndex) return false;
+  const wordQuestions = state.session.plan.steps.filter(
+    (item): item is WordQuestion => item.kind === 'word',
+  );
+  if (wordQuestions.length === 0) return false;
+  const answeredSlots = new Set(state.session.answers.map((answer) => answer.slot));
+  if (wordQuestions.some((question) => answeredSlots.has(question.slot))) return false;
+  if (
+    state.session.plan.steps.some(
+      (item) => item.kind === 'review' && !answeredSlots.has(item.slot),
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function canRunSkipWords(state: ActiveClientState): boolean {
+  if (state.skipStatus === 'saving' || state.deletedSyncError !== null) {
+    return false;
+  }
+  if (state.skipStatus === 'error') {
+    const answeredSlots = new Set(state.session.answers.map((answer) => answer.slot));
+    const hasUnansweredReview = state.session.plan.steps.some(
+      (item) => item.kind === 'review' && !answeredSlots.has(item.slot),
+    );
+    return (
+      state.round === 0 &&
+      !hasUnansweredReview &&
+      getUnansweredWordQuestions(state.session).length > 0
+    );
+  }
+  return canShowSkipWords(state);
+}
+
 export function canConfirmAnswer(state: ActiveClientState): boolean {
-  if (state.feedback !== null || state.saveStatus === 'saving' || state.deletedSyncError !== null) {
+  if (
+    state.feedback !== null ||
+    state.saveStatus === 'saving' ||
+    state.skipStatus !== 'idle' ||
+    state.deletedSyncError !== null
+  ) {
     return false;
   }
   if (state.pendingAttempt !== null) return true;
@@ -190,6 +288,7 @@ export function canConfirmAnswer(state: ActiveClientState): boolean {
 }
 
 export function hasUnsavedAnswer(state: ActiveClientState): boolean {
+  if (state.skipStatus !== 'idle' || state.skipPendingAttempt !== null) return true;
   if (state.feedback !== null) return false;
   const step = state.queue[state.index];
   if (!step || !isQuestion(step)) return false;
@@ -268,6 +367,38 @@ function matchesEntryAndAnswer(
     stepKey(state) === action.key &&
     state.pendingAttempt !== null &&
     state.pendingAttempt.answerId === action.answerId
+  );
+}
+
+function matchesPendingSkip(
+  state: ActiveClientState,
+  action: { key: string; entryId: number; answerId?: string },
+): boolean {
+  if (
+    state.entryId !== action.entryId ||
+    stepKey(state) !== action.key ||
+    state.skipStatus !== 'saving'
+  ) {
+    return false;
+  }
+  if (action.answerId !== undefined) {
+    return (
+      state.skipPendingAttempt !== null &&
+      state.skipPendingAttempt.answerId === action.answerId
+    );
+  }
+  return true;
+}
+
+function matchesSkipEntryAndAnswer(
+  state: ActiveClientState,
+  action: { key: string; entryId: number; answerId: string },
+): boolean {
+  return (
+    state.entryId === action.entryId &&
+    stepKey(state) === action.key &&
+    state.skipPendingAttempt !== null &&
+    state.skipPendingAttempt.answerId === action.answerId
   );
 }
 
@@ -684,7 +815,149 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         saveErrorMessage: null,
         authError: { unsaved: hasUnsavedAnswer(state) },
       };
+    case 'skip_words_start': {
+      if (
+        state.entryId !== action.entryId ||
+        state.skipStatus === 'saving' ||
+        state.deletedSyncError !== null
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        skipStatus: 'saving',
+        skipErrorMessage: null,
+        skipProgress: { done: action.done, total: action.total },
+        deletedSyncError: null,
+        notice: null,
+        authError: null,
+      };
+    }
+    case 'skip_words_attempt': {
+      if (!matchesPendingSkip(state, action)) return state;
+      return {
+        ...state,
+        skipPendingAttempt: action.attempt,
+      };
+    }
+    case 'skip_words_progress': {
+      if (!matchesPendingSkip(state, action)) return state;
+      const updatedAppState: AppStatePayload = action.data.completedState
+        ? action.data.completedState
+        : {
+            ...state.appState,
+            session: action.data.session,
+            nextReview: action.data.nextReview ?? state.appState.nextReview,
+          };
+      return {
+        ...state,
+        appState: updatedAppState,
+        session: action.data.session,
+        skipPendingAttempt: null,
+        skipProgress: { done: action.done, total: action.total },
+      };
+    }
+    case 'skip_words_error': {
+      if (
+        !matchesPendingSkip(state, {
+          key: action.key,
+          entryId: action.entryId,
+          answerId: action.attempt?.answerId,
+        })
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        skipStatus: 'error',
+        skipErrorMessage: action.message ?? null,
+        skipPendingAttempt: action.attempt,
+      };
+    }
+    case 'skip_words_conflict': {
+      if (!matchesPendingSkip(state, action)) return state;
+      return applyConflictState(action.appState, action.message, state.entryId + 1);
+    }
+    case 'skip_words_not_found_ok': {
+      if (!matchesSkipEntryAndAnswer(state, action)) return state;
+      return {
+        view: 'home',
+        entryId: state.entryId + 1,
+        pendingLoadId: null,
+        pendingStartId: null,
+        appState: action.appState,
+        starting: false,
+        error: null,
+        notice: DELETED_SESSION_NOTICE,
+        authError: false,
+      };
+    }
+    case 'skip_words_not_found_error': {
+      if (!matchesSkipEntryAndAnswer(state, action)) return state;
+      return {
+        ...state,
+        skipStatus: 'idle',
+        deletedSyncError: action.message,
+      };
+    }
+    case 'skip_words_not_found_unauthorized': {
+      if (!matchesSkipEntryAndAnswer(state, action)) return state;
+      return {
+        ...state,
+        skipStatus: 'idle',
+        authError: { unsaved: hasUnsavedAnswer(state) },
+      };
+    }
+    case 'skip_words_unauthorized': {
+      if (!matchesPendingSkip(state, action)) return state;
+      return {
+        ...state,
+        skipStatus: 'error',
+        skipErrorMessage: null,
+        authError: { unsaved: hasUnsavedAnswer(state) },
+      };
+    }
+    case 'skip_words_complete': {
+      if (!matchesPendingSkip(state, action)) return state;
+      const derived = deriveSessionProgress(state.session.plan, state.session.answers);
+      if (derived.completed || state.session.status === 'completed') {
+        return {
+          view: 'complete',
+          entryId: state.entryId + 1,
+          pendingLoadId: null,
+          pendingStartId: null,
+          appState: state.appState,
+          session: state.session,
+          notice: null,
+        };
+      }
+      return {
+        ...state,
+        queue: derived.queue,
+        index: derived.resumeIndex,
+        round: derived.round,
+        choiceIndex: null,
+        selected: [],
+        feedback: null,
+        saveStatus: 'idle',
+        saveErrorMessage: null,
+        pendingAttempt: null,
+        skipStatus: 'idle',
+        skipErrorMessage: null,
+        skipPendingAttempt: null,
+        skipProgress: null,
+        deletedSyncError: null,
+        authError: null,
+      };
+    }
     case 'next': {
+      if (
+        state.skipStatus !== 'idle' ||
+        state.skipPendingAttempt !== null ||
+        state.deletedSyncError !== null
+      ) {
+        return state;
+      }
       if (isQuestion(step) && state.feedback === null) return state;
       if (!isQuestion(step)) {
         if (state.index + 1 < state.queue.length) {
@@ -696,8 +969,12 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
             feedback: null,
             saveStatus: 'idle',
             saveErrorMessage: null,
-            deletedSyncError: null,
             pendingAttempt: null,
+            skipStatus: 'idle',
+            skipErrorMessage: null,
+            skipPendingAttempt: null,
+            skipProgress: null,
+            deletedSyncError: null,
             authError: null,
           };
         }
@@ -724,8 +1001,12 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         feedback: null,
         saveStatus: 'idle',
         saveErrorMessage: null,
-        deletedSyncError: null,
         pendingAttempt: null,
+        skipStatus: 'idle',
+        skipErrorMessage: null,
+        skipPendingAttempt: null,
+        skipProgress: null,
+        deletedSyncError: null,
         authError: null,
       };
     }
@@ -803,19 +1084,241 @@ export async function runSyncAfterDeletedSession(
   dispatch: (action: ClientAction) => void,
   isCancelled: () => boolean = () => false,
 ): Promise<void> {
-  if (!state.pendingAttempt) return;
+  const pending = state.pendingAttempt ?? state.skipPendingAttempt;
+  if (!pending) return;
+  const isSkip = state.pendingAttempt === null && state.skipPendingAttempt !== null;
   const key = stepKey(state);
   const entryId = state.entryId;
-  const answerId = state.pendingAttempt.answerId;
+  const answerId = pending.answerId;
   const fresh = await api.getState();
   if (isCancelled()) return;
   if (fresh.kind === 'ok') {
-    dispatch({ type: 'save_not_found_ok', key, entryId, answerId, appState: fresh.state });
+    dispatch({
+      type: isSkip ? 'skip_words_not_found_ok' : 'save_not_found_ok',
+      key,
+      entryId,
+      answerId,
+      appState: fresh.state,
+    });
   } else if (fresh.kind === 'unauthorized') {
-    dispatch({ type: 'save_not_found_unauthorized', key, entryId, answerId });
+    dispatch({
+      type: isSkip ? 'skip_words_not_found_unauthorized' : 'save_not_found_unauthorized',
+      key,
+      entryId,
+      answerId,
+    });
   } else {
-    dispatch({ type: 'save_not_found_error', key, entryId, answerId, message: fresh.message });
+    dispatch({
+      type: isSkip ? 'skip_words_not_found_error' : 'save_not_found_error',
+      key,
+      entryId,
+      answerId,
+      message: fresh.message,
+    });
   }
+}
+
+async function refreshHomeAfterLeave(
+  api: ApiClient,
+  dispatch: (action: ClientAction) => void,
+  entryId: number,
+  hooks?: SubmitAnswerHooks,
+): Promise<void> {
+  if (!hooks) return;
+  const current = hooks.getCurrentState();
+  if (
+    hooks.isCancelled?.() ||
+    current.entryId === entryId ||
+    current.view !== 'home' ||
+    current.starting
+  ) {
+    return;
+  }
+  const homeEntryId = current.entryId;
+  const refreshId = hooks.nextRequestId();
+  dispatch({ type: 'home_refresh_start', requestId: refreshId, homeEntryId });
+  const fresh = await api.getState();
+  if (hooks.isCancelled?.()) return;
+  if (fresh.kind === 'ok') {
+    dispatch({ type: 'home_refresh_ok', requestId: refreshId, homeEntryId, appState: fresh.state });
+  } else {
+    dispatch({ type: 'home_refresh_end', requestId: refreshId, homeEntryId });
+  }
+}
+
+export async function runSkipWords(
+  state: ActiveClientState,
+  api: ApiClient,
+  dispatch: (action: ClientAction) => void,
+  generateId: () => string = () => crypto.randomUUID(),
+  hooks?: SubmitAnswerHooks,
+): Promise<void> {
+  if (!canRunSkipWords(state)) return;
+  const totalWords = state.session.plan.steps.filter(
+    (step): step is WordQuestion => step.kind === 'word',
+  ).length;
+  const remaining = getUnansweredWordQuestions(state.session);
+  if (remaining.length === 0) return;
+
+  const key = stepKey(state);
+  const entryId = state.entryId;
+  const sessionId = state.session.sessionId;
+  let done = totalWords - remaining.length;
+  let reusableAttempt = state.skipPendingAttempt;
+
+  dispatch({
+    type: 'skip_words_start',
+    key,
+    entryId,
+    done,
+    total: totalWords,
+  });
+
+  for (const question of remaining) {
+    if (hooks?.isCancelled?.()) return;
+    if (hooks) {
+      const current = hooks.getCurrentState();
+      if (
+        current.view !== 'active' ||
+        current.entryId !== entryId ||
+        stepKey(current) !== key
+      ) {
+        await refreshHomeAfterLeave(api, dispatch, entryId, hooks);
+        return;
+      }
+    }
+
+    const correctIndex = correctWordOptionIndex(question);
+    if (correctIndex < 0) {
+      dispatch({
+        type: 'skip_words_error',
+        key,
+        entryId,
+        attempt: null,
+        message: '정답 정보를 찾지 못했어요.',
+      });
+      return;
+    }
+
+    const attempt: PendingAttempt =
+      reusableAttempt && reusableAttempt.slot === question.slot
+        ? reusableAttempt
+        : {
+            slot: question.slot,
+            answerId: generateId(),
+            response: correctIndex,
+          };
+    reusableAttempt = null;
+
+    dispatch({
+      type: 'skip_words_attempt',
+      key,
+      entryId,
+      attempt,
+    });
+
+    const result = await api.submitAnswer({
+      sessionId,
+      slot: attempt.slot,
+      answerId: attempt.answerId,
+      response: attempt.response,
+    });
+
+    if (hooks?.isCancelled?.()) return;
+
+    if (hooks) {
+      const current = hooks.getCurrentState();
+      if (
+        current.view !== 'active' ||
+        current.entryId !== entryId ||
+        stepKey(current) !== key
+      ) {
+        if (result.kind !== 'unauthorized') {
+          await refreshHomeAfterLeave(api, dispatch, entryId, hooks);
+        }
+        return;
+      }
+    }
+
+    switch (result.kind) {
+      case 'ok':
+        done += 1;
+        dispatch({
+          type: 'skip_words_progress',
+          key,
+          entryId,
+          answerId: attempt.answerId,
+          data: result.data,
+          done,
+          total: totalWords,
+        });
+        break;
+      case 'conflict':
+        dispatch({
+          type: 'skip_words_conflict',
+          key,
+          entryId,
+          answerId: attempt.answerId,
+          appState: result.state,
+          message: result.message,
+        });
+        return;
+      case 'not_found': {
+        const fresh = await api.getState();
+        if (hooks?.isCancelled?.()) return;
+        if (fresh.kind === 'ok') {
+          dispatch({
+            type: 'skip_words_not_found_ok',
+            key,
+            entryId,
+            answerId: attempt.answerId,
+            appState: fresh.state,
+          });
+        } else if (fresh.kind === 'unauthorized') {
+          dispatch({
+            type: 'skip_words_not_found_unauthorized',
+            key,
+            entryId,
+            answerId: attempt.answerId,
+          });
+        } else {
+          dispatch({
+            type: 'skip_words_not_found_error',
+            key,
+            entryId,
+            answerId: attempt.answerId,
+            message: fresh.message,
+          });
+        }
+        return;
+      }
+      case 'unauthorized':
+        dispatch({
+          type: 'skip_words_unauthorized',
+          key,
+          entryId,
+          answerId: attempt.answerId,
+        });
+        return;
+      case 'service_unavailable':
+      case 'error':
+        dispatch({
+          type: 'skip_words_error',
+          key,
+          entryId,
+          attempt,
+          message: result.message,
+        });
+        return;
+    }
+  }
+
+  if (hooks?.isCancelled?.()) return;
+  dispatch({
+    type: 'skip_words_complete',
+    key,
+    entryId,
+  });
 }
 
 export async function runSubmitAnswer(
@@ -915,26 +1418,7 @@ export async function runSubmitAnswer(
   }
 
   // If the user exited to Home while this save was in flight and is still on Home, silently refresh Home.
-  if (!hooks) return;
-  const current = hooks.getCurrentState();
-  if (
-    hooks.isCancelled?.() ||
-    current.entryId === entryId ||
-    current.view !== 'home' ||
-    current.starting
-  ) {
-    return;
-  }
-  const homeEntryId = current.entryId;
-  const refreshId = hooks.nextRequestId();
-  dispatch({ type: 'home_refresh_start', requestId: refreshId, homeEntryId });
-  const fresh = await api.getState();
-  if (hooks.isCancelled?.()) return;
-  if (fresh.kind === 'ok') {
-    dispatch({ type: 'home_refresh_ok', requestId: refreshId, homeEntryId, appState: fresh.state });
-  } else {
-    dispatch({ type: 'home_refresh_end', requestId: refreshId, homeEntryId });
-  }
+  await refreshHomeAfterLeave(api, dispatch, entryId, hooks);
 }
 
 /**

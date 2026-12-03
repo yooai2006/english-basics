@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSessionPlan } from '../shared/learning.ts';
+import { buildSessionPlan, validateAndGradeAnswer } from '../shared/learning.ts';
 import type {
   AnswerRequestPayload,
   AppStatePayload,
@@ -8,6 +8,8 @@ import type {
   Lesson,
   SessionPayload,
   Word,
+  WordProgressRecord,
+  WordQuestion,
 } from '../shared/types.ts';
 import {
   createFetchApiClient,
@@ -16,6 +18,7 @@ import {
 } from '../src/api.ts';
 import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
 import {
+  canShowSkipWords,
   clientReducer,
   createExportGuard,
   CONFLICT_NOTICE,
@@ -28,6 +31,7 @@ import {
   runExportRecords,
   runLoadState,
   runReturnHome,
+  runSkipWords,
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
@@ -1346,4 +1350,608 @@ test('기록 삭제: 설정을 나갔다 들어와 삭제해도 진행 중이던
   // A download started after the delete still works.
   const fresh = guard.begin();
   assert.equal(fresh(), false);
+});
+
+function makeStateWithReviewsAndLesson(
+  reviewCount: number,
+  lesson: Lesson | null = sampleLesson,
+  answers: SessionPayload['answers'] = [],
+): AppStatePayload {
+  const reviewWords: Word[] = Array.from({ length: reviewCount }, (_, i) => ({
+    id: 'L00-W0' + (i + 1),
+    english: 'rev' + (i + 1),
+    meaning: '복습뜻' + (i + 1),
+  }));
+  const reviews: Array<{ progress: WordProgressRecord; word: Word }> = reviewWords.map((word) => ({
+    word,
+    progress: {
+      wordId: word.id,
+      stage: 0,
+      mastered: false,
+      nextReviewDay: '2026-12-01',
+      reviewCount: 0,
+    },
+  }));
+  const plan = buildSessionPlan({
+    reviews,
+    lesson,
+    pools: {
+      dueWords: reviewWords,
+      learnedWords: reviewWords,
+      allWords: [...reviewWords, ...words],
+    },
+    random: () => 0.5,
+  });
+  return {
+    today: '2026-12-01',
+    dueReviewCount: reviewCount,
+    totalDueReviewCount: reviewCount,
+    nextLesson: lesson
+      ? {
+          number: lesson.number,
+          title: lesson.title,
+          wordCount: lesson.words.length,
+          sentenceCount: lesson.sentences.length,
+        }
+      : null,
+    nextLessonSkippedByReviews: false,
+    masteredWordCount: 0,
+    completedLessonCount: 0,
+    totalLessonCount: 1,
+    nextReview: null,
+    logoutUrl: null,
+    session: {
+      sessionId: 'sess-skip-1',
+      day: '2026-12-01',
+      status: 'active',
+      startedAt: 1000,
+      lastActivityAt: 1000,
+      completedAt: null,
+      durationSeconds: null,
+      lessonCompletedAt: null,
+      plan,
+      answers,
+    },
+  };
+}
+
+test('단어 건너뛰기(1)(5): 정답 option index로 plan 순서대로 하나씩 전송하고 완료 후 첫 pattern 단계로 이동한다', async () => {
+  const baseWithReview = makeStateWithReviewsAndLesson(1);
+  const reviewStep = baseWithReview.session!.plan.steps[0];
+  assert.equal(reviewStep.kind, 'review');
+
+  // Review is already answered; user lands on the first study card.
+  const reviewAnswer = {
+    slot: reviewStep.slot,
+    answerId: '00000000-0000-4000-8000-000000000000',
+    correct: true,
+    answeredAt: 1500,
+  };
+  const appState = makeStateWithReviewsAndLesson(1, sampleLesson, [reviewAnswer]);
+  let state: ClientState = enterActiveSession(appState, appState.session!);
+  const current = (): ClientState => state;
+  assert.equal(state.view, 'active');
+  assert.equal(state.queue[state.index].kind, 'study');
+  assert.equal(canShowSkipWords(state), true);
+
+  const expectedWordQuestions = state.session.plan.steps.filter(
+    (step): step is WordQuestion => step.kind === 'word',
+  );
+  assert.equal(expectedWordQuestions.length, 6);
+
+  const sentPayloads: AnswerRequestPayload[] = [];
+  let inFlight = 0;
+  let maxConcurrent = 0;
+  let serverAnswers = [...appState.session!.answers];
+  let resolveFirst!: (value: AnswerApiResult) => void;
+
+  const api = makeMockApi({
+    submitAnswer(payload) {
+      inFlight += 1;
+      maxConcurrent = Math.max(maxConcurrent, inFlight);
+      sentPayloads.push(payload);
+
+      const question = expectedWordQuestions[sentPayloads.length - 1];
+      const graded = validateAndGradeAnswer(question, payload.response);
+      assert.deepEqual(graded, { valid: true, correct: true });
+
+      serverAnswers = [
+        ...serverAnswers,
+        {
+          slot: payload.slot,
+          answerId: payload.answerId,
+          correct: true,
+          answeredAt: 2000 + sentPayloads.length,
+        },
+      ];
+
+      if (sentPayloads.length === 1) {
+        return new Promise<AnswerApiResult>((resolve) => {
+          resolveFirst = (res) => {
+            inFlight -= 1;
+            resolve(res);
+          };
+        });
+      }
+      inFlight -= 1;
+      return Promise.resolve({
+        kind: 'ok',
+        data: {
+          correct: true,
+          session: { ...appState.session!, answers: serverAnswers },
+          nextReview: null,
+          completedState: null,
+        },
+      });
+    },
+  });
+
+  let idSeq = 0;
+  const genId = () => `10000000-0000-4000-8000-${String(++idSeq).padStart(12, '0')}`;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+
+  const skipPromise = runSkipWords(state, api, dispatch, genId);
+  const whileSaving = current();
+  assert.equal(whileSaving.view, 'active');
+  assert.equal(whileSaving.skipStatus, 'saving');
+  assert.equal(hasUnsavedAnswer(whileSaving), true);
+  assert.equal(sentPayloads.length, 1);
+
+  // Duplicate trigger while saving must be ignored.
+  await runSkipWords(whileSaving, api, dispatch, genId);
+  assert.equal(sentPayloads.length, 1);
+
+  // Cannot advance with next while saving.
+  assert.equal(clientReducer(whileSaving, { type: 'next', key: stepKey(whileSaving) }), whileSaving);
+
+  // Finish the first request so remaining 5 proceed strictly sequentially.
+  resolveFirst({
+    kind: 'ok',
+    data: {
+      correct: true,
+      session: { ...appState.session!, answers: serverAnswers },
+      nextReview: null,
+      completedState: null,
+    },
+  });
+  await skipPromise;
+
+  assert.equal(maxConcurrent, 1);
+  assert.deepEqual(
+    sentPayloads.map((p) => p.slot),
+    expectedWordQuestions.map((q) => q.slot),
+  );
+  assert.equal(new Set(sentPayloads.map((p) => p.answerId)).size, expectedWordQuestions.length);
+
+  // Moves directly to the first pattern card and clears skip status.
+  const doneState = current();
+  assert.equal(doneState.view, 'active');
+  assert.equal(doneState.round, 0);
+  assert.equal(doneState.skipStatus, 'idle');
+  assert.equal(doneState.skipErrorMessage, null);
+  assert.equal(doneState.skipPendingAttempt, null);
+  assert.equal(doneState.skipProgress, null);
+  assert.equal(hasUnsavedAnswer(doneState), false);
+  const firstPatternIndex = doneState.session.plan.steps.findIndex((step) => step.kind === 'pattern');
+  assert.equal(doneState.index, firstPatternIndex);
+  assert.equal(doneState.queue[doneState.index].kind, 'pattern');
+
+  // Reloading / resuming on another device lands on the exact same first pattern card.
+  const resumed = enterActiveSession(doneState.appState, doneState.session);
+  assert.equal(resumed.view, 'active');
+  assert.equal(resumed.index, firstPatternIndex);
+  assert.equal(resumed.queue[resumed.index].kind, 'pattern');
+});
+
+test('단어 건너뛰기(2): 중간 실패 시 멈추고 이미 저장된 답은 유지하며, 다시 시도하면 남은 것부터 이어서 전송한다', async () => {
+  const appState = makeStateWithSession();
+  let state: ClientState = enterActiveSession(appState, appState.session!);
+  const current = (): ClientState => state;
+  assert.equal(state.view, 'active');
+
+  const wordQuestions = state.session.plan.steps.filter(
+    (step): step is WordQuestion => step.kind === 'word',
+  );
+  assert.equal(wordQuestions.length, 6);
+
+  const sentPayloads: AnswerRequestPayload[] = [];
+  let savedAnswers: SessionPayload['answers'] = [];
+  let shouldFailThird = true;
+
+  const api = makeMockApi({
+    async submitAnswer(payload) {
+      sentPayloads.push(payload);
+      if (shouldFailThird && payload.slot === wordQuestions[2].slot) {
+        shouldFailThird = false;
+        return { kind: 'service_unavailable', message: SERVICE_UNAVAILABLE_MESSAGE };
+      }
+      savedAnswers = [
+        ...savedAnswers,
+        {
+          slot: payload.slot,
+          answerId: payload.answerId,
+          correct: true,
+          answeredAt: 3000 + sentPayloads.length,
+        },
+      ];
+      return {
+        kind: 'ok',
+        data: {
+          correct: true,
+          session: { ...appState.session!, answers: savedAnswers },
+          nextReview: null,
+          completedState: null,
+        },
+      };
+    },
+  });
+
+  let idSeq = 0;
+  const genId = () => `20000000-0000-4000-8000-${String(++idSeq).padStart(12, '0')}`;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+
+  // First run: W1, W2 succeed, W3 fails with 503 -> stops before W4..W6.
+  await runSkipWords(state, api, dispatch, genId);
+  const failedState = current();
+  assert.equal(failedState.view, 'active');
+  assert.equal(failedState.skipStatus, 'error');
+  assert.equal(failedState.skipErrorMessage, SERVICE_UNAVAILABLE_MESSAGE);
+  assert.equal(failedState.authError, null);
+  assert.deepEqual(failedState.skipProgress, { done: 2, total: 6 });
+  assert.equal(failedState.session.answers.length, 2);
+  assert.deepEqual(
+    sentPayloads.map((p) => p.slot),
+    wordQuestions.slice(0, 3).map((q) => q.slot),
+  );
+  const failedThirdAnswerId = sentPayloads[2].answerId;
+
+  // Retry: sends only remaining W3..W6 (does NOT resend W1, W2), reuses failed W3 answerId, new IDs for W4..W6.
+  await runSkipWords(failedState, api, dispatch, genId);
+  const retriedState = current();
+  assert.equal(retriedState.view, 'active');
+  assert.equal(retriedState.skipStatus, 'idle');
+  assert.equal(retriedState.queue[retriedState.index].kind, 'pattern');
+  assert.equal(retriedState.session.answers.length, 6);
+
+  const retryPayloads = sentPayloads.slice(3);
+  assert.deepEqual(
+    retryPayloads.map((p) => p.slot),
+    wordQuestions.slice(2).map((q) => q.slot),
+  );
+  assert.equal(retryPayloads[0].answerId, failedThirdAnswerId);
+  assert.equal(new Set(retryPayloads.map((p) => p.answerId)).size, 4);
+});
+
+test('단어 건너뛰기(3): 401·409·404와 저장 중 화면 이탈을 기존 저장 규칙대로 처리한다', async () => {
+  // (a) 401 on 2nd word -> stops, preserves 1st saved word, shows login expired with unsaved: true.
+  {
+    const appState = makeStateWithSession();
+    let state: ClientState = enterActiveSession(appState, appState.session!);
+    const current = (): ClientState => state;
+    assert.equal(state.view, 'active');
+    const wordQuestions = state.session.plan.steps.filter(
+      (step): step is WordQuestion => step.kind === 'word',
+    );
+    const sent: AnswerRequestPayload[] = [];
+    const api = makeMockApi({
+      async submitAnswer(payload) {
+        sent.push(payload);
+        if (sent.length === 1) {
+          return {
+            kind: 'ok',
+            data: {
+              correct: true,
+              session: {
+                ...appState.session!,
+                answers: [
+                  { slot: payload.slot, answerId: payload.answerId, correct: true, answeredAt: 2000 },
+                ],
+              },
+              nextReview: null,
+              completedState: null,
+            },
+          };
+        }
+        return { kind: 'unauthorized' };
+      },
+    });
+    await runSkipWords(state, api, (action) => {
+      state = clientReducer(state, action);
+    });
+    const after401 = current();
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].slot, wordQuestions[0].slot);
+    assert.equal(sent[1].slot, wordQuestions[1].slot);
+    assert.equal(after401.view, 'active');
+    assert.equal(after401.session.answers.length, 1);
+    assert.equal(after401.skipStatus, 'error');
+    assert.deepEqual(after401.authError, { unsaved: true });
+  }
+
+  // (b) 409 on 2nd word -> stops and replaces with latest state + conflict notice.
+  {
+    const appState = makeStateWithSession();
+    let state: ClientState = enterActiveSession(appState, appState.session!);
+    const current = (): ClientState => state;
+    assert.equal(state.view, 'active');
+    const wordQuestions = state.session.plan.steps.filter(
+      (step): step is WordQuestion => step.kind === 'word',
+    );
+    const syncedFromOtherDevice = makeStateWithSession([
+      { slot: wordQuestions[0].slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 2000 },
+      { slot: wordQuestions[1].slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 2100 },
+    ]);
+    let calls = 0;
+    const api = makeMockApi({
+      async submitAnswer(payload) {
+        calls += 1;
+        if (calls === 1) {
+          return {
+            kind: 'ok',
+            data: {
+              correct: true,
+              session: {
+                ...appState.session!,
+                answers: [
+                  { slot: payload.slot, answerId: payload.answerId, correct: true, answeredAt: 2000 },
+                ],
+              },
+              nextReview: null,
+              completedState: null,
+            },
+          };
+        }
+        return { kind: 'conflict', message: CONFLICT_NOTICE, state: syncedFromOtherDevice };
+      },
+    });
+    await runSkipWords(state, api, (action) => {
+      state = clientReducer(state, action);
+    });
+    const after409 = current();
+    assert.equal(calls, 2);
+    assert.equal(after409.view, 'active');
+    assert.equal(after409.notice, CONFLICT_NOTICE);
+    assert.equal(after409.skipStatus, 'idle');
+    assert.equal(after409.session.answers.length, 2);
+    assert.equal(after409.queue[after409.index].kind, 'word');
+    assert.equal(canShowSkipWords(after409), false);
+
+    // 409 with expired session -> moves to Home with conflict notice.
+    let expiredState: ClientState = enterActiveSession(appState, appState.session!);
+    const currentExpired = (): ClientState => expiredState;
+    assert.equal(expiredState.view, 'active');
+    const expiredApi = makeMockApi({
+      async submitAnswer() {
+        return { kind: 'conflict', message: CONFLICT_NOTICE, state: { ...appState, session: null } };
+      },
+    });
+    await runSkipWords(expiredState, expiredApi, (action) => {
+      expiredState = clientReducer(expiredState, action);
+    });
+    const afterExpired = currentExpired();
+    assert.equal(afterExpired.view, 'home');
+    assert.equal(afterExpired.notice, CONFLICT_NOTICE);
+  }
+
+  // (c) 404 -> reloads state and navigates to Home with deleted notice; if reload fails, retry recovers.
+  {
+    const appState = makeStateWithSession();
+    const emptyAfterDelete: AppStatePayload = { ...appState, session: null };
+    let state: ClientState = enterActiveSession(appState, appState.session!);
+    const current = (): ClientState => state;
+    assert.equal(state.view, 'active');
+    let getCalls = 0;
+    const api = makeMockApi({
+      async submitAnswer() {
+        return { kind: 'not_found' };
+      },
+      async getState() {
+        getCalls += 1;
+        if (getCalls === 1) return { kind: 'error', message: '조회 실패' };
+        return { kind: 'ok', state: emptyAfterDelete };
+      },
+    });
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    await runSkipWords(state, api, dispatch);
+    const afterNotFoundErr = current();
+    assert.equal(afterNotFoundErr.view, 'active');
+    assert.equal(afterNotFoundErr.skipStatus, 'idle');
+    assert.equal(afterNotFoundErr.deletedSyncError, '조회 실패');
+
+    await runSyncAfterDeletedSession(afterNotFoundErr, api, dispatch);
+    const afterRecover = current();
+    assert.equal(afterRecover.view, 'home');
+    assert.equal(afterRecover.notice, DELETED_SESSION_NOTICE);
+  }
+
+  // (d) Leaving to Home while skipping stops remaining requests and silently refreshes Home.
+  {
+    const appState = makeStateWithSession();
+    let state: ClientState = enterActiveSession(appState, appState.session!, null, 1);
+    const dispatch = (action: ClientAction) => {
+      state = clientReducer(state, action);
+    };
+    const current = (): ClientState => state;
+    let seq = 500;
+    const nextRequestId = () => ++seq;
+
+    let resolveSecond!: (res: AnswerApiResult) => void;
+    let submitCalls = 0;
+    let getStateCalls = 0;
+    const wordQuestions = appState.session!.plan.steps.filter(
+      (step): step is WordQuestion => step.kind === 'word',
+    );
+    const updatedAfterTwo = makeStateWithSession([
+      { slot: wordQuestions[0].slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 2000 },
+      { slot: wordQuestions[1].slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 2100 },
+    ]);
+
+    const api = makeMockApi({
+      async getState() {
+        getStateCalls += 1;
+        return { kind: 'ok', state: getStateCalls === 1 ? appState : updatedAfterTwo };
+      },
+      submitAnswer(payload) {
+        submitCalls += 1;
+        if (submitCalls === 1) {
+          return Promise.resolve({
+            kind: 'ok',
+            data: {
+              correct: true,
+              session: {
+                ...appState.session!,
+                answers: [
+                  { slot: payload.slot, answerId: payload.answerId, correct: true, answeredAt: 2000 },
+                ],
+              },
+              nextReview: null,
+              completedState: null,
+            },
+          });
+        }
+        return new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+      },
+    });
+
+    assert.equal(state.view, 'active');
+    const skipPromise = runSkipWords(state, api, dispatch, () => crypto.randomUUID(), {
+      getCurrentState: current,
+      nextRequestId,
+    });
+    // Wait for first request to resolve and second request to start.
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(submitCalls, 2);
+
+    // User exits to Home while 2nd request is in flight.
+    await runReturnHome(api, dispatch, nextRequestId());
+    assert.equal(current().view, 'home');
+    assert.equal(getStateCalls, 1);
+
+    resolveSecond({
+      kind: 'ok',
+      data: {
+        correct: true,
+        session: updatedAfterTwo.session!,
+        nextReview: null,
+        completedState: null,
+      },
+    });
+    await skipPromise;
+
+    // Must NOT have sent word #3..#6, and Home must be silently refreshed!
+    assert.equal(submitCalls, 2);
+    assert.equal(getStateCalls, 2);
+    const finalState = current();
+    assert.equal(finalState.view, 'home');
+    assert.equal(finalState.appState.session?.answers.length, 2);
+  }
+});
+
+test('단어 건너뛰기(4): 새 단어 첫 study 카드가 처음 보일 때만 버튼이 보이고, 그 외 조건에서는 숨긴다', () => {
+  // 1. Lesson without reviews: visible on 1st study card, hidden on 2nd study card and word question.
+  const noReviewApp = makeStateWithSession();
+  let state = enterActiveSession(noReviewApp, noReviewApp.session!) as ActiveClientState;
+  assert.equal(state.queue[state.index].kind, 'study');
+  assert.equal(canShowSkipWords(state), true);
+
+  // Move to 2nd study card -> hidden!
+  state = clientReducer(state, { type: 'next', key: stepKey(state) }) as ActiveClientState;
+  assert.equal(state.queue[state.index].kind, 'study');
+  assert.equal(canShowSkipWords(state), false);
+
+  // Advance to 1st word question -> hidden!
+  const atWordQuestion = advanceToFirstQuestion(noReviewApp);
+  assert.equal(atWordQuestion.queue[atWordQuestion.index].kind, 'word');
+  assert.equal(canShowSkipWords(atWordQuestion), false);
+
+  // 2. After solving group 1 words, landing on group 2's first study card -> hidden!
+  const steps = noReviewApp.session!.plan.steps;
+  const group1Answers = steps.slice(5, 10).map((step, i) => {
+    assert.equal(step.kind, 'word');
+    return { slot: step.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1000 + i };
+  });
+  const atGroup2Study = enterActiveSession(noReviewApp, {
+    ...noReviewApp.session!,
+    answers: group1Answers,
+  }) as ActiveClientState;
+  assert.equal(atGroup2Study.queue[atGroup2Study.index].kind, 'study');
+  assert.equal(canShowSkipWords(atGroup2Study), false);
+
+  // 3. Even if index were 0, if any word question is already answered -> hidden!
+  const firstWord = steps[5];
+  assert.equal(firstWord.kind, 'word');
+  const withOneWordAnswered: ActiveClientState = {
+    ...(enterActiveSession(noReviewApp, noReviewApp.session!) as ActiveClientState),
+    session: {
+      ...noReviewApp.session!,
+      answers: [
+        { slot: firstWord.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1000 },
+      ],
+    },
+  };
+  assert.equal(canShowSkipWords(withOneWordAnswered), false);
+
+  // 4. Pattern card & sentence question -> hidden!
+  const allWordAnswers = steps
+    .filter((step): step is WordQuestion => step.kind === 'word')
+    .map((q, i) => ({
+      slot: q.slot,
+      answerId: crypto.randomUUID(),
+      correct: true,
+      answeredAt: 2000 + i,
+    }));
+  const atPattern = enterActiveSession(noReviewApp, {
+    ...noReviewApp.session!,
+    answers: allWordAnswers,
+  }) as ActiveClientState;
+  assert.equal(atPattern.queue[atPattern.index].kind, 'pattern');
+  assert.equal(canShowSkipWords(atPattern), false);
+
+  const atSentence = clientReducer(atPattern, { type: 'next', key: stepKey(atPattern) }) as ActiveClientState;
+  assert.equal(atSentence.queue[atSentence.index].kind, 'sentence');
+  assert.equal(canShowSkipWords(atSentence), false);
+
+  // 5. Session with reviews: hidden during review, visible on 1st study card once review is answered!
+  const withReviewApp = makeStateWithReviewsAndLesson(1);
+  const atReview = enterActiveSession(withReviewApp, withReviewApp.session!) as ActiveClientState;
+  assert.equal(atReview.queue[atReview.index].kind, 'review');
+  assert.equal(canShowSkipWords(atReview), false);
+
+  const reviewStep = withReviewApp.session!.plan.steps[0];
+  assert.equal(reviewStep.kind, 'review');
+  const afterReview = enterActiveSession(withReviewApp, {
+    ...withReviewApp.session!,
+    answers: [
+      { slot: reviewStep.slot, answerId: crypto.randomUUID(), correct: true, answeredAt: 1500 },
+    ],
+  }) as ActiveClientState;
+  assert.equal(afterReview.queue[afterReview.index].kind, 'study');
+  assert.equal(canShowSkipWords(afterReview), true);
+
+  // 6. Review-only session (no lesson) -> hidden!
+  const reviewOnlyApp = makeStateWithReviewsAndLesson(1, null);
+  const atReviewOnly = enterActiveSession(reviewOnlyApp, reviewOnlyApp.session!) as ActiveClientState;
+  assert.equal(canShowSkipWords(atReviewOnly), false);
+
+  // 7. Retry round 1 -> hidden!
+  const sentenceStep = steps.find((step) => step.kind === 'sentence');
+  assert.ok(sentenceStep && sentenceStep.kind === 'sentence');
+  const atRound1 = enterActiveSession(noReviewApp, {
+    ...noReviewApp.session!,
+    answers: [
+      ...allWordAnswers,
+      { slot: sentenceStep.slot, answerId: crypto.randomUUID(), correct: false, answeredAt: 3000 },
+    ],
+  }) as ActiveClientState;
+  assert.equal(atRound1.round, 1);
+  assert.equal(canShowSkipWords(atRound1), false);
 });
