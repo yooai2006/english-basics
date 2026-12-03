@@ -1,0 +1,888 @@
+{
+  "number": 18,
+  "title": "회사와 약속",
+  "functionWords": [
+    "on"
+  ],
+  "sources": [
+    {
+      "id": "L18-R-W01",
+      "title": "Collins English Dictionary — ask",
+      "url": "https://www.collinsdictionary.com/dictionary/english/ask",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W02",
+      "title": "Collins English Dictionary — answer",
+      "url": "https://www.collinsdictionary.com/dictionary/english/answer",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W03",
+      "title": "Collins English Dictionary — invite",
+      "url": "https://www.collinsdictionary.com/dictionary/english/invite",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W04",
+      "title": "Collins English Dictionary — cancel",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cancel",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W05",
+      "title": "Collins English Dictionary — Wednesday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wednesday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W06",
+      "title": "Collins English Dictionary — Thursday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/thursday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W07",
+      "title": "Collins English Dictionary — Saturday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/saturday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W08",
+      "title": "Collins English Dictionary — Sunday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sunday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W09",
+      "title": "Collins English Dictionary — clinic",
+      "url": "https://www.collinsdictionary.com/dictionary/english/clinic",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W10",
+      "title": "Collins English Dictionary — pharmacy",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pharmacy",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W11",
+      "title": "Collins English Dictionary — colleague",
+      "url": "https://www.collinsdictionary.com/dictionary/english/colleague",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W12",
+      "title": "Collins English Dictionary — printer",
+      "url": "https://www.collinsdictionary.com/dictionary/english/printer",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W13",
+      "title": "Collins English Dictionary — laptop",
+      "url": "https://www.collinsdictionary.com/dictionary/english/laptop",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W14",
+      "title": "Collins English Dictionary — afternoon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/afternoon",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W15",
+      "title": "Collins English Dictionary — evening",
+      "url": "https://www.collinsdictionary.com/dictionary/english/evening",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W16",
+      "title": "Collins English Dictionary — meet",
+      "url": "https://www.collinsdictionary.com/dictionary/english/meet",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-W17",
+      "title": "Merriam-Webster — email",
+      "url": "https://www.merriam-webster.com/dictionary/email",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G02",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G03",
+      "title": "British Council LearnEnglish — When (time and dates)",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/when-time-dates",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G04",
+      "title": "British Council LearnEnglish — Capital letters and apostrophes",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/capital-letters-apostrophes",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G05",
+      "title": "British Council LearnEnglish — Where adverbials go in a sentence",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G06",
+      "title": "British Council LearnEnglish — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G07",
+      "title": "British Council LearnEnglish — Personal pronouns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/personal-pronouns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G08",
+      "title": "British Council LearnEnglish — Prepositions of place: 'in', 'on', 'at'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G09",
+      "title": "British Council LearnEnglish — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G10",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L18-R-G11",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L18-P01",
+      "form": "I / You + 일반동사 기본형 + on + 요일",
+      "description": "I나 You 뒤에 일반동사 기본형을 씁니다. 이 강의에서는 어느 요일에 하는 일인지 말할 때 문장 끝에 on Monday처럼 on과 요일 이름을 붙입니다. 요일 이름의 첫 글자는 문장 어디에서든 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "‘요일 앞에는 on을 쓰며’는 next Monday처럼 on 없이 쓰는 표현에도 적용되는 규칙으로 읽힐 수 있습니다."
+        ],
+        "sha256": "1dca4c0eeda1c72bf0f0ffd370c75a15f12e235cea9f3346c932e0f49f6a59ed"
+      }
+    },
+    {
+      "id": "L18-P02",
+      "form": "I / You + 일반동사 기본형 + 목적어 + on + 요일",
+      "description": "I나 You 뒤에 일반동사 기본형을 쓰고, 그 뒤에 행동의 대상인 목적어를 씁니다. 이 강의의 예문에서는 목적어 뒤에 on Saturday처럼 on과 요일 이름을 붙여 언제 하는 일인지 말합니다. 요일 이름의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G06",
+          "L18-R-G03",
+          "L18-R-G05",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "요일 표현이 항상 문장 끝에 오고 요일 앞에는 항상 on을 써야 하는 것으로 읽힐 수 있습니다."
+        ],
+        "sha256": "7346a0725edf49fa1e62ba5b4d7f943044618f5781c8fb0ce6f4cdc678f164f8"
+      }
+    },
+    {
+      "id": "L18-P03",
+      "form": "I am / You are + at / in + 장소",
+      "description": "16~17강의 복습입니다. 지금 어디에 있는지 말할 때 I 뒤에는 am, You 뒤에는 are를 쓰고, 문장 끝에 at이나 in과 장소를 붙입니다. 문맥에서 말하는 사람과 듣는 사람이 서로 아는 장소를 가리킬 때는 명사 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G02",
+          "L18-R-G08",
+          "L18-R-G09"
+        ],
+        "changes": [],
+        "sha256": "732eee3c263a029cc8bf6bd04d240a63bdeb426af9ad845e2a8872d0290d5bd4"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L18-W01",
+      "english": "ask",
+      "partOfSpeech": "동사",
+      "meaning": "질문하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W01"
+        ],
+        "changes": [],
+        "sha256": "4ad8c06d7f651aeea6ff765707b52c828bec28bab2e110f0c00d8eb0c2486ba7"
+      }
+    },
+    {
+      "id": "L18-W02",
+      "english": "answer",
+      "partOfSpeech": "동사",
+      "meaning": "대답하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W02"
+        ],
+        "changes": [],
+        "sha256": "7d91402265fa00370699d2a1c8557c8a98b1aea03c919832988d005c0e4afff1"
+      }
+    },
+    {
+      "id": "L18-W03",
+      "english": "invite",
+      "partOfSpeech": "동사",
+      "meaning": "초대하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W03"
+        ],
+        "changes": [],
+        "sha256": "65a63823758e57f074e400d107d84f0928085b9734bed00d753686fc6c8ca06f"
+      }
+    },
+    {
+      "id": "L18-W04",
+      "english": "cancel",
+      "partOfSpeech": "동사",
+      "meaning": "취소하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W04"
+        ],
+        "changes": [],
+        "sha256": "b5ec2ec3e01521758cd13566738b97e3b5f4bb1247fb8dcf3d01dd73b94a7567"
+      }
+    },
+    {
+      "id": "L18-W05",
+      "english": "Wednesday",
+      "partOfSpeech": "명사",
+      "meaning": "수요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W05"
+        ],
+        "changes": [],
+        "sha256": "2775dc940c90ff50e07fb192c21ba49bdd52763d3014a1a2bd91ed85a5ecf507"
+      }
+    },
+    {
+      "id": "L18-W06",
+      "english": "Thursday",
+      "partOfSpeech": "명사",
+      "meaning": "목요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W06"
+        ],
+        "changes": [],
+        "sha256": "53189e707368a6f552aa44899e22533ee457ce8ad805a524504d87e82314a470"
+      }
+    },
+    {
+      "id": "L18-W07",
+      "english": "Saturday",
+      "partOfSpeech": "명사",
+      "meaning": "토요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W07"
+        ],
+        "changes": [],
+        "sha256": "0c8ca250fbb925788ca9966f088e70b6d6653dff5d8a747ade82cc44e76618a7"
+      }
+    },
+    {
+      "id": "L18-W08",
+      "english": "Sunday",
+      "partOfSpeech": "명사",
+      "meaning": "일요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W08"
+        ],
+        "changes": [],
+        "sha256": "3decfd99beb26f563845a48f59b47d73e94206c2841fb7a9229e63d50793e6a8"
+      }
+    },
+    {
+      "id": "L18-W09",
+      "english": "clinic",
+      "partOfSpeech": "명사",
+      "meaning": "진료소",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W09"
+        ],
+        "changes": [],
+        "sha256": "0cd11d30ba9902a14a52d39cdbcef512e7350715775bb67b9430ef37d4fb9dca"
+      }
+    },
+    {
+      "id": "L18-W10",
+      "english": "pharmacy",
+      "partOfSpeech": "명사",
+      "meaning": "약국",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W10"
+        ],
+        "changes": [],
+        "sha256": "565da61c2264cd5a82be5b14a0d1f703307e5f01eed6ad0d396daf59fcd9c2b4"
+      }
+    },
+    {
+      "id": "L18-W11",
+      "english": "colleague",
+      "partOfSpeech": "명사",
+      "meaning": "직장 동료",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W11"
+        ],
+        "changes": [],
+        "sha256": "9548b3fbc3d70af909eb26446ad2e78311068807b5a707a10c7e2943d087b58e"
+      }
+    },
+    {
+      "id": "L18-W12",
+      "english": "printer",
+      "partOfSpeech": "명사",
+      "meaning": "프린터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W12"
+        ],
+        "changes": [],
+        "sha256": "532550b53b8ce2f05cd7b5daa4835adcd83108906b4ae887f98d05026d5a72ca"
+      }
+    },
+    {
+      "id": "L18-W13",
+      "english": "laptop",
+      "partOfSpeech": "명사",
+      "meaning": "노트북 컴퓨터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W13"
+        ],
+        "changes": [],
+        "sha256": "06de62137397c4a8334ac38654f19bad8aafffe10cc586f851d9935c14920b66"
+      }
+    },
+    {
+      "id": "L18-W14",
+      "english": "afternoon",
+      "partOfSpeech": "명사",
+      "meaning": "오후",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W14"
+        ],
+        "changes": [],
+        "sha256": "32c1af346a72b59c6a3009864cefc9d8efc64ae6c38950ae32c8d19dfb6d1716"
+      }
+    },
+    {
+      "id": "L18-W15",
+      "english": "evening",
+      "partOfSpeech": "명사",
+      "meaning": "저녁",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-W15"
+        ],
+        "changes": [],
+        "sha256": "babe4f44410fa6456f597fe3c9df3670eb74ba160248a90a681cb84c47c8bcb1"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L18-S01",
+      "english": "I work on Monday.",
+      "meaning": "나는 월요일에 일한다.",
+      "patternId": "L18-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "Monday",
+          "on",
+          "work"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05"
+        ],
+        "changes": [],
+        "sha256": "0d0ad27a6ec1566f6c049aa7f1f3abd405072e5c6c8b0f1b38d1e5b6d7678d93"
+      }
+    },
+    {
+      "id": "L18-S02",
+      "english": "You study on Wednesday.",
+      "meaning": "너는 수요일에 공부한다.",
+      "patternId": "L18-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "Wednesday",
+          "on",
+          "study"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05"
+        ],
+        "changes": [],
+        "sha256": "3fd5daa0749d1d5ea96add1edb3412b55c2c2e051f90e00f43797e8aa5eb7cbf"
+      }
+    },
+    {
+      "id": "L18-S03",
+      "english": "I rest on Sunday.",
+      "meaning": "나는 일요일에 쉰다.",
+      "patternId": "L18-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "Sunday",
+          "on",
+          "rest"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05"
+        ],
+        "changes": [],
+        "sha256": "6569ec853f63c027aa535bdc1541cce87245c476540119c7583901ee2364ffa2"
+      }
+    },
+    {
+      "id": "L18-S04",
+      "english": "I meet you on Saturday.",
+      "meaning": "나는 토요일에 너를 만난다.",
+      "patternId": "L18-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "Saturday",
+          "on",
+          "you",
+          "meet"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05",
+          "L18-R-W16"
+        ],
+        "changes": [],
+        "sha256": "48ad17c995fe143ad591d1803cca367c915e171621d693ec551c9608a072e1bb"
+      }
+    },
+    {
+      "id": "L18-S05",
+      "english": "I send an email on Friday.",
+      "meaning": "나는 금요일에 이메일을 보낸다.",
+      "patternId": "L18-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "Friday",
+          "on",
+          "email",
+          "an",
+          "send"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05",
+          "L18-R-G09",
+          "L18-R-W17"
+        ],
+        "changes": [],
+        "sha256": "2e8df7658dafc0c19c70968ac4850ddc121b5c5a5e32df3e4f33bc22aeadbf48"
+      }
+    },
+    {
+      "id": "L18-S06",
+      "english": "You use your laptop on Thursday.",
+      "meaning": "너는 목요일에 네 노트북 컴퓨터를 사용한다.",
+      "patternId": "L18-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "Thursday",
+          "on",
+          "laptop",
+          "your",
+          "use"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G05",
+          "L18-R-G11"
+        ],
+        "changes": [],
+        "sha256": "e7bcb4afd3b33ba591b9b2d3d37b5c5fff9b5f3e0199f2c642e51e085f8d08ef"
+      }
+    },
+    {
+      "id": "L18-S07",
+      "english": "I am at the clinic.",
+      "meaning": "나는 진료소에 있다.",
+      "patternId": "L18-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "clinic",
+          "the",
+          "at",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G02",
+          "L18-R-G08",
+          "L18-R-G09",
+          "L18-R-W09"
+        ],
+        "changes": [],
+        "sha256": "0bbfa12c63d069edb43badf0e22aa0e96b272c410d90daaf52dfb35b5141e958"
+      }
+    },
+    {
+      "id": "L18-S08",
+      "english": "You are in the pharmacy.",
+      "meaning": "너는 약국 안에 있다.",
+      "patternId": "L18-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "pharmacy",
+          "the",
+          "in",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G02",
+          "L18-R-G08",
+          "L18-R-G09",
+          "L18-R-W10"
+        ],
+        "changes": [],
+        "sha256": "60a1d319b474cb875335ca64bfc16c92810b91b5cd171148c5842f2960c9c404"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L18-E01",
+      "sentenceId": "L18-S01",
+      "text": "I 뒤에 일반동사 work의 기본형을 씁니다. 이 문장에서는 일하는 요일을 나타내려고 끝에 on Monday를 붙입니다. on Monday는 ‘월요일에’라는 뜻이고, Monday의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "요일 이름 앞에는 언제나 on을 붙이는 것으로 오해할 수 있습니다."
+        ],
+        "sha256": "14d87d38a517ba0616eaa27a8cc8811499a303fc9f482d549c3835869e1dd007"
+      }
+    },
+    {
+      "id": "L18-E02",
+      "sentenceId": "L18-S02",
+      "text": "You 뒤에 일반동사 study의 기본형을 씁니다. 이 문장에서는 공부하는 요일을 나타내려고 끝에 on Wednesday를 붙입니다. on Wednesday는 ‘수요일에’라는 뜻이고, Wednesday의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "요일 이름 앞에는 언제나 on을 붙이는 것으로 오해할 수 있습니다."
+        ],
+        "sha256": "5cd968c28d891621416115cfe61e94439e1e9719310dfcd76064423de9cd8fc5"
+      }
+    },
+    {
+      "id": "L18-E03",
+      "sentenceId": "L18-S03",
+      "text": "I 뒤에 일반동사 rest의 기본형을 씁니다. 이 문장에서는 쉬는 요일을 나타내려고 끝에 on Sunday를 붙입니다. on Sunday는 ‘일요일에’라는 뜻이고, Sunday의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G03",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "요일 이름 앞에는 언제나 on을 붙이는 것으로 오해할 수 있습니다."
+        ],
+        "sha256": "40d3161f2ac90372bf7dbc9db55eab9b053077ec7d802f2ad0b41e0f9c18dc99"
+      }
+    },
+    {
+      "id": "L18-E04",
+      "sentenceId": "L18-S04",
+      "text": "I 뒤에 일반동사 meet의 기본형을 쓰고, 만나는 상대를 뜻하는 목적어 you를 붙입니다. 이 문장에서는 만나는 요일을 나타내려고 끝에 on Saturday를 붙입니다. on Saturday는 ‘토요일에’라는 뜻이고, Saturday의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G07",
+          "L18-R-G03",
+          "L18-R-G04"
+        ],
+        "changes": [
+          "요일 이름 앞에는 언제나 on을 붙이는 것으로 오해할 수 있습니다."
+        ],
+        "sha256": "35b956c8d80ba276b83a897d00df04c08bf533131301bc884220ce1f5aaa34f1"
+      }
+    },
+    {
+      "id": "L18-E05",
+      "sentenceId": "L18-S05",
+      "text": "I 뒤에 일반동사 send의 기본형을 쓰고, 보낼 것을 뜻하는 목적어 an email을 붙입니다. 여기서 email은 셀 수 있는 ‘이메일 메시지 한 통’을 뜻합니다. 어느 이메일인지 특정하지 않아 a/an을 쓰고, email이 /iː/라는 모음 소리로 시작하므로 an을 고릅니다. 문장 끝의 on Friday는 ‘금요일에’라는 뜻입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G09",
+          "L18-R-G10",
+          "L18-R-G03",
+          "L18-R-W17"
+        ],
+        "changes": [
+          "email을 문맥과 관계없이 셀 수 있는 명사로 읽을 수 있습니다. 모음 소리는 a와 an 중에서 an을 고르는 기준입니다. 먼저 이 문장에서 email이 메시지 한 통을 뜻한다는 점을 밝혀야 합니다."
+        ],
+        "sha256": "0a23c46610188f49098f3e4a1218108f8d22643102bf3b3f45b5cf61339880dc"
+      }
+    },
+    {
+      "id": "L18-E06",
+      "sentenceId": "L18-S06",
+      "text": "You 뒤에 일반동사 use의 기본형과 목적어 your laptop을 쓰고, 문장 끝에 on Thursday를 붙입니다. 같은 명사 laptop 앞에 your와 관사를 함께 쓰지 않으며, 요일 Thursday 앞에는 on을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G01",
+          "L18-R-G09",
+          "L18-R-G11",
+          "L18-R-G03"
+        ],
+        "changes": [],
+        "sha256": "c120571603c74fd649dd1c96ad92e7a24a59c377b13b7a4fdfdf4b6fc849dade"
+      }
+    },
+    {
+      "id": "L18-E07",
+      "sentenceId": "L18-S07",
+      "text": "내가 진료소에 있다고 말하는 문장입니다. I 뒤에 am을 쓰고, 있는 장소를 나타내기 위해 문장 끝에 at the clinic을 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 진료소를 가리키므로 clinic 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G02",
+          "L18-R-G08",
+          "L18-R-G09"
+        ],
+        "changes": [],
+        "sha256": "398d73c86c2ed256b53ab1bc301cbd748e5e7d1de7ff357f76fc76ec0bf65d20"
+      }
+    },
+    {
+      "id": "L18-E08",
+      "sentenceId": "L18-S08",
+      "text": "상대가 약국 안에 있다고 말하는 문장입니다. You 뒤에 are를 쓰고, 있는 공간 안을 나타내기 위해 문장 끝에 in the pharmacy를 붙입니다. 서로 아는 약국을 가리키므로 pharmacy 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L18-R-G02",
+          "L18-R-G08",
+          "L18-R-G09"
+        ],
+        "changes": [],
+        "sha256": "973a771a60850b6be083a39881592ee62ca65bb67352963475155dd8b2b391ed"
+      }
+    }
+  ]
+}
