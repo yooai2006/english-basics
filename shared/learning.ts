@@ -109,7 +109,7 @@ export function reviewWordOptions(
 }
 
 export function answerTiles(sentence: Sentence): string[] {
-  return sentence.english.trim().slice(0, -1).split(/\s+/).slice(1);
+  return sentence.english.trim().replace(/\p{P}+$/u, '').trim().split(/\s+/).slice(1);
 }
 
 export function matchesTiles(tiles: readonly Tile[], answer: readonly string[]): boolean {

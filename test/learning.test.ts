@@ -469,3 +469,47 @@ test('실제 1강을 내보내고 새 문장 형태 설명부터 완료까지 �
   assert.deepEqual(summary.wrong.map(questionItemId), [lastSentence.id]);
   assert.deepEqual(summary.stillWrong, []);
 });
+
+test('질문 문장에서도 끝 문장부호를 떼고 답 단어를 분리해 채점한다', () => {
+  const questionSentence: Sentence = {
+    id: 'sentence-q1',
+    english: 'Is this my wallet?',
+    meaning: '이것은 내 지갑인가요?',
+    patternId: 'pattern-1',
+    arrangement: { firstWord: 'Is', tiles: ['wallet', 'my', 'this'] },
+  };
+  assert.deepEqual(answerTiles(questionSentence), ['this', 'my', 'wallet']);
+  assert.deepEqual(
+    answerTiles({ ...questionSentence, english: '  Do you like apples?  ' }),
+    ['you', 'like', 'apples'],
+  );
+  assert.deepEqual(
+    answerTiles({ ...questionSentence, english: 'Watch out!' }),
+    ['out'],
+  );
+
+  const tiles = shuffleTiles(questionSentence, constant);
+  assert.notDeepEqual(
+    tiles.map(({ text }) => text),
+    ['this', 'my', 'wallet'],
+  );
+  const questionStep: Question = {
+    kind: 'sentence',
+    slot: '0:lesson:sentence-q1',
+    baseKey: 'lesson:sentence-q1',
+    sentence: questionSentence,
+    explanation: '질문 문장 설명',
+    tiles,
+  };
+  const correctIds = ['this', 'my', 'wallet'].map(
+    (word) => tiles.find(({ text }) => text === word)!.id,
+  );
+  assert.deepEqual(validateAndGradeAnswer(questionStep, correctIds), {
+    valid: true,
+    correct: true,
+  });
+  assert.deepEqual(validateAndGradeAnswer(questionStep, [...correctIds].reverse()), {
+    valid: true,
+    correct: false,
+  });
+});

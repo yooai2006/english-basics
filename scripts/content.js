@@ -273,8 +273,8 @@ export function validateLessons(files) {
           if (checkText(item.english, 'english', issue, true)) {
             const sentence = item.english.trim();
             remember(seenSentences, normalize(sentence).replace(/\s+/g, ' '), '문장', location, issue);
-            if (!/^\p{L}+(?:[ \t]+\p{L}+)*\.$/u.test(sentence)) {
-              issue('문장은 단어와 끝 마침표로 이루어진 평서문이어야 합니다.');
+            if (!/^\p{L}+(?:[ \t]+\p{L}+)*[.?]$/u.test(sentence)) {
+              issue('문장은 단어와 끝 문장부호(. 또는 ?)로 이루어져야 합니다.');
             } else {
               answer = sentence.slice(0, -1).split(/[ \t]+/);
               for (const word of new Set(answer.map(normalize))) {

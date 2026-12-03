@@ -176,18 +176,33 @@ test('4. 앞 강의의 단어와 기능어를 허용하고 뒤 강의 단어와 
     /L01-S07 · 아직 배우지 않은 단어 pencil/);
 });
 
-test('5. 평서문 부호와 고정 첫 단어, 타일 누락·추가·부호·순서를 검사한다', () => {
+test('5. 문장 부호와 고정 첫 단어, 타일 누락·추가·부호·순서를 검사한다', () => {
   const lesson = makeLesson();
   lesson.sentences[0].arrangement.tiles.pop();
   lesson.sentences[1].arrangement.tiles.push('an');
   updateSentence(lesson.sentences[2], 'You are a writer.', 'are', 'a', 'writer');
   lesson.sentences[3].arrangement.firstWord = 'This';
   lesson.sentences[4].arrangement.tiles[0] += '.';
-  updateSentence(lesson.sentences[5], 'Is this my wallet?', 'wallet', 'my', 'this');
+  updateSentence(lesson.sentences[5], 'This is my wallet!', 'wallet', 'my', 'is');
   updateSentence(lesson.sentences[6], 'This, is a camera.', 'camera', 'a', 'is');
   assertErrors(validate(lesson), /L01-S01 · 타일의 단어 또는 개수/, /L01-S02 · 타일의 단어 또는 개수/,
     /L01-S03 · 타일 순서가 정답/, /L01-S04 · 고정 첫 단어/, /L01-S05 · arrangement.tiles\[0\].*문장부호/,
-    /L01-S06 · 문장은 단어와 끝 마침표/, /L01-S07 · 문장은 단어와 끝 마침표/);
+    /L01-S06 · 문장은 단어와 끝 문장부호/, /L01-S07 · 문장은 단어와 끝 문장부호/);
+});
+
+test('5. 물음표로 끝나는 질문 문장을 허용하고 느낌표·쉼표·아포스트로피를 거부한다', () => {
+  const validLesson = makeLesson();
+  updateSentence(validLesson.sentences[5], 'Is this my wallet?', 'wallet', 'my', 'this');
+  assert.deepEqual(validate(validLesson).errors, []);
+
+  const invalidLesson = makeLesson();
+  updateSentence(invalidLesson.sentences[0], 'I am a student!', 'student', 'a', 'am');
+  updateSentence(invalidLesson.sentences[1], 'I, am an actor.', 'actor', 'an', 'am');
+  updateSentence(invalidLesson.sentences[2], "You're a writer.", 'writer', 'a');
+  assertErrors(validate(invalidLesson),
+    /L01-S01 · 문장은 단어와 끝 문장부호/,
+    /L01-S02 · 문장은 단어와 끝 문장부호/,
+    /L01-S03 · 문장은 단어와 끝 문장부호/);
 });
 
 test('5. 정답에 반복된 단어는 타일의 정확한 반복 횟수로 검사한다', () => {
