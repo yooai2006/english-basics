@@ -1,0 +1,849 @@
+{
+  "number": 12,
+  "title": "가게와 이동",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L12-R-W01",
+      "title": "Collins English Dictionary — shop",
+      "url": "https://www.collinsdictionary.com/dictionary/english/shop",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W02",
+      "title": "Collins English Dictionary — pay",
+      "url": "https://www.collinsdictionary.com/dictionary/english/pay",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W03",
+      "title": "Collins English Dictionary — order",
+      "url": "https://www.collinsdictionary.com/dictionary/english/order",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W04",
+      "title": "Collins English Dictionary — keep",
+      "url": "https://www.collinsdictionary.com/dictionary/english/keep",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W05",
+      "title": "Collins English Dictionary — travel",
+      "url": "https://www.collinsdictionary.com/dictionary/english/travel",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W06",
+      "title": "Collins English Dictionary — stay",
+      "url": "https://www.collinsdictionary.com/dictionary/english/stay",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W07",
+      "title": "Collins English Dictionary — return",
+      "url": "https://www.collinsdictionary.com/dictionary/english/return",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W08",
+      "title": "Collins English Dictionary — store",
+      "url": "https://www.collinsdictionary.com/dictionary/english/store",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W09",
+      "title": "Collins English Dictionary — money",
+      "url": "https://www.collinsdictionary.com/dictionary/english/money",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W10",
+      "title": "Collins English Dictionary — card",
+      "url": "https://www.collinsdictionary.com/dictionary/english/card",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W11",
+      "title": "Collins English Dictionary — menu",
+      "url": "https://www.collinsdictionary.com/dictionary/english/menu",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W12",
+      "title": "Collins English Dictionary — train",
+      "url": "https://www.collinsdictionary.com/dictionary/english/train",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W13",
+      "title": "Collins English Dictionary — passport",
+      "url": "https://www.collinsdictionary.com/dictionary/english/passport",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W14",
+      "title": "Collins English Dictionary — here",
+      "url": "https://www.collinsdictionary.com/dictionary/english/here",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W15",
+      "title": "Collins English Dictionary — late",
+      "url": "https://www.collinsdictionary.com/dictionary/english/late",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W16",
+      "title": "Collins English Dictionary — lunch",
+      "url": "https://www.collinsdictionary.com/dictionary/english/lunch",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-W17",
+      "title": "Collins English Dictionary — far",
+      "url": "https://www.collinsdictionary.com/dictionary/english/far",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G01",
+      "title": "British Council — Questions and negatives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/questions-negatives",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G02",
+      "title": "British Council — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G03",
+      "title": "British Council — Clause structure and verb patterns",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/clause-structure-verb-patterns",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G04",
+      "title": "British Council — Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G05",
+      "title": "British Council — Adverbials of time",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-time",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G06",
+      "title": "British Council — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G07",
+      "title": "British Council — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G08",
+      "title": "British Council — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L12-R-G09",
+      "title": "Cambridge University Press & Assessment — Grammar Reference, Articles",
+      "url": "https://assets.cambridge.org/97810090/91183/excerpt/9781009091183_excerpt.pdf",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L12-P01",
+      "form": "Do you + 일반동사 기본형?",
+      "description": "상대가 어떤 행동을 하는지 예·아니요로 답할 수 있게 물을 때는 Do, you, 일반동사 기본형 순서로 쓰고 끝에 물음표를 붙입니다. Do you shop here?에서는 shop 뒤의 here가 ‘여기서’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G01",
+          "L12-R-G04"
+        ],
+        "changes": [
+          "‘어디서나 어떻게 하는지도 물을 수 있다’는 설명은 장소나 방법 자체를 묻는 질문으로 오해할 수 있습니다. here를 붙인 예문은 여기서 쇼핑하는지 확인하는 질문입니다."
+        ],
+        "sha256": "a59e9c6ca5dcd506707b68769b155573832e6ec1ceefd23eb453ed4226b9c840"
+      }
+    },
+    {
+      "id": "L12-P02",
+      "form": "Do you + 일반동사 기본형 + 목적어?",
+      "description": "상대가 질문에 나온 대상을 원하거나 필요로 하는지, 또는 그 대상에 대해 어떤 행동을 하는지 확인할 때 씁니다. Do, you, 일반동사 기본형, 목적어 순서로 쓰고 끝에 물음표를 붙입니다. 예·아니요로 답할 수 있습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G01",
+          "L12-R-G03"
+        ],
+        "changes": [
+          "‘무엇을 하는지’와 ‘무엇이 필요하고 원하는지’라는 표현은 답으로 대상의 이름을 요구하는 질문처럼 읽힙니다. 이 형태에서는 대상이 질문 속에 들어 있습니다."
+        ],
+        "sha256": "16123635435a45b53124b636dc70ad0bcb3210701cdaeb4b5512136bb76a9172"
+      }
+    },
+    {
+      "id": "L12-P03",
+      "form": "I do not + 일반동사 기본형",
+      "description": "평소에 하지 않는 행동을 말할 때 I 뒤에 do not과 일반동사 기본형을 씁니다. 이 강의의 두 문장에서는 동사 뒤에 부사를 붙입니다. arrive late는 ‘늦게 도착하다’, travel far는 ‘멀리 여행하다’라는 뜻입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G05",
+          "L12-R-W15",
+          "L12-R-W17"
+        ],
+        "changes": [
+          "‘어떻게 하지 않는지’는 부사가 부정의 방식을 나타내는 것처럼 읽힙니다. 두 예문에서 late는 도착 시각을, far는 이동 거리를 나타냅니다."
+        ],
+        "sha256": "ce2a3a8e97a485ed8f28426470885adae21708a7dd72629a0d9df0e8d98b0901"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L12-W01",
+      "english": "shop",
+      "partOfSpeech": "동사",
+      "meaning": "쇼핑하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W01"
+        ],
+        "changes": [],
+        "sha256": "a2ec29c6d19c130b3c01514325a33ce69d64efb7ccccc7922e65d029b8c16c26"
+      }
+    },
+    {
+      "id": "L12-W02",
+      "english": "pay",
+      "partOfSpeech": "동사",
+      "meaning": "지불하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W02"
+        ],
+        "changes": [],
+        "sha256": "2b700ec0ea42aaeeeb9b956f21b539fab8598a0a434bb0d93c1384c2a8e79d8e"
+      }
+    },
+    {
+      "id": "L12-W03",
+      "english": "order",
+      "partOfSpeech": "동사",
+      "meaning": "주문하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W03"
+        ],
+        "changes": [],
+        "sha256": "b53bb3c274fee2bf3c89efd19f2b94110d17dfc0ffbf8dfa20cec3ea887997f3"
+      }
+    },
+    {
+      "id": "L12-W04",
+      "english": "keep",
+      "partOfSpeech": "동사",
+      "meaning": "보관하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W04"
+        ],
+        "changes": [],
+        "sha256": "59405d8c66e48fc3c54958deb7236013e1a73fea5050a7e90dbb8379189cef33"
+      }
+    },
+    {
+      "id": "L12-W05",
+      "english": "travel",
+      "partOfSpeech": "동사",
+      "meaning": "여행하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W05"
+        ],
+        "changes": [],
+        "sha256": "b56ce894464c07a8c28c3f6ae2c823cc2887acb868d9651c4841b9daf54b772f"
+      }
+    },
+    {
+      "id": "L12-W06",
+      "english": "stay",
+      "partOfSpeech": "동사",
+      "meaning": "머무르다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W06"
+        ],
+        "changes": [],
+        "sha256": "213c9424da774b726a9809496986b4bf08c3173dbd16a6afe467348d32478e3b"
+      }
+    },
+    {
+      "id": "L12-W07",
+      "english": "return",
+      "partOfSpeech": "동사",
+      "meaning": "돌아오다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W07"
+        ],
+        "changes": [],
+        "sha256": "d229dfe144d2dad543db33b02a37c544d7dd90f33f5f10e4159d3f2b3fc003f3"
+      }
+    },
+    {
+      "id": "L12-W08",
+      "english": "store",
+      "partOfSpeech": "명사",
+      "meaning": "가게",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W08"
+        ],
+        "changes": [],
+        "sha256": "325fa73c63f174074c88b892399bed89a99e59ecb38a06b1667c351673fc4f98"
+      }
+    },
+    {
+      "id": "L12-W09",
+      "english": "money",
+      "partOfSpeech": "명사",
+      "meaning": "돈",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W09"
+        ],
+        "changes": [],
+        "sha256": "0af9bc01d84135bbd9c5c1c36eb233b1a6a549905e5451e27ed5db8445590101"
+      }
+    },
+    {
+      "id": "L12-W10",
+      "english": "card",
+      "partOfSpeech": "명사",
+      "meaning": "카드",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W10"
+        ],
+        "changes": [],
+        "sha256": "f31dfcf548831a094f9ff5fa9345b2ff1e404f7d601e3730f1b1625b504d6b7a"
+      }
+    },
+    {
+      "id": "L12-W11",
+      "english": "menu",
+      "partOfSpeech": "명사",
+      "meaning": "메뉴판",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W11"
+        ],
+        "changes": [
+          "‘메뉴’만 제시하면 음식 한 가지라는 뜻으로 읽힐 수 있습니다. 이 강의의 예문에서 menu는 음식과 음료를 고를 때 보는 메뉴판입니다."
+        ],
+        "sha256": "f2cd9c27e7f4ca8aafc902d2e932a5ebde6345335a4908e5e4a414e53f9707c2"
+      }
+    },
+    {
+      "id": "L12-W12",
+      "english": "train",
+      "partOfSpeech": "명사",
+      "meaning": "기차",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W12"
+        ],
+        "changes": [],
+        "sha256": "286845d814e8937ab40655a97a8371f5f6fd87f9186c7c0e0d5cf1bdf87a5e2a"
+      }
+    },
+    {
+      "id": "L12-W13",
+      "english": "passport",
+      "partOfSpeech": "명사",
+      "meaning": "여권",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W13"
+        ],
+        "changes": [],
+        "sha256": "394871c001519f56ff7bc070974d0b7486f814050d1758d5e2c5335efa09bbdd"
+      }
+    },
+    {
+      "id": "L12-W14",
+      "english": "here",
+      "partOfSpeech": "부사",
+      "meaning": "여기서, 여기에",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W14"
+        ],
+        "changes": [
+          "‘여기에’는 가능한 뜻입니다. 이 강의에서 쇼핑이 이루어지는 장소를 나타낼 때는 ‘여기서’이므로 그 뜻도 단어 항목에 제시할 필요가 있습니다."
+        ],
+        "sha256": "3520dc407315ccb1c9d1722bd81d7ea3a5c980234ce2689df4d5c3511590d68d"
+      }
+    },
+    {
+      "id": "L12-W15",
+      "english": "late",
+      "partOfSpeech": "부사",
+      "meaning": "늦게",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-W15"
+        ],
+        "changes": [],
+        "sha256": "e321a844df0d2219c736a1445748e2b0610af0101d4cfa06c322503a8d521f09"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L12-S01",
+      "english": "Do you drive?",
+      "meaning": "너는 운전하니?",
+      "patternId": "L12-P01",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "drive",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02"
+        ],
+        "changes": [],
+        "sha256": "4aa905fa8658b1a48e170e4e0e37c3a26ebf1834748dc1061401a9d44ea2f340"
+      }
+    },
+    {
+      "id": "L12-S02",
+      "english": "Do you shop here?",
+      "meaning": "너는 여기서 쇼핑하니?",
+      "patternId": "L12-P01",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "here",
+          "shop",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G04",
+          "L12-R-W01"
+        ],
+        "changes": [],
+        "sha256": "bd634d87b416c932cde14f05ec865fadddbc20833dce6e42a376670c583e3dad"
+      }
+    },
+    {
+      "id": "L12-S03",
+      "english": "Do you want a menu?",
+      "meaning": "너는 메뉴판을 원하니?",
+      "patternId": "L12-P02",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "menu",
+          "a",
+          "want",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G06",
+          "L12-R-W11"
+        ],
+        "changes": [
+          "영어와 배열은 적절합니다. ‘메뉴를 원하니?’는 어떤 음식을 원하는지 묻는 말처럼 읽힐 수 있습니다."
+        ],
+        "sha256": "8e180569869d224b56db9ca7dbf79549d599453992dd057c5bd2b5060835506d"
+      }
+    },
+    {
+      "id": "L12-S04",
+      "english": "Do you need money?",
+      "meaning": "너는 돈이 필요하니?",
+      "patternId": "L12-P02",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "money",
+          "need",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G07",
+          "L12-R-W09"
+        ],
+        "changes": [],
+        "sha256": "f039637c0143a382aa884c88eca069b1894fa582df60befa533ffedcc3dd3ddd"
+      }
+    },
+    {
+      "id": "L12-S05",
+      "english": "Do you order lunch?",
+      "meaning": "너는 점심을 주문하니?",
+      "patternId": "L12-P02",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "lunch",
+          "order",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W03",
+          "L12-R-W16",
+          "L12-R-G09"
+        ],
+        "changes": [],
+        "sha256": "69304a99a9ba546a0ab04e1d05714f93183777cac108ff6dd6da1659a1df4658"
+      }
+    },
+    {
+      "id": "L12-S06",
+      "english": "Do you carry your passport?",
+      "meaning": "너는 네 여권을 들고 다니니?",
+      "patternId": "L12-P02",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "passport",
+          "your",
+          "carry",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G08",
+          "L12-R-G09"
+        ],
+        "changes": [],
+        "sha256": "3fd7fcba5f1b4651d2dff7f2a854d1f79bd331ab9ca9dc28176e0b2f660f496f"
+      }
+    },
+    {
+      "id": "L12-S07",
+      "english": "I do not arrive late.",
+      "meaning": "나는 늦게 도착하지 않는다.",
+      "patternId": "L12-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "late",
+          "arrive",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W15"
+        ],
+        "changes": [],
+        "sha256": "6df09064767abaa86bfbdaf9eb6c5eff9e258834b0a09523b06381f83976a811"
+      }
+    },
+    {
+      "id": "L12-S08",
+      "english": "I do not travel far.",
+      "meaning": "나는 멀리 여행하지 않는다.",
+      "patternId": "L12-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "far",
+          "travel",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W05",
+          "L12-R-W17"
+        ],
+        "changes": [],
+        "sha256": "92442e9fc85f071713ce4f392c8a1a8bcb9c83c856437a91c3631acf475c15c7"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L12-E01",
+      "sentenceId": "L12-S01",
+      "text": "상대에게 운전하는지 물을 때 문장 맨 앞에 Do를 쓰고, 그 뒤에 you와 일반동사 drive의 기본형을 씁니다. 질문이므로 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G01"
+        ],
+        "changes": [],
+        "sha256": "de2c521fbac32ab736e2705f5bad6156bf0fe34d275c980e4ebe2f33052ecaa9"
+      }
+    },
+    {
+      "id": "L12-E02",
+      "sentenceId": "L12-S02",
+      "text": "Do you 뒤에 일반동사 shop을 기본형 그대로 쓰고, shop 뒤에 부사 here를 붙여 ‘여기서’라는 장소 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W14"
+        ],
+        "changes": [],
+        "sha256": "f22bc110a95e34880bfb75e0d8b02f174f08ede0f616c51420327c4f2f2a4515"
+      }
+    },
+    {
+      "id": "L12-E03",
+      "sentenceId": "L12-S03",
+      "text": "Do you 뒤에 일반동사 want의 기본형을 씁니다. 여기서 menu는 메뉴판입니다. 어느 메뉴판인지 특정하지 않고 하나를 말하므로 셀 수 있는 단수 명사 menu 앞에 a/an을 씁니다. menu는 /m/ 자음 소리로 시작하므로 a menu라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G06",
+          "L12-R-W11"
+        ],
+        "changes": [
+          "a를 고른 이유는 맞습니다. ‘정해 두지 않은 메뉴 하나’는 음식 한 가지를 고르는 상황처럼 들립니다."
+        ],
+        "sha256": "43e5ffcbe5e7731e4849f7a18758cf13c8f46a4a0eb279950c77cbd2fcbf7f7d"
+      }
+    },
+    {
+      "id": "L12-E04",
+      "sentenceId": "L12-S04",
+      "text": "Do you 뒤에 일반동사 need를 기본형 그대로 쓰고, 목적어로 money를 붙입니다. 여기서는 돈을 일반적으로 말하므로 셀 수 없는 명사 money를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G06",
+          "L12-R-W09"
+        ],
+        "changes": [],
+        "sha256": "ebaeca869da61e971ed8fe0eefb3ddae050be22a963caa83a5a35a419370d134"
+      }
+    },
+    {
+      "id": "L12-E05",
+      "sentenceId": "L12-S05",
+      "text": "Do you 뒤에 일반동사 order를 기본형 그대로 쓰고, 목적어로 lunch를 붙입니다. 이 문장에서는 점심 식사라는 끼니를 일반적으로 말하므로 lunch 앞에 a/an을 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W16",
+          "L12-R-G09"
+        ],
+        "changes": [],
+        "sha256": "2d0f774eae3e67f1049c48ac5d56190d9853dc9e8f628ecf294ec871e2cae1fc"
+      }
+    },
+    {
+      "id": "L12-E06",
+      "sentenceId": "L12-S06",
+      "text": "Do you 뒤에 일반동사 carry를 기본형 그대로 씁니다. passport 앞의 your는 ‘네’라는 뜻이며, 같은 명사 앞에 your와 a/an을 함께 쓰지 않으므로 여기서는 your passport라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-G08",
+          "L12-R-G09"
+        ],
+        "changes": [],
+        "sha256": "d0ede7d50b9c815ab4bf5d0382155b3ff4a0cfd6100c278bca57acfdcf187a33"
+      }
+    },
+    {
+      "id": "L12-E07",
+      "sentenceId": "L12-S07",
+      "text": "I 뒤에 do not과 일반동사 arrive를 기본형 그대로 쓰고, arrive 뒤에 부사 late를 붙여 ‘늦게’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W15"
+        ],
+        "changes": [],
+        "sha256": "de05ed503c7c663bf1e577b2262ee2ac052c35f0125ccbfd4c3c27292f2a86b0"
+      }
+    },
+    {
+      "id": "L12-E08",
+      "sentenceId": "L12-S08",
+      "text": "I 뒤에 do not과 일반동사 travel을 기본형 그대로 쓰고, travel 뒤에 부사 far를 붙여 ‘멀리’라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L12-R-G02",
+          "L12-R-W17"
+        ],
+        "changes": [],
+        "sha256": "d4d2054d8bace207dd95b10f99ae7a6703635b2bffc84014caf91cd451e06e69"
+      }
+    }
+  ]
+}
