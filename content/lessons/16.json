@@ -1,0 +1,863 @@
+{
+  "number": 16,
+  "title": "회사와 약속",
+  "functionWords": [
+    "at",
+    "the"
+  ],
+  "sources": [
+    {
+      "id": "L16-R-W01",
+      "title": "Collins English Dictionary — call",
+      "url": "https://www.collinsdictionary.com/dictionary/english/call",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W02",
+      "title": "Collins English Dictionary — start",
+      "url": "https://www.collinsdictionary.com/dictionary/english/start",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W03",
+      "title": "Collins English Dictionary — sign",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sign",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W04",
+      "title": "Collins English Dictionary — plan",
+      "url": "https://www.collinsdictionary.com/dictionary/english/plan",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W05",
+      "title": "Collins English Dictionary — office",
+      "url": "https://www.collinsdictionary.com/dictionary/english/office",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W06",
+      "title": "Collins English Dictionary — company",
+      "url": "https://www.collinsdictionary.com/dictionary/english/company",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W07",
+      "title": "Collins English Dictionary — station",
+      "url": "https://www.collinsdictionary.com/dictionary/english/station",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W08",
+      "title": "Collins English Dictionary — hospital",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hospital",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W09",
+      "title": "Collins English Dictionary — library",
+      "url": "https://www.collinsdictionary.com/dictionary/english/library",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W10",
+      "title": "Collins English Dictionary — manager",
+      "url": "https://www.collinsdictionary.com/dictionary/english/manager",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W11",
+      "title": "Collins English Dictionary — report",
+      "url": "https://www.collinsdictionary.com/dictionary/english/report",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W12",
+      "title": "Collins English Dictionary — schedule",
+      "url": "https://www.collinsdictionary.com/dictionary/english/schedule",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W13",
+      "title": "Collins English Dictionary — appointment",
+      "url": "https://www.collinsdictionary.com/dictionary/english/appointment",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W14",
+      "title": "Collins English Dictionary — Monday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/monday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W15",
+      "title": "Collins English Dictionary — noon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/noon",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W16",
+      "title": "Collins English Dictionary — late",
+      "url": "https://www.collinsdictionary.com/dictionary/english/late",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W17",
+      "title": "Collins English Dictionary — bank",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bank",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-W18",
+      "title": "Collins English Dictionary — want",
+      "url": "https://www.collinsdictionary.com/dictionary/english/want",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G02",
+      "title": "British Council LearnEnglish — Present simple: to be",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G03",
+      "title": "British Council LearnEnglish — Prepositions of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G04",
+      "title": "British Council LearnEnglish — The indefinite article: a and an",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G05",
+      "title": "British Council LearnEnglish — The definite article: the",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/definite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G06",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L16-R-G07",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L16-P01",
+      "form": "I / You + 일반동사 기본형 + at + 장소",
+      "description": "I나 You 뒤에 일반동사 기본형을 쓰고, 행동하는 장소를 말할 때 이 문장들처럼 뒤에 at과 장소를 붙입니다. 은행이나 병원처럼 셀 수 있는 장소를 하나 말할 때, 듣는 사람이 어느 곳인지 알 수 없으면 a/an을 쓰고, 문맥에서 어느 곳인지 알 수 있으면 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G04",
+          "L16-R-G05"
+        ],
+        "changes": [
+          "‘정해 두지 않은 장소’라는 설명은 말하는 사람이 정확히 어느 곳인지 알고 있어도 a/an을 쓸 수 있다는 점을 놓친다."
+        ],
+        "sha256": "c0ccbd871a7599e9025bcd05f5cef39479dc635972fe0f1f08e2ce2e94467c2a"
+      }
+    },
+    {
+      "id": "L16-P02",
+      "form": "I am / You are + at + 장소",
+      "description": "지금 어디에 있는지 말할 때 I 뒤에는 am, You 뒤에는 are를 씁니다. 그 뒤에 at과 장소를 붙이면 '~에 있다'는 뜻이 됩니다. 듣는 사람이 어느 곳인지 알 수 있으면 at the office처럼 the를 쓸 수 있습니다. '내 사무실에'는 at my office, '네 사무실에'는 at your office라고 하며, my나 your 앞에 관사를 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G02",
+          "L16-R-G03",
+          "L16-R-G05",
+          "L16-R-G06"
+        ],
+        "changes": [
+          "‘~에 있다’를 am과 are에만 대응시키면 장소를 나타내는 at의 역할을 놓치기 쉽다."
+        ],
+        "sha256": "7ce985646591eca5a36cf938d5ba5a058fb16530ed96ba22a4372712b2f5a6fd"
+      }
+    },
+    {
+      "id": "L16-P03",
+      "form": "I / You do not + 일반동사 기본형",
+      "description": "11강의 복습입니다. 평소에 하지 않는 행동이나 현재 상태를 부정해서 말할 때 I나 You 뒤에 do not과 일반동사 기본형을 씁니다. 이 강의에서는 do not을 줄이지 않고 풀어 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01"
+        ],
+        "changes": [],
+        "sha256": "a7a4b7931acb68e1733b9f30aa56a5c0fd70848089c1f529fa56791a72bcfe1d"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L16-W01",
+      "english": "call",
+      "partOfSpeech": "동사",
+      "meaning": "전화하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W01"
+        ],
+        "changes": [],
+        "sha256": "711ed5480f89500e6d2218d2a9469dd5259ee11b442dc75e363b2cd0821616bc"
+      }
+    },
+    {
+      "id": "L16-W02",
+      "english": "start",
+      "partOfSpeech": "동사",
+      "meaning": "시작하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W02"
+        ],
+        "changes": [],
+        "sha256": "5a385a17d96841f112dfaf8b51a894adabf29efb4a23dc011d318733abf6f580"
+      }
+    },
+    {
+      "id": "L16-W03",
+      "english": "sign",
+      "partOfSpeech": "동사",
+      "meaning": "서명하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W03"
+        ],
+        "changes": [],
+        "sha256": "b9ce4421b530297efb92855ee748a957ebd34b177c07ebdf10f00861e04fca71"
+      }
+    },
+    {
+      "id": "L16-W04",
+      "english": "plan",
+      "partOfSpeech": "동사",
+      "meaning": "계획하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W04"
+        ],
+        "changes": [],
+        "sha256": "b394fa3eb4544334940c8a657d8002de78ba8b2714f0b786c2446153c9e7a447"
+      }
+    },
+    {
+      "id": "L16-W05",
+      "english": "office",
+      "partOfSpeech": "명사",
+      "meaning": "사무실",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W05"
+        ],
+        "changes": [],
+        "sha256": "0240c655f084d752c89815102ca3e2fb9e6ea01b42b7fa8a4c6d047c0c903328"
+      }
+    },
+    {
+      "id": "L16-W06",
+      "english": "company",
+      "partOfSpeech": "명사",
+      "meaning": "회사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W06"
+        ],
+        "changes": [],
+        "sha256": "eacb7a0cf8beaec137941d5ca925b764dc5f0f653018673200a919dbb5b09a8f"
+      }
+    },
+    {
+      "id": "L16-W07",
+      "english": "station",
+      "partOfSpeech": "명사",
+      "meaning": "역(기차·지하철역)",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W07"
+        ],
+        "changes": [],
+        "sha256": "bc1116375f414063601ff5a1d40fdcf60520fff4b32e8160b3365be88c1a1c3c"
+      }
+    },
+    {
+      "id": "L16-W08",
+      "english": "hospital",
+      "partOfSpeech": "명사",
+      "meaning": "병원",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W08"
+        ],
+        "changes": [],
+        "sha256": "efc7198018313fa5fd87e6098f260190118566e665d888cc5c72a81b35c8c18d"
+      }
+    },
+    {
+      "id": "L16-W09",
+      "english": "library",
+      "partOfSpeech": "명사",
+      "meaning": "도서관",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W09"
+        ],
+        "changes": [],
+        "sha256": "c4c8f6b41835b54bc8136d73418de28ec026a422621d9c4a6648a4b017aa0232"
+      }
+    },
+    {
+      "id": "L16-W10",
+      "english": "manager",
+      "partOfSpeech": "명사",
+      "meaning": "관리자",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W10"
+        ],
+        "changes": [],
+        "sha256": "775bbe4665fa869986b50107b3bcad98b51c88f5f18ae4461b5cf7cfeea86dc4"
+      }
+    },
+    {
+      "id": "L16-W11",
+      "english": "report",
+      "partOfSpeech": "명사",
+      "meaning": "보고서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W11"
+        ],
+        "changes": [],
+        "sha256": "674673f70e94d0ac9e6242e8b2d8be4a8ab93e3c0ffe5780839ea0e7a8453d63"
+      }
+    },
+    {
+      "id": "L16-W12",
+      "english": "schedule",
+      "partOfSpeech": "명사",
+      "meaning": "일정",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W12"
+        ],
+        "changes": [],
+        "sha256": "8804fabaedf1a061c52ba42323d82126a7ce29343c454c852099ee2145822796"
+      }
+    },
+    {
+      "id": "L16-W13",
+      "english": "appointment",
+      "partOfSpeech": "명사",
+      "meaning": "만날 약속",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W13"
+        ],
+        "changes": [],
+        "sha256": "30e2f6b021dff6b7640291c7f9a31c8c9c1517c9b13b3f2a161692cb58b2fac8"
+      }
+    },
+    {
+      "id": "L16-W14",
+      "english": "Monday",
+      "partOfSpeech": "명사",
+      "meaning": "월요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W14"
+        ],
+        "changes": [],
+        "sha256": "366dcbfd3ecbd326438908d6ebce263bd789c328b9cf8a66d900d82a40dfff66"
+      }
+    },
+    {
+      "id": "L16-W15",
+      "english": "noon",
+      "partOfSpeech": "명사",
+      "meaning": "정오",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-W15"
+        ],
+        "changes": [],
+        "sha256": "41ccda67db42d314df9fac389680f126e9659964af48f67d1cdc901c6a00f5d7"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L16-S01",
+      "english": "I work at a bank.",
+      "meaning": "나는 은행에서 일한다.",
+      "patternId": "L16-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "bank",
+          "a",
+          "at",
+          "work"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G04"
+        ],
+        "changes": [],
+        "sha256": "41f620ff9eae0a16e39a6a0cdb375e2d5823a169558559880bf357aa415572c6"
+      }
+    },
+    {
+      "id": "L16-S02",
+      "english": "I wait at the door.",
+      "meaning": "나는 문 앞에서 기다린다.",
+      "patternId": "L16-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "door",
+          "the",
+          "at",
+          "wait"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "c1b326ae5f0879ac2954270da0a5738be28d8ffadce42adcdf3e1d3aff6de8ea"
+      }
+    },
+    {
+      "id": "L16-S03",
+      "english": "You work at a hospital.",
+      "meaning": "너는 병원에서 일한다.",
+      "patternId": "L16-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "hospital",
+          "a",
+          "at",
+          "work"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G04"
+        ],
+        "changes": [],
+        "sha256": "d5529168a9a3bc1c5b4afa8c3bb4af42d072fb88734dfd7dad436ed5aaa44e3b"
+      }
+    },
+    {
+      "id": "L16-S04",
+      "english": "You study at the library.",
+      "meaning": "너는 도서관에서 공부한다.",
+      "patternId": "L16-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "library",
+          "the",
+          "at",
+          "study"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "d97e311783f4f5fed6afb4d339d907573e1d2558b8a0d87b5bd4a9731f53c602"
+      }
+    },
+    {
+      "id": "L16-S05",
+      "english": "I am at the office.",
+      "meaning": "나는 사무실에 있다.",
+      "patternId": "L16-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "office",
+          "the",
+          "at",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G02",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "77f7b92dc9f7d44f55da322643b99543689bf49e699bf54e74faaa80b9ab7e99"
+      }
+    },
+    {
+      "id": "L16-S06",
+      "english": "You are at the station.",
+      "meaning": "너는 역에 있다.",
+      "patternId": "L16-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "station",
+          "the",
+          "at",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G02",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "ea69ed7f6506f11953a71947b992eb89a403f719cc9d229827b09ffeb44561ad"
+      }
+    },
+    {
+      "id": "L16-S07",
+      "english": "I do not call late.",
+      "meaning": "나는 늦게 전화하지 않는다.",
+      "patternId": "L16-P03",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "late",
+          "call",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-W01",
+          "L16-R-W16"
+        ],
+        "changes": [],
+        "sha256": "cd719f9857bc94be9c8006c9d92e79980a6aeaa8e33c0a9c0fb528facadec07f"
+      }
+    },
+    {
+      "id": "L16-S08",
+      "english": "You do not want a manager.",
+      "meaning": "너는 관리자를 원하지 않는다.",
+      "patternId": "L16-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "manager",
+          "a",
+          "want",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G04",
+          "L16-R-W18",
+          "L16-R-W10"
+        ],
+        "changes": [
+          "같은 타일로 ‘You need not do a manager.’도 만들 수 있다. 연기 상황에서 need not은 ‘~할 필요가 없다’, do a manager는 ‘관리자 역할을 하다’로 해석된다."
+        ],
+        "sha256": "78f66acc7381f657f897cba6eadfa348ffe1844734afa44a5df55caa106d0a90"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L16-E01",
+      "sentenceId": "L16-S01",
+      "text": "I 뒤에 work의 기본형을 쓰고, 일하는 장소를 말하려고 at a bank를 붙입니다. 듣는 사람에게 어느 은행인지 알려 주지 않고 은행에서 일한다고 말하는 문장입니다. 셀 수 있는 단수 명사 bank가 /b/ 자음 소리로 시작하므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G04",
+          "L16-R-W17"
+        ],
+        "changes": [
+          "화자가 실제로 일하는 은행은 정해져 있을 수 있다. ‘특정 은행을 가리키지 않고’라는 표현은 a를 쓰는 기준을 흐린다."
+        ],
+        "sha256": "bb15a2c87d005461782a359857489b5c31ef9fb6a35a96648748934f9a00bfb7"
+      }
+    },
+    {
+      "id": "L16-E02",
+      "sentenceId": "L16-S02",
+      "text": "평소에 문 앞에서 기다린다고 말하는 문장입니다. I 뒤에 일반동사 wait의 기본형을 쓰고, 기다리는 위치를 나타내기 위해 문장 끝에 at the door를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 특정 문을 가리키므로 door 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "27b96d52198e007a244d6599fa8fa25908fb6841a521f0dc2b86bfdc74417e6e"
+      }
+    },
+    {
+      "id": "L16-E03",
+      "sentenceId": "L16-S03",
+      "text": "You 뒤에 work의 기본형을 쓰고, 일하는 장소를 말하려고 at a hospital을 붙입니다. 어느 병원인지는 밝히지 않고 병원에서 일한다고 말하는 문장입니다. 셀 수 있는 단수 명사 hospital이 /h/ 자음 소리로 시작하므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G04",
+          "L16-R-W08"
+        ],
+        "changes": [
+          "‘특정 병원을 가리키지 않고’라는 표현은 실제 근무 병원이 정해져 있더라도 a를 쓸 수 있다는 점을 흐린다."
+        ],
+        "sha256": "5a122a8741592161385e9d23600253a521e0b8d6fee9d6de3d343e38a54a3a32"
+      }
+    },
+    {
+      "id": "L16-E04",
+      "sentenceId": "L16-S04",
+      "text": "You 뒤에 일반동사 study의 기본형을 쓰고, 공부하는 장소를 나타내기 위해 문장 끝에 at the library를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 특정 도서관을 가리키므로 library 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "0b45c068e62ead8ab10a898d5a99e0a28a835b0fdf2bfd9d50a705f83ca94a78"
+      }
+    },
+    {
+      "id": "L16-E05",
+      "sentenceId": "L16-S05",
+      "text": "내가 사무실에 있다고 말하는 문장입니다. I 뒤에 am을 쓰고, 있는 장소를 나타내기 위해 문장 끝에 at the office를 붙입니다. 서로 아는 특정 사무실을 가리키므로 office 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G02",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "48765752142698bbdf70e046900cb4cc03e2a2fe02599ee2ee061bc18077630b"
+      }
+    },
+    {
+      "id": "L16-E06",
+      "sentenceId": "L16-S06",
+      "text": "상대가 역에 있다고 말하는 문장입니다. You 뒤에 are를 쓰고, 있는 장소를 나타내기 위해 문장 끝에 at the station을 붙입니다. 서로 아는 특정 역을 가리키므로 station 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G02",
+          "L16-R-G03",
+          "L16-R-G05"
+        ],
+        "changes": [],
+        "sha256": "f92e8c04389e9d5aa5bb742e83b520d07efc9aedcf02287e6a0add1e69de6478"
+      }
+    },
+    {
+      "id": "L16-E07",
+      "sentenceId": "L16-S07",
+      "text": "I 뒤에 do not과 일반동사 call의 기본형을 쓰고, call 뒤에 부사 late를 붙여 '늦게'라는 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-W01",
+          "L16-R-W16"
+        ],
+        "changes": [],
+        "sha256": "8f3116c8035d9c4041acd5de9f8453ecb4a83a62bc0e7338de846d834cf64ba0"
+      }
+    },
+    {
+      "id": "L16-E08",
+      "sentenceId": "L16-S08",
+      "text": "You 뒤에 do not과 want의 기본형을 써서 '원하지 않는다'는 뜻을 나타냅니다. 여기서 a manager는 어떤 사람의 이름이나 신원을 밝히지 않고 관리자라는 역할을 가리킵니다. manager는 셀 수 있는 단수 명사이고 /m/ 자음 소리로 시작하므로 a를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L16-R-G01",
+          "L16-R-G04",
+          "L16-R-G07",
+          "L16-R-W18",
+          "L16-R-W10"
+        ],
+        "changes": [
+          "S08을 want로 바꾸면 need를 설명하는 문장이 예문과 어긋난다. ‘정해 두지 않은 관리자 한 명’은 부정문이 실제 인물 한 명을 가리키는 것처럼 읽힐 수 있다."
+        ],
+        "sha256": "b17470de079215f8c32394608ba5238d478d699b88b60f94a4ab013a267dd079"
+      }
+    }
+  ]
+}
