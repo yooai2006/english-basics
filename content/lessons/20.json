@@ -1,0 +1,887 @@
+{
+  "number": 20,
+  "title": "회사와 약속",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L20-R-W01",
+      "title": "Collins English Dictionary — attend",
+      "url": "https://www.collinsdictionary.com/dictionary/english/attend",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W02",
+      "title": "Collins English Dictionary — receive",
+      "url": "https://www.collinsdictionary.com/dictionary/english/receive",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W03",
+      "title": "Collins English Dictionary — remember",
+      "url": "https://www.collinsdictionary.com/dictionary/english/remember",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W04",
+      "title": "Collins English Dictionary — discuss",
+      "url": "https://www.collinsdictionary.com/dictionary/english/discuss",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W05",
+      "title": "Collins English Dictionary — bookstore",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bookstore",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W06",
+      "title": "Collins English Dictionary — cinema",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cinema",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W07",
+      "title": "Collins English Dictionary — gym",
+      "url": "https://www.collinsdictionary.com/dictionary/english/gym",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W08",
+      "title": "Collins English Dictionary — warehouse",
+      "url": "https://www.collinsdictionary.com/dictionary/english/warehouse",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W09",
+      "title": "Collins English Dictionary — secretary",
+      "url": "https://www.collinsdictionary.com/dictionary/english/secretary",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W10",
+      "title": "Collins English Dictionary — conference",
+      "url": "https://www.collinsdictionary.com/dictionary/english/conference",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W11",
+      "title": "Collins English Dictionary — invoice",
+      "url": "https://www.collinsdictionary.com/dictionary/english/invoice",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W12",
+      "title": "Collins English Dictionary — calculator",
+      "url": "https://www.collinsdictionary.com/dictionary/english/calculator",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W13",
+      "title": "Collins English Dictionary — deadline",
+      "url": "https://www.collinsdictionary.com/dictionary/english/deadline",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W14",
+      "title": "Collins English Dictionary — April",
+      "url": "https://www.collinsdictionary.com/dictionary/english/april",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W15",
+      "title": "Collins English Dictionary — December",
+      "url": "https://www.collinsdictionary.com/dictionary/english/december",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W16",
+      "title": "Collins English Dictionary — noon",
+      "url": "https://www.collinsdictionary.com/dictionary/english/noon",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W17",
+      "title": "Collins English Dictionary — Tuesday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/tuesday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-W18",
+      "title": "Collins English Dictionary — work",
+      "url": "https://www.collinsdictionary.com/dictionary/english/work",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G01",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G02",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G03",
+      "title": "British Council LearnEnglish — Prepositions of place: 'in', 'on', 'at'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G04",
+      "title": "British Council LearnEnglish — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G05",
+      "title": "British Council LearnEnglish — The definite article: 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/definite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G06",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G07",
+      "title": "British Council LearnEnglish — Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G08",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G09",
+      "title": "British Council LearnEnglish — When (time and dates)",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/when-time-dates",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G10",
+      "title": "British Council LearnEnglish — Capital letters and apostrophes",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/capital-letters-apostrophes",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G11",
+      "title": "British Council LearnEnglish — Where adverbials go in a sentence",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/where-adverbials-go-sentence",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L20-R-G12",
+      "title": "Purdue OWL — Commas After Introductions",
+      "url": "https://owl.purdue.edu/owl/general_writing/punctuation/commas/commas_after_introductions.html",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L20-P01",
+      "form": "장소를 나타내는 at / in (긍정·부정·질문)",
+      "description": "16~17강의 복습입니다. 이 강의의 예문에서는 행동하는 곳이나 지금 있는 곳을 말할 때 문장 끝에 장소 표현을 붙입니다. at the bookstore는 ‘서점에서’, in the warehouse는 ‘창고 안에’라는 뜻입니다. bookstore나 warehouse처럼 장소를 나타내는 명사를 쓸 때, 듣는 사람이 문맥에서 어느 곳인지 알 수 있으면 그 명사 앞에 the를 씁니다. 내가 그곳에 없다고 말할 때는 I am not으로 시작합니다. 상대가 그곳에 있는지 예·아니요로 확인할 때는 Are you로 시작하고 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G03",
+          "L20-R-G05"
+        ],
+        "changes": [
+          "‘어디에 있는지 예·아니요로 물을 때’는 장소를 직접 묻는 질문과 특정 장소에 있는지 확인하는 질문을 혼동하게 합니다. 문장 끝에 장소 표현을 붙인다는 설명도 이 강의의 예문으로 범위를 좁히는 편이 정확합니다."
+        ],
+        "sha256": "75120e27b05852c1a69de7df2a5e71c3ff2b80c1d8c3e3c45cf0a24150694e2b"
+      }
+    },
+    {
+      "id": "L20-P02",
+      "form": "시간을 나타내는 at / on / in (긍정·부정·질문)",
+      "description": "18~19강의 복습입니다. at noon은 ‘정오에’, on Tuesday는 ‘화요일에’, in December는 ‘12월에’라는 뜻입니다. 시간 표현은 문장 끝이나 앞에 올 수 있습니다. 요일과 월 이름은 첫 글자를 대문자로 씁니다. 일반동사로 부정문을 만들 때는 I 뒤에 do not과 동사 기본형을 씁니다. 이 강의에서는 do not을 줄이지 않습니다. 상대에게 예·아니요로 답하는 질문을 할 때는 Do you 뒤에 동사 기본형을 쓰고 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G09",
+          "L20-R-G11",
+          "L20-R-G10",
+          "L20-R-W16"
+        ],
+        "changes": [
+          "‘동사 기본형을 풀어 쓰고’는 무엇을 줄이지 않는지 불분명합니다. L20-S04를 제안대로 고치면 시간 표현이 문장 끝에만 온다는 예문 설명도 맞지 않습니다."
+        ],
+        "sha256": "b9b7b023477f557411862a6906a995cac44acd0f0b9a0918b0fba9e4a70a505a"
+      }
+    },
+    {
+      "id": "L20-P03",
+      "form": "You are / This is",
+      "description": "1~5강의 복습입니다. 상대의 직업을 말할 때는 You are로 시작합니다. You are a secretary처럼 직업을 나타내는 셀 수 있는 단수 명사 앞에는 보통 a/an을 씁니다. 가까운 물건을 가리킬 때는 This is로 시작할 수 있습니다. ‘내 계산기’는 my calculator, ‘네 계산기’는 your calculator라고 합니다. 같은 명사 앞에 my나 your와 관사 a, an, the를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G07",
+          "L20-R-G04",
+          "L20-R-G06"
+        ],
+        "changes": [
+          "‘셀 수 있는 단수 명사 앞에는 a/an을 씁니다’는 the나 my, your를 쓰는 경우까지 포괄하는 규칙으로 읽힙니다. 같은 명사 앞에 소유형과 the도 함께 쓰지 않는다는 점이 빠져 있습니다."
+        ],
+        "sha256": "7bc9f89e43e3db77ecbe654df0f472693542b3bceed52fef2490ea2c727b0c82"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L20-W01",
+      "english": "attend",
+      "partOfSpeech": "동사",
+      "meaning": "참석하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W01"
+        ],
+        "changes": [],
+        "sha256": "b3bb469d7004708eb8184c32321998577116a91578cdcea3688173b5156a6a2d"
+      }
+    },
+    {
+      "id": "L20-W02",
+      "english": "receive",
+      "partOfSpeech": "동사",
+      "meaning": "받다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W02"
+        ],
+        "changes": [],
+        "sha256": "1afc62b08a78c0c1df5fc45c9e4b31e3ff64bd90ec6dba018efcb90651e57e10"
+      }
+    },
+    {
+      "id": "L20-W03",
+      "english": "remember",
+      "partOfSpeech": "동사",
+      "meaning": "기억하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W03"
+        ],
+        "changes": [],
+        "sha256": "442fc6aae2b98bb586f623689a316871b3e36f02a2e099067f80ce8972e6a8d3"
+      }
+    },
+    {
+      "id": "L20-W04",
+      "english": "discuss",
+      "partOfSpeech": "동사",
+      "meaning": "논의하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W04"
+        ],
+        "changes": [],
+        "sha256": "7bfb59d74d28629ae63a8e15732962a6e343e29dfccfb3283948fb6342da6949"
+      }
+    },
+    {
+      "id": "L20-W05",
+      "english": "bookstore",
+      "partOfSpeech": "명사",
+      "meaning": "서점",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W05"
+        ],
+        "changes": [],
+        "sha256": "8dc4eed5cd0a85c66dd5b7193337d98eb54116d8f2fdbba40cf89790a3597fc6"
+      }
+    },
+    {
+      "id": "L20-W06",
+      "english": "cinema",
+      "partOfSpeech": "명사",
+      "meaning": "영화관",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W06"
+        ],
+        "changes": [],
+        "sha256": "a203afa2af4cf33681b5b236d48b7b2227096e298cb76a023ea5de2f826cb0d8"
+      }
+    },
+    {
+      "id": "L20-W07",
+      "english": "gym",
+      "partOfSpeech": "명사",
+      "meaning": "체육관",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W07"
+        ],
+        "changes": [],
+        "sha256": "a54247e4f120b38f5b3b2b439ed1c6bacfbd08f5d2c3dbcff3965f7d22f2881d"
+      }
+    },
+    {
+      "id": "L20-W08",
+      "english": "warehouse",
+      "partOfSpeech": "명사",
+      "meaning": "창고",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W08"
+        ],
+        "changes": [],
+        "sha256": "0537209b21d442bf1b61ca666aac22979c675e7fb8c573a7322d4757186519f2"
+      }
+    },
+    {
+      "id": "L20-W09",
+      "english": "secretary",
+      "partOfSpeech": "명사",
+      "meaning": "비서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W09"
+        ],
+        "changes": [],
+        "sha256": "f1a6eb795ab3193e6c20a1b5d3d51a4d819bf511b080931045f1b7306a9312eb"
+      }
+    },
+    {
+      "id": "L20-W10",
+      "english": "conference",
+      "partOfSpeech": "명사",
+      "meaning": "회의",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W10"
+        ],
+        "changes": [],
+        "sha256": "07e7235bb82a4c96199aab2776909a653bc06cde9faf949a0877722378feb295"
+      }
+    },
+    {
+      "id": "L20-W11",
+      "english": "invoice",
+      "partOfSpeech": "명사",
+      "meaning": "청구서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W11"
+        ],
+        "changes": [],
+        "sha256": "c86aa3ad95dbf18341311fc98aac563efffd8b15dcd5a065cae3c28992c08360"
+      }
+    },
+    {
+      "id": "L20-W12",
+      "english": "calculator",
+      "partOfSpeech": "명사",
+      "meaning": "계산기",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W12"
+        ],
+        "changes": [],
+        "sha256": "8b2617a0e42859446bbec806adf20aa4419baa461c0c3287160b01e7d93a49ee"
+      }
+    },
+    {
+      "id": "L20-W13",
+      "english": "deadline",
+      "partOfSpeech": "명사",
+      "meaning": "마감일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W13"
+        ],
+        "changes": [],
+        "sha256": "ecf57608df9aba7b4e0da668a75227a1f06c21fd76064417b1ce68f53856ffd7"
+      }
+    },
+    {
+      "id": "L20-W14",
+      "english": "April",
+      "partOfSpeech": "명사",
+      "meaning": "4월",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W14"
+        ],
+        "changes": [],
+        "sha256": "f29c16c4981a630be67f30453dade510ddbbebaa2ed0fe696c91c1b80b56ad18"
+      }
+    },
+    {
+      "id": "L20-W15",
+      "english": "December",
+      "partOfSpeech": "명사",
+      "meaning": "12월",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-W15"
+        ],
+        "changes": [],
+        "sha256": "501c3d83db90f55ff90fc3efca07a91367ac34b9804fb5e786b802741d30a592"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L20-S01",
+      "english": "You wait at the bookstore.",
+      "meaning": "너는 서점에서 기다린다.",
+      "patternId": "L20-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "bookstore",
+          "the",
+          "at",
+          "wait"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G03",
+          "L20-R-G11"
+        ],
+        "changes": [],
+        "sha256": "62eef4a278e9b073dcf69c4209e1ca06b8a37a31a36dfc5a07f33b3886567e1f"
+      }
+    },
+    {
+      "id": "L20-S02",
+      "english": "I am not in the warehouse.",
+      "meaning": "나는 창고 안에 있지 않다.",
+      "patternId": "L20-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "warehouse",
+          "the",
+          "in",
+          "not",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G03"
+        ],
+        "changes": [],
+        "sha256": "e455e62b63489bd285b3ebd019268ee4bba9ca9213b155fa793d662b1cec645f"
+      }
+    },
+    {
+      "id": "L20-S03",
+      "english": "Are you at the cinema?",
+      "meaning": "너는 영화관에 있니?",
+      "patternId": "L20-P01",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "cinema",
+          "the",
+          "at",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G03",
+          "L20-R-W06"
+        ],
+        "changes": [],
+        "sha256": "f25e43328ac3bea2bedb86be4a62f82d1a32153ed25b40c141abc378b189c358"
+      }
+    },
+    {
+      "id": "L20-S04",
+      "english": "On Tuesday I do not work.",
+      "meaning": "나는 화요일에 일하지 않는다.",
+      "patternId": "L20-P02",
+      "arrangement": {
+        "firstWord": "On",
+        "tiles": [
+          "work",
+          "not",
+          "do",
+          "I",
+          "Tuesday"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G09",
+          "L20-R-G11",
+          "L20-R-G12",
+          "L20-R-W17",
+          "L20-R-W18"
+        ],
+        "changes": [
+          "원문과 번역은 맞습니다. 다만 I를 고정해도 do work를 강조하고 not on Tuesday로 요일을 부정하는 ‘I do work not on Tuesday.’라는 대조 어순이 가능해 배열 정답의 유일성이 약해집니다."
+        ],
+        "sha256": "1b0f290b939eb2f93a87983547da80d1543a56829864f00e66624117fdf0746a"
+      }
+    },
+    {
+      "id": "L20-S05",
+      "english": "Do you travel in December?",
+      "meaning": "너는 12월에 여행하니?",
+      "patternId": "L20-P02",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "December",
+          "in",
+          "travel",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G09",
+          "L20-R-G11"
+        ],
+        "changes": [],
+        "sha256": "b1b533be5852c900f640b50eaf7e763ae2b850da1a2f0f52b261dc28546242f2"
+      }
+    },
+    {
+      "id": "L20-S06",
+      "english": "You arrive at noon.",
+      "meaning": "너는 정오에 도착한다.",
+      "patternId": "L20-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "noon",
+          "at",
+          "arrive"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G11",
+          "L20-R-W16"
+        ],
+        "changes": [],
+        "sha256": "b6c1a4e42247e67a1aafce8c4ad824b16a6445b07a13a9411ee5a19707373190"
+      }
+    },
+    {
+      "id": "L20-S07",
+      "english": "You are a secretary.",
+      "meaning": "너는 비서다.",
+      "patternId": "L20-P03",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "secretary",
+          "a",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G04",
+          "L20-R-W09"
+        ],
+        "changes": [],
+        "sha256": "6f89ee20d88b58dd09a72ee3c3434f85229578c1a4c4e2aeb318baef9b704ac5"
+      }
+    },
+    {
+      "id": "L20-S08",
+      "english": "This is my calculator.",
+      "meaning": "이것은 내 계산기다.",
+      "patternId": "L20-P03",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "calculator",
+          "my",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G07",
+          "L20-R-G06",
+          "L20-R-G04"
+        ],
+        "changes": [],
+        "sha256": "23650bd311f7206262e574e8b7630b2ca17eb9e4085424316ab1863cc5409e15"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L20-E01",
+      "sentenceId": "L20-S01",
+      "text": "You 뒤에 일반동사 wait의 기본형을 쓰고, 기다리는 장소를 말하려고 문장 끝에 at the bookstore를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 서점을 가리키므로 bookstore 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G03",
+          "L20-R-G04"
+        ],
+        "changes": [],
+        "sha256": "8c8c6267e59c359dec67d4d4290fd58120ee77d68141001be4e8fc7fa130a401"
+      }
+    },
+    {
+      "id": "L20-E02",
+      "sentenceId": "L20-S02",
+      "text": "내가 창고 안에 있지 않다고 말하는 문장입니다. I am 뒤에 not을 붙여 부정하고, 이 강의에서는 am not을 줄이지 않습니다. 문장 끝에 in the warehouse를 붙여 장소를 말하며, 서로 아는 창고를 가리키므로 warehouse 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G03",
+          "L20-R-G04"
+        ],
+        "changes": [],
+        "sha256": "e78df360f1fd598f7d3d724523937b2628ecb1470f54e8fb500e085316bdf7a1"
+      }
+    },
+    {
+      "id": "L20-E03",
+      "sentenceId": "L20-S03",
+      "text": "상대가 영화관에 있는지 예·아니요로 물을 때 Are, you 순서로 시작하고 끝에 물음표(?)를 붙입니다. 문장 끝에 at the cinema를 붙여 장소를 말하며, 서로 아는 영화관을 가리키므로 cinema 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G03",
+          "L20-R-G04"
+        ],
+        "changes": [],
+        "sha256": "b5a303c9545b71c04de6daa06f131201cf1187574ec8792f58e2c58ffda3b9f9"
+      }
+    },
+    {
+      "id": "L20-E04",
+      "sentenceId": "L20-S04",
+      "text": "On Tuesday를 문장 앞에 써서 ‘화요일에’라는 뜻을 더합니다. 요일 이름 Tuesday의 첫 글자는 대문자로 씁니다. 이어서 I 뒤에 do not과 동사 기본형 work를 써서 ‘나는 일하지 않는다’고 말합니다. 이 강의에서는 do not을 줄이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G09",
+          "L20-R-G11",
+          "L20-R-G10"
+        ],
+        "changes": [
+          "현재 설명은 원문의 어순에 맞습니다. L20-S04를 제안대로 고치면 on Tuesday가 문장 끝에 온다는 설명도 바꿔야 합니다."
+        ],
+        "sha256": "90938947d0ac90b65bed0e5c2291e5c09f9cb753e5ef06e185ec180ea8bba992"
+      }
+    },
+    {
+      "id": "L20-E05",
+      "sentenceId": "L20-S05",
+      "text": "상대가 12월에 여행하는지 예·아니요로 물을 때 Do, you, 일반동사 travel의 기본형 순서로 쓰고 끝에 물음표(?)를 붙입니다. 문장 끝에 in December를 붙여 '12월에'라는 뜻을 더하며, 월 이름 December의 첫 글자는 대문자로 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G09",
+          "L20-R-G10"
+        ],
+        "changes": [],
+        "sha256": "4dfb6440fbeae0759227610096f6c2c956a87b8a1d17f80cd2f84fb9657d2e83"
+      }
+    },
+    {
+      "id": "L20-E06",
+      "sentenceId": "L20-S06",
+      "text": "You 뒤에 일반동사 arrive의 기본형을 쓰고, 도착하는 시각을 말하려고 문장 끝에 at noon을 붙입니다. at noon은 '정오에'라는 뜻이며, noon 앞에 the를 붙이지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G02",
+          "L20-R-G08",
+          "L20-R-W16"
+        ],
+        "changes": [],
+        "sha256": "fab24b99b0ced9418c3cf96262459462a1ca7138cfcc7b7ae085e624d4bfffe5"
+      }
+    },
+    {
+      "id": "L20-E07",
+      "sentenceId": "L20-S07",
+      "text": "You 뒤에 are를 써서 상대의 직업을 말합니다. a/an 바로 뒤에 오는 셀 수 있는 단수 명사 secretary의 첫소리가 자음 소리 /s/이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G01",
+          "L20-R-G04",
+          "L20-R-W09"
+        ],
+        "changes": [],
+        "sha256": "5d2869308cdc1f45963a03a788359214be5221c4d4958ed67b43ee6a25759195"
+      }
+    },
+    {
+      "id": "L20-E08",
+      "sentenceId": "L20-S08",
+      "text": "This 뒤에 is를 써서 가까운 물건이 무엇인지 말합니다. '내 계산기'는 my calculator로 쓰며, 같은 명사 calculator 앞에 my와 a/an을 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L20-R-G07",
+          "L20-R-G06",
+          "L20-R-G04"
+        ],
+        "changes": [],
+        "sha256": "d5a4bfc31c1d131c21defce3db7533fe8835f6aa17779dee0d65140db0254287"
+      }
+    }
+  ]
+}
