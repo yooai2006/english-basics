@@ -1,0 +1,861 @@
+{
+  "number": 17,
+  "title": "회사와 약속",
+  "functionWords": [
+    "in"
+  ],
+  "sources": [
+    {
+      "id": "L17-R-W01",
+      "title": "Collins English Dictionary — talk",
+      "url": "https://www.collinsdictionary.com/dictionary/english/talk",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W02",
+      "title": "Collins English Dictionary — listen",
+      "url": "https://www.collinsdictionary.com/dictionary/english/listen",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W03",
+      "title": "Collins English Dictionary — prepare",
+      "url": "https://www.collinsdictionary.com/dictionary/english/prepare",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W04",
+      "title": "Collins English Dictionary — print",
+      "url": "https://www.collinsdictionary.com/dictionary/english/print",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W05",
+      "title": "Collins English Dictionary — lobby",
+      "url": "https://www.collinsdictionary.com/dictionary/english/lobby",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W06",
+      "title": "Collins English Dictionary — hallway",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hallway",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W07",
+      "title": "Collins English Dictionary — cafe",
+      "url": "https://www.collinsdictionary.com/dictionary/english/cafe",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W08",
+      "title": "Collins English Dictionary — factory",
+      "url": "https://www.collinsdictionary.com/dictionary/english/factory",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W09",
+      "title": "Collins English Dictionary — building",
+      "url": "https://www.collinsdictionary.com/dictionary/english/building",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W10",
+      "title": "Collins English Dictionary — boss",
+      "url": "https://www.collinsdictionary.com/dictionary/english/boss",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W11",
+      "title": "Collins English Dictionary — document",
+      "url": "https://www.collinsdictionary.com/dictionary/english/document",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W12",
+      "title": "Collins English Dictionary — memo",
+      "url": "https://www.collinsdictionary.com/dictionary/english/memo",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W13",
+      "title": "Collins English Dictionary — Tuesday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/tuesday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W14",
+      "title": "Collins English Dictionary — Friday",
+      "url": "https://www.collinsdictionary.com/dictionary/english/friday",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W15",
+      "title": "Collins English Dictionary — morning",
+      "url": "https://www.collinsdictionary.com/dictionary/english/morning",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-W16",
+      "title": "Collins English Dictionary — eat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/eat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G02",
+      "title": "British Council LearnEnglish — Present simple: 'to be'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G03",
+      "title": "British Council LearnEnglish — Prepositions of place: 'in', 'on', 'at'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G04",
+      "title": "British Council LearnEnglish — Articles: 'a', 'an', 'the'",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2-grammar/articles-a-an-the",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G05",
+      "title": "British Council LearnEnglish — The indefinite article",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G06",
+      "title": "British Council LearnEnglish — The definite article",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/definite-article",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G07",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G08",
+      "title": "British Council LearnEnglish — Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L17-R-G09",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L17-P01",
+      "form": "I / You + 일반동사 기본형 + in + 장소",
+      "description": "I나 You 뒤에 일반동사 기본형을 씁니다. 이 강의의 예문에서는 행동이 일어나는 장소를 말할 때 문장 끝에 in과 장소를 붙입니다. 예를 들어 in a factory는 ‘공장 안에서’라는 뜻입니다. 셀 수 있는 장소를 하나 말할 때 듣는 사람이 어느 곳인지 모르면 a/an을 쓰고, 상황이나 앞서 나온 말로 어느 곳인지 알 수 있으면 the를 씁니다. 내가 쓰는 사무실은 my office, 네가 쓰는 사무실은 your office라고 할 수 있습니다. 같은 명사 앞에 my나 your와 관사(a, an, the)를 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G05",
+          "L17-R-G06",
+          "L17-R-G04",
+          "L17-R-G07"
+        ],
+        "changes": [
+          "‘둘러싸인 공간’이라는 설명은 in을 사방이 막힌 곳에만 쓴다는 인상을 줄 수 있습니다. 또 ‘소유를 말할 때’라고만 하면 my office가 내가 소유한 사무실을 뜻한다고 오해할 수 있습니다."
+        ],
+        "sha256": "712bbddf2c400d30061465298822a5fa65a16c5b85325d21e1437543108fb0e6"
+      }
+    },
+    {
+      "id": "L17-P02",
+      "form": "I am / You are + in + 장소",
+      "description": "지금 어떤 공간 안에 있는지 말할 때 I 뒤에는 am, You 뒤에는 are를 씁니다. 그 뒤에 in과 장소를 붙이면 '~ 안에 있다'는 뜻이 됩니다. 문맥에서 서로 아는 공간이면 in the lobby처럼 명사 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "b02cd931efde953f0db3e02b8965b97084cb05672ac2f2757daf4da819875428"
+      }
+    },
+    {
+      "id": "L17-P03",
+      "form": "Are you ...? / Is this ...?",
+      "description": "14강의 복습입니다. 상대가 누구인지 예·아니요로 확인할 때는 Are you로 시작하고, this로 가까운 물건을 가리켜 무엇인지 확인할 때는 Is this로 시작해 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G08"
+        ],
+        "changes": [],
+        "sha256": "e323856945a66f741858e241cad5601af2a0fae09428468721fda5016a4d70d8"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L17-W01",
+      "english": "talk",
+      "partOfSpeech": "동사",
+      "meaning": "이야기하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W01"
+        ],
+        "changes": [],
+        "sha256": "f318728403f3042928549d623d8d8f4a2982e4ae5945ed9246df07bb500c3506"
+      }
+    },
+    {
+      "id": "L17-W02",
+      "english": "listen",
+      "partOfSpeech": "동사",
+      "meaning": "듣다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W02"
+        ],
+        "changes": [],
+        "sha256": "efb08d4c3017effbb4eb9051308fcb66cddde8a871858c04629ba68cee608028"
+      }
+    },
+    {
+      "id": "L17-W03",
+      "english": "prepare",
+      "partOfSpeech": "동사",
+      "meaning": "준비하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W03"
+        ],
+        "changes": [],
+        "sha256": "76cdd26f4e341dc5f3fd39464d966d7f73939a690f0e634133f95972e4f4eb82"
+      }
+    },
+    {
+      "id": "L17-W04",
+      "english": "print",
+      "partOfSpeech": "동사",
+      "meaning": "인쇄하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W04"
+        ],
+        "changes": [],
+        "sha256": "2655874fc67be654789a0e66adcec8e48fbe635d0559893cedb5eea3e0509380"
+      }
+    },
+    {
+      "id": "L17-W05",
+      "english": "lobby",
+      "partOfSpeech": "명사",
+      "meaning": "로비",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W05"
+        ],
+        "changes": [],
+        "sha256": "0ceba1498c7f15363b125cefaf21883ed384b953de6f5c7d3410358c684c07e3"
+      }
+    },
+    {
+      "id": "L17-W06",
+      "english": "hallway",
+      "partOfSpeech": "명사",
+      "meaning": "복도",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W06"
+        ],
+        "changes": [],
+        "sha256": "8d5f461589a543ce449805117a5177c2be8be8a98533f7f6dbf6ca3462165271"
+      }
+    },
+    {
+      "id": "L17-W07",
+      "english": "cafe",
+      "partOfSpeech": "명사",
+      "meaning": "카페",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W07"
+        ],
+        "changes": [],
+        "sha256": "dabace8cfb885aedbc6c3f0d636e2931983f6356820f76a343a7c4fb11d7994b"
+      }
+    },
+    {
+      "id": "L17-W08",
+      "english": "factory",
+      "partOfSpeech": "명사",
+      "meaning": "공장",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W08"
+        ],
+        "changes": [],
+        "sha256": "5d33eced52089aec6190dd4099551781da9afb3cf847dd3efdf4b0cffa02b3b7"
+      }
+    },
+    {
+      "id": "L17-W09",
+      "english": "building",
+      "partOfSpeech": "명사",
+      "meaning": "건물",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W09"
+        ],
+        "changes": [],
+        "sha256": "28cdf8cbcd9a022915e7a041c22c9ae09f08ed41dbc0cccde0eb09f19ff5f68a"
+      }
+    },
+    {
+      "id": "L17-W10",
+      "english": "boss",
+      "partOfSpeech": "명사",
+      "meaning": "상사",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W10"
+        ],
+        "changes": [],
+        "sha256": "fab76e5e18bfb8aecce26d1925349b6d11def839f4c583a5784677c0a527656c"
+      }
+    },
+    {
+      "id": "L17-W11",
+      "english": "document",
+      "partOfSpeech": "명사",
+      "meaning": "문서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W11"
+        ],
+        "changes": [],
+        "sha256": "556b96917338c87766e7e1f89bd674ff587a31d5c3cd4706849632e9be124116"
+      }
+    },
+    {
+      "id": "L17-W12",
+      "english": "memo",
+      "partOfSpeech": "명사",
+      "meaning": "메모",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W12"
+        ],
+        "changes": [],
+        "sha256": "7fe65374aeccd8c3e48fef46acc361e357a24d3607277ec9620a3f148caee4c7"
+      }
+    },
+    {
+      "id": "L17-W13",
+      "english": "Tuesday",
+      "partOfSpeech": "명사",
+      "meaning": "화요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W13"
+        ],
+        "changes": [],
+        "sha256": "de3900d1c468e22c6d390e1ce7d512138e70569653cbe6690ab451d94268b6bf"
+      }
+    },
+    {
+      "id": "L17-W14",
+      "english": "Friday",
+      "partOfSpeech": "명사",
+      "meaning": "금요일",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W14"
+        ],
+        "changes": [],
+        "sha256": "59af897c45ce8c2d4474295b2c80cd0345e2020d918b26791463b96fe8baa4f6"
+      }
+    },
+    {
+      "id": "L17-W15",
+      "english": "morning",
+      "partOfSpeech": "명사",
+      "meaning": "아침",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W15"
+        ],
+        "changes": [],
+        "sha256": "bfcca340c9f6fa7785e0659e60a99f4fb11382914606d3ed7e160bc4401a88b2"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L17-S01",
+      "english": "I wait in my office.",
+      "meaning": "나는 내 사무실에서 기다린다.",
+      "patternId": "L17-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "office",
+          "my",
+          "in",
+          "wait"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04",
+          "L17-R-G07"
+        ],
+        "changes": [],
+        "sha256": "36d55c6730b9d8b0d0c8a6ff979c88a3cd0f0e39271a86d18977dd7cda586919"
+      }
+    },
+    {
+      "id": "L17-S02",
+      "english": "I eat in a factory.",
+      "meaning": "나는 공장에서 밥을 먹는다.",
+      "patternId": "L17-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "factory",
+          "a",
+          "in",
+          "eat"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W16",
+          "L17-R-W08",
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04"
+        ],
+        "changes": [
+          "I를 첫 단어로 고정해도 같은 타일로 ‘I work a factory in.’을 만들 수 있습니다. 도시 배치를 설계하는 맥락에서는 work … in이 ‘~을 끼워 넣다’라는 뜻이므로 정답 어순이 하나로 정해지지 않습니다."
+        ],
+        "sha256": "ee8212ae962d2b337ee95f698cff0919b0dd20909db8bfd4840aec428401ef5a"
+      }
+    },
+    {
+      "id": "L17-S03",
+      "english": "You sit in the car.",
+      "meaning": "너는 자동차 안에 앉는다.",
+      "patternId": "L17-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "car",
+          "the",
+          "in",
+          "sit"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "4034016717f09a5dff10de76ca2278dbf2da32c0d06497628d23d7201430ee14"
+      }
+    },
+    {
+      "id": "L17-S04",
+      "english": "You study in a cafe.",
+      "meaning": "너는 카페에서 공부한다.",
+      "patternId": "L17-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "cafe",
+          "a",
+          "in",
+          "study"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04",
+          "L17-R-W07"
+        ],
+        "changes": [],
+        "sha256": "efa4fe3389296bc1dfc0b1d5e97e90509811278e472c01180496de98d31dc2be"
+      }
+    },
+    {
+      "id": "L17-S05",
+      "english": "I am in the lobby.",
+      "meaning": "나는 로비에 있다.",
+      "patternId": "L17-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "lobby",
+          "the",
+          "in",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "d8f67fea4894920a556a532c2c04e8a05d0d2bdf4de88ffe1dde9120a1d01fde"
+      }
+    },
+    {
+      "id": "L17-S06",
+      "english": "You are in the building.",
+      "meaning": "너는 건물 안에 있다.",
+      "patternId": "L17-P02",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "building",
+          "the",
+          "in",
+          "are"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "41e2098259e103ce92ba56fe441ab2cd4719f6c57c6095d6bcc755a03c34eb42"
+      }
+    },
+    {
+      "id": "L17-S07",
+      "english": "Are you my boss?",
+      "meaning": "너는 내 상사니?",
+      "patternId": "L17-P03",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "boss",
+          "my",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G07",
+          "L17-R-W10"
+        ],
+        "changes": [],
+        "sha256": "f9699193dc322004f5f85d9deff55277b9a40d7a8b1444a5b13c2db2a9965a42"
+      }
+    },
+    {
+      "id": "L17-S08",
+      "english": "Is this a memo?",
+      "meaning": "이것은 메모니?",
+      "patternId": "L17-P03",
+      "arrangement": {
+        "firstWord": "Is",
+        "tiles": [
+          "memo",
+          "a",
+          "this"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G08",
+          "L17-R-G04",
+          "L17-R-W12"
+        ],
+        "changes": [],
+        "sha256": "3fc3d428aa655f2cdef6fc2f2d1663cc8bd637b6dc56c54016b0eb49542c6db4"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L17-E01",
+      "sentenceId": "L17-S01",
+      "text": "I 뒤에 일반동사 wait의 기본형을 쓰고, 기다리는 공간 안을 나타내기 위해 문장 끝에 in my office를 붙입니다. 같은 명사 office 앞에 my와 a/an을 함께 쓰지 않으므로 여기서는 my office라고 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04",
+          "L17-R-G07"
+        ],
+        "changes": [],
+        "sha256": "5feb040ad8e7f8e0a38c27611909b9298e735ede4810e97802e5a361c7baa9cb"
+      }
+    },
+    {
+      "id": "L17-E02",
+      "sentenceId": "L17-S02",
+      "text": "I 뒤에 일반동사 eat의 기본형을 씁니다. 어디에서 밥을 먹는지 말하려고 뒤에 in a factory를 붙입니다. 이 문장에서는 듣는 사람에게 어느 공장인지 알려 주지 않습니다. factory는 셀 수 있는 단수 명사이고 a/an 바로 뒤에 오는 factory의 첫소리가 /f/라는 자음 소리이므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-W16",
+          "L17-R-W08",
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04"
+        ],
+        "changes": [
+          "S02를 eat으로 바꾸면 현재 설명의 work와 ‘일하는 공간’이 예문과 어긋납니다."
+        ],
+        "sha256": "0465f46d874298f2abd753fdff0fb600a8309f3462b7eb7755307165826c062e"
+      }
+    },
+    {
+      "id": "L17-E03",
+      "sentenceId": "L17-S03",
+      "text": "You 뒤에 일반동사 sit의 기본형을 쓰고, 앉는 공간 안을 나타내기 위해 문장 끝에 in the car를 붙입니다. 말하는 사람과 듣는 사람이 서로 아는 자동차를 가리키므로 car 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "7525062a6f3169cdaa99324244d21a7bdccf1159204b117edc057a6a760e1c67"
+      }
+    },
+    {
+      "id": "L17-E04",
+      "sentenceId": "L17-S04",
+      "text": "You 뒤에 일반동사 study의 기본형을 쓰고, 공부하는 공간 안을 말하려고 문장 끝에 in a cafe를 붙입니다. 어느 카페인지 밝히지 않고 카페에서 공부한다고 말하는 문장입니다. 셀 수 있는 단수 명사 cafe가 /k/ 자음 소리로 시작하므로 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G01",
+          "L17-R-G03",
+          "L17-R-G04",
+          "L17-R-W07"
+        ],
+        "changes": [],
+        "sha256": "1e92e20914a071aa65b05f52d51548ee062622640b30925aaa22f19828158b30"
+      }
+    },
+    {
+      "id": "L17-E05",
+      "sentenceId": "L17-S05",
+      "text": "내가 로비 안에 있다고 말하는 문장입니다. I 뒤에 am을 쓰고, 있는 공간 안을 나타내기 위해 문장 끝에 in the lobby를 붙입니다. 서로 아는 로비를 가리키므로 lobby 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "bdd567dd6d4617a81e05849765f4f1ddbe08dae4fb44dcdcd169745d9c7a5e0b"
+      }
+    },
+    {
+      "id": "L17-E06",
+      "sentenceId": "L17-S06",
+      "text": "상대가 건물 안에 있다고 말하는 문장입니다. You 뒤에 are를 쓰고, 있는 공간 안을 나타내기 위해 문장 끝에 in the building을 붙입니다. 서로 아는 건물을 가리키므로 building 앞에 the를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G03",
+          "L17-R-G06"
+        ],
+        "changes": [],
+        "sha256": "fece01e0aeb281e85c7815f3ccd456b03511314462ee5b90e9dc3cbc5e056184"
+      }
+    },
+    {
+      "id": "L17-E07",
+      "sentenceId": "L17-S07",
+      "text": "상대가 내 상사인지 확인할 때 Are you로 시작하고 끝에 물음표(?)를 붙입니다. '내 상사'는 my boss라고 하며, 같은 명사 앞에 my와 a/an을 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G04",
+          "L17-R-G07"
+        ],
+        "changes": [],
+        "sha256": "82ca80c40218140ccee88e7cbcd2e4ca2e87cf7f76daf065173d88867b2e82e5"
+      }
+    },
+    {
+      "id": "L17-E08",
+      "sentenceId": "L17-S08",
+      "text": "가까운 물건을 가리켜 메모인지 확인할 때 Is this로 시작하고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 memo가 /m/ 자음 소리로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L17-R-G02",
+          "L17-R-G08",
+          "L17-R-G04",
+          "L17-R-G09",
+          "L17-R-W12"
+        ],
+        "changes": [],
+        "sha256": "665d42bd15e1899ecda1f335778f3319cf72ab2a4453c1f04e9e644f902ffb49"
+      }
+    }
+  ]
+}
