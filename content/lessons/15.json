@@ -1,0 +1,865 @@
+{
+  "number": 15,
+  "title": "가게와 이동",
+  "functionWords": [],
+  "sources": [
+    {
+      "id": "L15-R-W01",
+      "title": "Collins English Dictionary — park",
+      "url": "https://www.collinsdictionary.com/dictionary/english/park",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W02",
+      "title": "Collins English Dictionary — save",
+      "url": "https://www.collinsdictionary.com/dictionary/english/save",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W03",
+      "title": "Collins English Dictionary — sit",
+      "url": "https://www.collinsdictionary.com/dictionary/english/sit",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W04",
+      "title": "Collins English Dictionary — hurry",
+      "url": "https://www.collinsdictionary.com/dictionary/english/hurry",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W05",
+      "title": "Collins English Dictionary — waiter",
+      "url": "https://www.collinsdictionary.com/dictionary/english/waiter",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W06",
+      "title": "Collins English Dictionary — guard",
+      "url": "https://www.collinsdictionary.com/dictionary/english/guard",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W07",
+      "title": "Collins English Dictionary — traveler",
+      "url": "https://www.collinsdictionary.com/dictionary/english/traveler",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W08",
+      "title": "Collins English Dictionary — entrance",
+      "url": "https://www.collinsdictionary.com/dictionary/english/entrance",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W09",
+      "title": "Collins English Dictionary — elevator",
+      "url": "https://www.collinsdictionary.com/dictionary/english/elevator",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W10",
+      "title": "Collins English Dictionary — subway",
+      "url": "https://www.collinsdictionary.com/dictionary/english/subway",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W11",
+      "title": "Collins English Dictionary — boat",
+      "url": "https://www.collinsdictionary.com/dictionary/english/boat",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W12",
+      "title": "Collins English Dictionary — bank",
+      "url": "https://www.collinsdictionary.com/dictionary/english/bank",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W13",
+      "title": "Collins English Dictionary — snack",
+      "url": "https://www.collinsdictionary.com/dictionary/english/snack",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W14",
+      "title": "Collins English Dictionary — outside",
+      "url": "https://www.collinsdictionary.com/dictionary/english/outside",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W15",
+      "title": "Collins English Dictionary — alone",
+      "url": "https://www.collinsdictionary.com/dictionary/english/alone",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W16",
+      "title": "Collins English Dictionary — money",
+      "url": "https://www.collinsdictionary.com/dictionary/english/money",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W17",
+      "title": "Collins English Dictionary — wait",
+      "url": "https://www.collinsdictionary.com/dictionary/english/wait",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W18",
+      "title": "Collins English Dictionary — want",
+      "url": "https://www.collinsdictionary.com/dictionary/english/want",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W19",
+      "title": "Collins English Dictionary — card",
+      "url": "https://www.collinsdictionary.com/dictionary/english/card",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-W20",
+      "title": "Collins English Dictionary — here",
+      "url": "https://www.collinsdictionary.com/dictionary/english/here",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G01",
+      "title": "British Council LearnEnglish — Present simple",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G02",
+      "title": "British Council LearnEnglish — Present simple: ‘to be’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G03",
+      "title": "British Council LearnEnglish — Demonstratives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/demonstratives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G04",
+      "title": "British Council LearnEnglish — The indefinite article: ‘a’ and ‘an’",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-article?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G05",
+      "title": "British Council LearnEnglish — Nouns: countable and uncountable",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/nouns-countable-uncountable",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G06",
+      "title": "British Council LearnEnglish — Possessives: adjectives",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/possessives-adjectives?page=1",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G07",
+      "title": "British Council LearnEnglish — Adverbials of place",
+      "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/adverbials-place",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "L15-R-G08",
+      "title": "Cambridge University Press & Assessment — Both Sides Level 3 Workbook, Grammar Reference",
+      "url": "https://assets.cambridge.org/97810090/91183/excerpt/9781009091183_excerpt.pdf",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "L15-P01",
+      "form": "I / You do not + 일반동사 기본형 · Do you + 일반동사 기본형?",
+      "description": "11~12강의 복습입니다. 일반동사 현재형에서 주어가 I나 you인 부정문은 주어 뒤에 do not과 동사 기본형을 씁니다. 이 강의에서는 do not을 줄이지 않습니다. 상대에게 예·아니요로 답할 수 있는 질문을 할 때는 Do you 뒤에 동사 기본형을 쓰고 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01"
+        ],
+        "changes": [
+          "설명만 읽으면 모든 일반동사 부정문의 주어가 I나 you이고 모든 질문이 Do you로 시작한다고 오해할 수 있습니다."
+        ],
+        "sha256": "ba14c64b5bbb7bb939f273d0ca742e8fa3fbf2769e24c50ed03c953d0fdbd35e"
+      }
+    },
+    {
+      "id": "L15-P02",
+      "form": "I am not ... / This is not ...",
+      "description": "13강의 복습입니다. 자신의 직업이나 신분을 부정할 때는 I am 뒤에 not을 붙이고, this로 가까운 물건을 가리켜 무엇이 아닌지 말할 때는 This is 뒤에 not을 붙입니다. 이 강의에서는 am not과 is not을 줄이지 않고 풀어 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G03"
+        ],
+        "changes": [],
+        "sha256": "5d783e290076edd004e0973b704f3c39325c1d224334b4f232137a764ecd8e8b"
+      }
+    },
+    {
+      "id": "L15-P03",
+      "form": "Are you ...? / Is this ...?",
+      "description": "14강의 복습입니다. 상대의 신분을 예·아니요로 확인할 때는 Are you로 시작하고, this로 가까운 곳이나 물건을 가리켜 확인할 때는 Is this로 시작해 끝에 물음표(?)를 붙입니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G03"
+        ],
+        "changes": [],
+        "sha256": "f03f71f67144f484ac135dd2b1594a13ac71de3864b3a7a13db443f8886b117a"
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "L15-W01",
+      "english": "park",
+      "partOfSpeech": "동사",
+      "meaning": "주차하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W01"
+        ],
+        "changes": [],
+        "sha256": "78d83b79c8c18ce5a0bbd30570ffac5048d1d7965385f0b87e481216e711490f"
+      }
+    },
+    {
+      "id": "L15-W02",
+      "english": "save",
+      "partOfSpeech": "동사",
+      "meaning": "저축하다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W02"
+        ],
+        "changes": [],
+        "sha256": "f67bf43d393471f8061bda6f67f4679355fe20ee5254ed0251b5d813c42621bd"
+      }
+    },
+    {
+      "id": "L15-W03",
+      "english": "sit",
+      "partOfSpeech": "동사",
+      "meaning": "앉다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W03"
+        ],
+        "changes": [],
+        "sha256": "0e050960fbd1e094c63938fe70b24d0ccffbbf970976388966810f0069624966"
+      }
+    },
+    {
+      "id": "L15-W04",
+      "english": "hurry",
+      "partOfSpeech": "동사",
+      "meaning": "서두르다",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W04"
+        ],
+        "changes": [],
+        "sha256": "d411e4a39c331740c774a7a9211474eeb1155fd418806ef20cb064ba483a8a70"
+      }
+    },
+    {
+      "id": "L15-W05",
+      "english": "waiter",
+      "partOfSpeech": "명사",
+      "meaning": "웨이터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W05"
+        ],
+        "changes": [],
+        "sha256": "5b54adbada16e060497e9d588e30b031f0570e95b7df1f7256c436b0c31835f2"
+      }
+    },
+    {
+      "id": "L15-W06",
+      "english": "guard",
+      "partOfSpeech": "명사",
+      "meaning": "경비원",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W06"
+        ],
+        "changes": [],
+        "sha256": "3e910564a288d499519a2a07283cfd23f6fb71145e09c1ac45ca3a07a58b0d80"
+      }
+    },
+    {
+      "id": "L15-W07",
+      "english": "traveler",
+      "partOfSpeech": "명사",
+      "meaning": "여행자",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W07"
+        ],
+        "changes": [],
+        "sha256": "677a18aec07e16b7d62b22112eb88bff01cf29814fe263ca7e8b38793650b995"
+      }
+    },
+    {
+      "id": "L15-W08",
+      "english": "entrance",
+      "partOfSpeech": "명사",
+      "meaning": "입구",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W08"
+        ],
+        "changes": [],
+        "sha256": "27f1980da244a07d714b38894084d6025765e96fb96896bb3a1dd9efc20b1603"
+      }
+    },
+    {
+      "id": "L15-W09",
+      "english": "elevator",
+      "partOfSpeech": "명사",
+      "meaning": "엘리베이터",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W09"
+        ],
+        "changes": [],
+        "sha256": "5a064db5ec1607682148ee580b433d32c8b3e3cbac471bf5a90e24cc1f4eab7c"
+      }
+    },
+    {
+      "id": "L15-W10",
+      "english": "subway",
+      "partOfSpeech": "명사",
+      "meaning": "지하철",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W10"
+        ],
+        "changes": [],
+        "sha256": "3a810b98032b7ef7f07f11c1a873e2c32c80d0d74f04db38ebb649268d7f2c31"
+      }
+    },
+    {
+      "id": "L15-W11",
+      "english": "boat",
+      "partOfSpeech": "명사",
+      "meaning": "보트",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W11"
+        ],
+        "changes": [],
+        "sha256": "9053773567bf591221556eb419f6d211ece8047fa764ae77cae90b7b763efa65"
+      }
+    },
+    {
+      "id": "L15-W12",
+      "english": "bank",
+      "partOfSpeech": "명사",
+      "meaning": "은행",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W12"
+        ],
+        "changes": [],
+        "sha256": "e4d0639849bc69afd19ea8f4863430dab5e7461798218d916a5c32ca290f4e78"
+      }
+    },
+    {
+      "id": "L15-W13",
+      "english": "snack",
+      "partOfSpeech": "명사",
+      "meaning": "간식",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W13"
+        ],
+        "changes": [],
+        "sha256": "254d87f9db18119fddb0f5f69d21793af1046223b78be8c75bdca4b1b3e6acca"
+      }
+    },
+    {
+      "id": "L15-W14",
+      "english": "outside",
+      "partOfSpeech": "부사",
+      "meaning": "밖에서, 밖으로",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W14"
+        ],
+        "changes": [],
+        "sha256": "e9c89b5d6e0463b8cc7c8a5ad46245ed2d7fe3ec0ead0b657652d8cfb7b32e89"
+      }
+    },
+    {
+      "id": "L15-W15",
+      "english": "alone",
+      "partOfSpeech": "부사",
+      "meaning": "혼자서",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-W15"
+        ],
+        "changes": [],
+        "sha256": "c241c66d23d3f3c5ef40528d968a022693e27e088230a4112c2f11ec15d7c2e9"
+      }
+    }
+  ],
+  "sentences": [
+    {
+      "id": "L15-S01",
+      "english": "I do not park here.",
+      "meaning": "나는 여기에 주차하지 않는다.",
+      "patternId": "L15-P01",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "here",
+          "park",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-W01",
+          "L15-R-W20"
+        ],
+        "changes": [],
+        "sha256": "405c96cad5c3a6b931a3556aa0cf335278dca07a980862436ab08b93cdfa9fa3"
+      }
+    },
+    {
+      "id": "L15-S02",
+      "english": "You do not save money.",
+      "meaning": "너는 돈을 저축하지 않는다.",
+      "patternId": "L15-P01",
+      "arrangement": {
+        "firstWord": "You",
+        "tiles": [
+          "money",
+          "save",
+          "not",
+          "do"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-W02",
+          "L15-R-W16"
+        ],
+        "changes": [],
+        "sha256": "29699b39cae7f5895851e613231cbc97033c6519fbeb58949b1d1670ffeb7d99"
+      }
+    },
+    {
+      "id": "L15-S03",
+      "english": "Do you wait outside?",
+      "meaning": "너는 밖에서 기다리니?",
+      "patternId": "L15-P01",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "outside",
+          "wait",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-W17",
+          "L15-R-W14"
+        ],
+        "changes": [],
+        "sha256": "246f219128bc902ea88f33b7a6ac773eb7f54292ca21f73ff685710d50ad1544"
+      }
+    },
+    {
+      "id": "L15-S04",
+      "english": "Do you want a snack?",
+      "meaning": "간식 먹을래?",
+      "patternId": "L15-P01",
+      "arrangement": {
+        "firstWord": "Do",
+        "tiles": [
+          "snack",
+          "a",
+          "want",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-G04",
+          "L15-R-W18",
+          "L15-R-W13"
+        ],
+        "changes": [
+          "‘너는 간식을 원하니?’는 뜻은 통하지만 일상에서 간식을 권하는 말로는 직역투입니다."
+        ],
+        "sha256": "682e8b0091ec7fe5d89c365af721fe9d779139b3d28651b02c5ce19a6340f199"
+      }
+    },
+    {
+      "id": "L15-S05",
+      "english": "I am not a waiter.",
+      "meaning": "나는 웨이터가 아니다.",
+      "patternId": "L15-P02",
+      "arrangement": {
+        "firstWord": "I",
+        "tiles": [
+          "waiter",
+          "a",
+          "not",
+          "am"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W05"
+        ],
+        "changes": [],
+        "sha256": "cb9e5081d48dcbb0db75f0835b4f41648d67b4d36136a0e4bda07832fed874ba"
+      }
+    },
+    {
+      "id": "L15-S06",
+      "english": "This is not my card.",
+      "meaning": "이것은 내 카드가 아니다.",
+      "patternId": "L15-P02",
+      "arrangement": {
+        "firstWord": "This",
+        "tiles": [
+          "card",
+          "my",
+          "not",
+          "is"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G06",
+          "L15-R-G08",
+          "L15-R-W19"
+        ],
+        "changes": [],
+        "sha256": "428675dca090994297ee3135e9b103763ceaa8a3eef5e59698a07918864cbdb6"
+      }
+    },
+    {
+      "id": "L15-S07",
+      "english": "Are you a traveler?",
+      "meaning": "너는 여행자니?",
+      "patternId": "L15-P03",
+      "arrangement": {
+        "firstWord": "Are",
+        "tiles": [
+          "traveler",
+          "a",
+          "you"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W07"
+        ],
+        "changes": [],
+        "sha256": "a47747fabe0baeca5c151d3e15ec2b267d944f70893adb0dbedec2b81f33e74e"
+      }
+    },
+    {
+      "id": "L15-S08",
+      "english": "Is this an entrance?",
+      "meaning": "여기가 입구니?",
+      "patternId": "L15-P03",
+      "arrangement": {
+        "firstWord": "Is",
+        "tiles": [
+          "entrance",
+          "an",
+          "this"
+        ]
+      },
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W08"
+        ],
+        "changes": [],
+        "sha256": "0123be9be7a09b417026ac9afd46e62461a4c3768a1b3ca1f93fac680f36886c"
+      }
+    }
+  ],
+  "explanations": [
+    {
+      "id": "L15-E01",
+      "sentenceId": "L15-S01",
+      "text": "I 뒤에 do not과 일반동사 park의 기본형을 쓰고, park 뒤에 부사 here를 붙여 '여기에'라는 장소 뜻을 더합니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-G07",
+          "L15-R-W01",
+          "L15-R-W20"
+        ],
+        "changes": [],
+        "sha256": "6c707777eefe4cf71dbd184404a6a93da84b50f2a349f5c2b48e06cfedaf2158"
+      }
+    },
+    {
+      "id": "L15-E02",
+      "sentenceId": "L15-S02",
+      "text": "You 뒤에 do not과 일반동사 save의 기본형을 쓰고, 목적어로 money를 붙입니다. 여기서는 돈을 일반적으로 말하므로 셀 수 없는 명사 money를 관사 없이 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-G05",
+          "L15-R-G08",
+          "L15-R-W02",
+          "L15-R-W16"
+        ],
+        "changes": [],
+        "sha256": "80ecb14698e2b19207aa1ca737639d78b7aa5fc1b86d9512c3572fa8d9f0c0ef"
+      }
+    },
+    {
+      "id": "L15-E03",
+      "sentenceId": "L15-S03",
+      "text": "기다릴 때 보통 밖에서 기다리는지 묻는 질문입니다. Do you 뒤에 동사 기본형 wait를 쓰고, 그 뒤에 장소를 나타내는 부사 outside를 붙입니다. 끝에 물음표(?)를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-W17",
+          "L15-R-W14"
+        ],
+        "changes": [
+          "‘밖에서 기다리는지’만으로는 지금 밖에서 기다리고 있는지를 묻는 표현으로 오해할 수 있습니다."
+        ],
+        "sha256": "a36901230455ac81c8d551828f5b6ff5f594ca78decc82671b7792dcf0c6b711"
+      }
+    },
+    {
+      "id": "L15-E04",
+      "sentenceId": "L15-S04",
+      "text": "상대가 간식을 원하는지 물을 때 Do, you, 일반동사 want의 기본형 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 snack이 자음 소리 /s/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G01",
+          "L15-R-G04",
+          "L15-R-W18",
+          "L15-R-W13"
+        ],
+        "changes": [],
+        "sha256": "e921c7829cde1adcba74aa8aed68d8bec35d1cbfa8fd815b58a98772c23dbb4c"
+      }
+    },
+    {
+      "id": "L15-E05",
+      "sentenceId": "L15-S05",
+      "text": "I am 뒤에 not을 붙여 내가 웨이터가 아니라고 말합니다. 셀 수 있는 단수 명사 waiter가 자음 소리 /w/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W05"
+        ],
+        "changes": [],
+        "sha256": "f2954a66f011b63d65c0a68c3fe61fa3bf7fdb88f4b700071b33c3c996de0c88"
+      }
+    },
+    {
+      "id": "L15-E06",
+      "sentenceId": "L15-S06",
+      "text": "This is 뒤에 not을 붙여 가리키는 물건이 내 카드가 아니라고 말합니다. card 앞의 my는 '내'라는 뜻이며, 같은 명사 앞에 my와 a/an을 함께 쓰지 않습니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G06",
+          "L15-R-G08"
+        ],
+        "changes": [],
+        "sha256": "e7ad16b94ee5f0ffd18735fb33ee24b7e71d4bc4bcab8c72b9e87b8861731876"
+      }
+    },
+    {
+      "id": "L15-E07",
+      "sentenceId": "L15-S07",
+      "text": "상대가 여행자인지 확인할 때 Are, you 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 traveler가 자음 소리 /t/로 시작하므로 앞에 a를 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W07"
+        ],
+        "changes": [],
+        "sha256": "65b0bb01aecea5ac879f1ca4ac0cda7c79d1547d7f24d1e1e0ef27ec033eae7c"
+      }
+    },
+    {
+      "id": "L15-E08",
+      "sentenceId": "L15-S08",
+      "text": "가까운 문이나 통로를 가리켜 입구인지 확인할 때 Is, this 순서로 쓰고 끝에 물음표(?)를 붙입니다. 셀 수 있는 단수 명사 entrance가 모음 소리 /e/로 시작하므로 앞에 an을 씁니다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "gemini-4-neon-medium",
+        "reviewModel": "gpt-6.2-sol",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": [
+          "L15-R-G02",
+          "L15-R-G04",
+          "L15-R-W08"
+        ],
+        "changes": [],
+        "sha256": "23c30d23ecb3516e8016b4355af15dd22b3593b6f241785dde912ce8412f134c"
+      }
+    }
+  ]
+}
