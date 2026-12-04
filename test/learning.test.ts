@@ -34,6 +34,7 @@ import {
   stepKey,
 } from '../src/client.ts';
 import type { ActiveClientState, ClientState } from '../src/client.ts';
+import { canFillReviewOptionsFromDueWords } from '../worker/db.ts';
 
 const constant = () => 0.99;
 const words: Word[] = Array.from({ length: 11 }, (_, i) => ({
@@ -512,4 +513,63 @@ test('질문 문장에서도 끝 문장부호를 떼고 답 단어를 분리해 
     valid: true,
     correct: false,
   });
+});
+
+test('canFillReviewOptionsFromDueWords는 정규화 빈도 한 번 집계로 3개 보기 보장 여부를 판단하고 부족 시 false를 반환한다', () => {
+  const mk = (id: string, english: string, meaning: string): Word => ({ id, english, meaning });
+
+  // Empty selected -> always true.
+  assert.equal(canFillReviewOptionsFromDueWords([], []), true);
+
+  // 3 distinct words -> each target leaves only 2 distractors -> false.
+  const three = [mk('w1', 'a', '1'), mk('w2', 'b', '2'), mk('w3', 'c', '3')];
+  assert.equal(
+    canFillReviewOptionsFromDueWords(three.map((word) => ({ word })), three),
+    false,
+  );
+
+  // 4 distinct words -> each target leaves 3 isolated distractors -> true.
+  const four = [...three, mk('w4', 'd', '4')];
+  assert.equal(
+    canFillReviewOptionsFromDueWords(four.map((word) => ({ word })), four),
+    true,
+  );
+
+  // 5 distinct words -> fast path (>= 5 globally isolated) -> true.
+  const five = [...four, mk('w5', 'e', '5')];
+  assert.equal(
+    canFillReviewOptionsFromDueWords(five.map((word) => ({ word })), five),
+    true,
+  );
+
+  // Case/whitespace normalization collisions: 4 words where 2 share normalized meaning -> only 2 isolated -> false.
+  const dupMeaning = [
+    mk('w1', 'Apple', ' 사과 '),
+    mk('w2', 'fruit', '사과'),
+    mk('w3', 'pen', '펜'),
+    mk('w4', 'bag', '가방'),
+  ];
+  assert.equal(
+    canFillReviewOptionsFromDueWords([{ word: dupMeaning[0] }], dupMeaning),
+    false,
+  );
+
+  // 5 words where 2 share normalized english and 3 are isolated:
+  // - targeting one of the colliding words leaves 3 isolated distractors -> true
+  // - targeting one of the isolated words leaves only 2 isolated distractors -> conservative false
+  const partialCollision = [
+    mk('w1', 'Run', '달리다'),
+    mk('w2', ' run ', '운영하다'),
+    mk('w3', 'pen', '펜'),
+    mk('w4', 'bag', '가방'),
+    mk('w5', 'desk', '책상'),
+  ];
+  assert.equal(
+    canFillReviewOptionsFromDueWords([{ word: partialCollision[0] }], partialCollision),
+    true,
+  );
+  assert.equal(
+    canFillReviewOptionsFromDueWords([{ word: partialCollision[2] }], partialCollision),
+    false,
+  );
 });

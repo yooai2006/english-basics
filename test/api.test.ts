@@ -9,7 +9,13 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { FetchImplementation, JWK } from 'jose';
 import { getPlatformProxy } from 'wrangler';
 import { SIX_HOURS_MS } from '../shared/date.ts';
-import { answerTiles, deriveSessionProgress, isQuestion } from '../shared/learning.ts';
+import {
+  answerTiles,
+  buildSessionPlan,
+  deriveSessionProgress,
+  isQuestion,
+} from '../shared/learning.ts';
+import { indexContentWords, selectDueReviews, selectNextLesson } from '../shared/review.ts';
 import type {
   AnswerResponsePayload,
   AnswerValue,
@@ -17,9 +23,15 @@ import type {
   ConflictResponsePayload,
   ContentData,
   ExportRecordsPayload,
+  ExportRecordsV2Payload,
   Lesson,
   Question,
+  Word,
+  WordProgressRecord,
 } from '../shared/types.ts';
+import { createFetchApiClient } from '../src/api.ts';
+import { clientReducer, initialClientState, runExportRecords } from '../src/client.ts';
+import type { ClientAction, ClientState, SettingsClientState } from '../src/client.ts';
 import { accountKeyFor, createApp } from '../worker/app.ts';
 import { createAccessAuthenticator } from '../worker/auth.ts';
 import type { D1Database, D1PreparedStatement, D1Result, WorkerEnv } from '../worker/d1.ts';
@@ -2189,15 +2201,20 @@ test('3단계 기록 내려받기: 사용자 분리, 민감·원문 필드 제�
     'attachment; filename="english-basics-records.json"',
   );
   assert.equal(emptyRes.headers.get('Cache-Control'), 'no-store');
-  const emptyBody = (await emptyRes.json()) as ExportRecordsPayload;
+  const emptyBody = (await emptyRes.json()) as ExportRecordsV2Payload;
   assert.deepEqual(emptyBody, {
     format: 'english-basics-export',
-    version: 1,
+    version: 2,
     exportedAt: '2026-12-01T01:00:00.000Z',
     sessions: [],
     answers: [],
     words: [],
     lessons: [],
+    settings: null,
+    units: [],
+    items: [],
+    mockExams: [],
+    mockExamAnswers: [],
   });
 
   // Create data for user-a and user-b.
@@ -2247,15 +2264,20 @@ test('3단계 기록 내려받기: 사용자 분리, 민감·원문 필드 제�
   assert(!rawText.includes('planJson'));
   assert(!rawText.includes('l1word1')); // No content text from plan_json!
 
-  const parsed = JSON.parse(rawText) as ExportRecordsPayload;
+  const parsed = JSON.parse(rawText) as ExportRecordsV2Payload;
   assert.equal(parsed.format, 'english-basics-export');
-  assert.equal(parsed.version, 1);
+  assert.equal(parsed.version, 2);
   assert.equal(parsed.sessions.length, 1);
   assert.equal(parsed.sessions[0].sessionId, sA.sessionId);
   assert.equal(parsed.answers.length, 1);
   assert.equal(parsed.answers[0].slot, qA.slot);
   assert.equal(parsed.words.length, 1);
   assert.equal(parsed.lessons.length, 1);
+  assert.equal(parsed.settings, null);
+  assert.deepEqual(parsed.units, []);
+  assert.deepEqual(parsed.items, []);
+  assert.deepEqual(parsed.mockExams, []);
+  assert.deepEqual(parsed.mockExamAnswers, []);
 });
 
 test('3단계 기록 삭제: 사용자 분리, 네 테이블 삭제, 마지막 문장 실패 시 롤백, 재실행, 입력·Origin 검증, 삭제 후 재시작과 404', async (t) => {
@@ -2549,7 +2571,8 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
     await assertAllTablesEmpty(h.rawDb, 'user-a');
   }
 
-  // (5) Empty state: session start read -> delete -> write => valid (equivalent to delete then start: 200 + 1 fresh session)!
+  // (5) Empty state: session start read -> delete (creates user_sync revision 1) -> pre-delete write returns 409,
+  // and subsequent fresh start succeeds with 200 + Lesson 1!
   {
     const h = await createTestHarness({ content: makeContent(1) });
     t.after(() => h.dispose());
@@ -2569,8 +2592,12 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
       method: 'POST',
       customDb: deleteBeforeEmptyStart,
     });
-    assert.equal(startRes.status, 200);
-    const body = (await startRes.json()) as AppStatePayload;
+    assert.equal(startRes.status, 409);
+    await assertAllTablesEmpty(h.rawDb, 'user-a');
+
+    const freshStartRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(freshStartRes.status, 200);
+    const body = (await freshStartRes.json()) as AppStatePayload;
     assert.equal(body.session?.plan.lesson?.number, 1);
   }
 
@@ -2591,9 +2618,13 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
       .prepare('INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)')
       .bind('user-a', 'L01-W02', '2026-12-01')
       .run();
+    await h.rawDb
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 0)')
+      .bind('user-a')
+      .run();
 
-    // Swap stage & review_count between L01-W01 and L01-W02 right before write batch:
-    // COUNT(*) = 2, SUM(stage) = 1, SUM(review_count) = 1, SUM(mastered) = 0 — ALL IDENTICAL, ONLY CONTENT DIFFERS!
+    // Swap stage & review_count between L01-W01 and L01-W02 right before write batch (bumping user_sync.revision):
+    // COUNT(*) = 2, SUM(stage) = 1, SUM(review_count) = 1, SUM(mastered) = 0 — ALL IDENTICAL, ONLY CONTENT + REVISION DIFFER!
     const swapContentBeforeStart = createInterceptedDb(h.rawDb, async (batchIndex) => {
       if (batchIndex === 2) {
         await h.rawDb.batch([
@@ -2603,6 +2634,9 @@ test('3단계 삭제 동시 요청(순서 고정) 및 개수·합계가 같고 �
           h.rawDb
             .prepare('UPDATE word_progress SET stage = 1, review_count = 1 WHERE user_id = ? AND word_id = ?')
             .bind('user-a', 'L01-W02'),
+          h.rawDb
+            .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ?')
+            .bind('user-a'),
         ]);
       }
     });
@@ -3326,5 +3360,1340 @@ test('작은 문제 3: 복습 81개 중 80개를 마친 뒤 다음 강이 있으
     const noNext = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
     assert.equal(noNext.session?.sessionId, start1.session.sessionId);
     assert.equal(noNext.session?.status, 'completed');
+  }
+});
+
+test('Phase 1a: 0003 마이그레이션은 기존 데이터를 보존하고 기존 사용자 user_sync를 revision 0으로 초기화하며 새 6개 테이블 제약을 유지한다', async (t) => {
+  const proxy = await getPlatformProxy<WorkerEnv>({
+    configPath: join(ROOT, 'wrangler.dev.jsonc'),
+    persist: false,
+  });
+  t.after(() => proxy.dispose());
+  const db = proxy.env.DB;
+
+  await applyMigrationFile(db, '0001_init.sql');
+  await applyMigrationFile(db, '0002_multiple_sessions_per_day.sql');
+
+  // Seed existing users across sessions, lesson_progress, and word_progress (including users present in only one table).
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('user-a', 'sess-a1', '2026-12-01', 'completed', 3, '{"lesson":{"number":1}}', 1000, 1500, 1500, 50, 1400),
+    db
+      .prepare(
+        'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-a', 'sess-a1', '0:lesson:L01-W01', '11111111-1111-4111-8111-111111111111', 1, 1100),
+    db
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', 1, 1400),
+    db
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-a', 'L01-W01', 1, 0, '2026-12-05', 1),
+    db
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind('user-word-only', 'L01-W02', 4, 1, null, 5),
+    db
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-lesson-only', 2, 2000),
+  ]);
+
+  const readExistingTables = async () => ({
+    sessions: (
+      await db.prepare('SELECT * FROM sessions ORDER BY user_id ASC, session_id ASC').all()
+    ).results,
+    answers: (
+      await db.prepare('SELECT * FROM answers ORDER BY user_id ASC, session_id ASC, slot ASC').all()
+    ).results,
+    words: (
+      await db.prepare('SELECT * FROM word_progress ORDER BY user_id ASC, word_id ASC').all()
+    ).results,
+    lessons: (
+      await db
+        .prepare('SELECT * FROM lesson_progress ORDER BY user_id ASC, lesson_number ASC')
+        .all()
+    ).results,
+  });
+
+  const before = await readExistingTables();
+
+  await applyMigrationFile(db, '0003_expand_curriculum.sql');
+
+  // 1. Existing 4 tables are untouched.
+  const after = await readExistingTables();
+  assert.deepEqual(after, before);
+
+  // 2. Foreign key integrity holds.
+  const fkCheck = await db.prepare('PRAGMA foreign_key_check').all();
+  assert.deepEqual(fkCheck.results, []);
+
+  // 3. Existing users from sessions, lesson_progress, and word_progress are initialized in user_sync at revision 0.
+  const syncRows = await db
+    .prepare('SELECT user_id, revision FROM user_sync ORDER BY user_id ASC')
+    .all<{ user_id: string; revision: number }>();
+  assert.deepEqual(syncRows.results, [
+    { user_id: 'user-a', revision: 0 },
+    { user_id: 'user-lesson-only', revision: 0 },
+    { user_id: 'user-word-only', revision: 0 },
+  ]);
+
+  // 4. All 6 new tables and 3 new indexes exist.
+  const newTables = await db
+    .prepare(
+      `SELECT name FROM sqlite_master
+       WHERE type = 'table'
+         AND name IN ('user_settings', 'user_sync', 'unit_progress', 'item_progress', 'mock_exams', 'mock_exam_answers')
+       ORDER BY name ASC`,
+    )
+    .all<{ name: string }>();
+  assert.deepEqual(
+    newTables.results.map((r) => r.name),
+    ['item_progress', 'mock_exam_answers', 'mock_exams', 'unit_progress', 'user_settings', 'user_sync'],
+  );
+
+  const newIndexes = await db
+    .prepare(
+      `SELECT name FROM sqlite_master
+       WHERE type = 'index'
+         AND name IN ('idx_unit_progress_user_stage', 'idx_item_progress_due', 'idx_mock_exams_one_active')
+       ORDER BY name ASC`,
+    )
+    .all<{ name: string }>();
+  assert.deepEqual(
+    newIndexes.results.map((r) => r.name),
+    ['idx_item_progress_due', 'idx_mock_exams_one_active', 'idx_unit_progress_user_stage'],
+  );
+
+  // 5. Key constraints on the new tables are enforced (including NOT NULL on user_settings/user_sync user_id).
+  await assert.rejects(() =>
+    db
+      .prepare(
+        'INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (NULL, 60, 1, 100)',
+      )
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (NULL, 0)')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare('INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (?, 90, 1, 100)')
+      .bind('user-a')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare(
+        `INSERT INTO item_progress (
+          user_id, item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at
+        ) VALUES (?, ?, 'grammar', 'tense', 1, 0, 0, 0, NULL, 100)`,
+      )
+      .bind('user-a', 'G01-Q01')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare(
+        'INSERT INTO mock_exam_answers (user_id, attempt_id, question_id, choice_index, flagged, correct, updated_at) VALUES (?, ?, ?, 1, 0, NULL, 100)',
+      )
+      .bind('user-a', 'missing-attempt', 'M01-Q001')
+      .run(),
+  );
+  await db
+    .prepare(
+      `INSERT INTO mock_exams (
+        user_id, attempt_id, exam_id, mode, status, started_at, deadline_at
+      ) VALUES (?, ?, 'M01', 'timed', 'active', 1000, 8200)`,
+    )
+    .bind('user-a', 'att-1')
+    .run();
+  await assert.rejects(() =>
+    db
+      .prepare(
+        `INSERT INTO mock_exams (
+          user_id, attempt_id, exam_id, mode, status, started_at, deadline_at
+        ) VALUES (?, ?, 'M02', 'timed', 'active', 1500, 8700)`,
+      )
+      .bind('user-a', 'att-2')
+      .run(),
+  );
+
+  // 6. Strict typeof(...) = 'integer' constraints reject text/real values across all 6 new tables (while nullable integer columns still accept NULL).
+  await assert.rejects(() =>
+    db
+      .prepare("INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (?, 60, 1, 'bad')")
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare("INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (?, 'bad', 1, 100)")
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare('INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (?, 60, 1.5, 100)')
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare("INSERT INTO user_sync (user_id, revision) VALUES (?, 'bad')")
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare("INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'grammar', 'G01', 2, 'bad')")
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare(
+        `INSERT INTO item_progress (
+          user_id, item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at
+        ) VALUES (?, 'G01-Q01', 'grammar', 'tense', 1, 0, 0, 0, '2026-12-05', 'bad')`,
+      )
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare(
+        `INSERT INTO mock_exams (
+          user_id, attempt_id, exam_id, mode, status, started_at, deadline_at, submitted_at
+        ) VALUES (?, 'att-bad-sub', 'M01', 'timed', 'submitted', 1000, 8200, 'bad')`,
+      )
+      .bind('user-int-check')
+      .run(),
+  );
+  await assert.rejects(() =>
+    db
+      .prepare(
+        `INSERT INTO mock_exam_answers (
+          user_id, attempt_id, question_id, choice_index, flagged, correct, updated_at
+        ) VALUES (?, 'att-1', 'M01-Q001', 'bad', 0, NULL, 100)`,
+      )
+      .bind('user-a')
+      .run(),
+  );
+  // Nullable integer columns in mock_exam_answers still accept NULL.
+  await db
+    .prepare(
+      `INSERT INTO mock_exam_answers (
+        user_id, attempt_id, question_id, choice_index, flagged, correct, updated_at
+      ) VALUES (?, 'att-1', 'M01-Q001', NULL, 0, NULL, 100)`,
+    )
+    .bind('user-a')
+    .run();
+});
+
+test('Phase 1a: user_sync.revision 낙관적 잠금은 같은 revision 동시 쓰기(세션 시작·답 제출)에서 한쪽을 409로 차단하고 신규 사용자는 자동 생성한다', async (t) => {
+  // (1) Brand new user without user_sync row: first write creates user_sync(revision=1), answers increment revision monotonically.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    const beforeSync = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(beforeSync, null);
+
+    const startRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(startRes.status, 200);
+    const session = ((await startRes.json()) as AppStatePayload).session!;
+
+    const afterStart = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(afterStart?.revision, 1);
+
+    const q0 = session.plan.steps.find(isQuestion)!;
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+
+    const afterAns = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(afterAns?.revision, 2);
+  }
+
+  // (2) Two writes sharing the same revision on POST /api/session -> first succeeds (revision 0 -> 1), second fails with 409.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 0)')
+      .bind('user-a')
+      .run();
+
+    let winnerRes!: Response;
+    const racingStartDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        winnerRes = await h.request('/api/session', { method: 'POST' });
+      }
+    });
+
+    const loserRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: racingStartDb,
+    });
+    assert.equal(winnerRes.status, 200);
+    assert.equal(loserRes.status, 409);
+
+    const winnerState = (await winnerRes.json()) as AppStatePayload;
+    const loserBody = (await loserRes.json()) as ConflictResponsePayload;
+    assert.equal(loserBody.error, 'conflict');
+    assert.equal(loserBody.state.session?.sessionId, winnerState.session?.sessionId);
+
+    const revAfter = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(revAfter?.revision, 1);
+    const sessCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(sessCount?.c, 1);
+  }
+
+  // (3) Same revision conflict on POST /api/answer (user_sync.revision bumped between read and write without changing sessions.version) -> 409 and full rollback.
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    const session = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const q0 = session.plan.steps.find(isQuestion)!;
+    const answerId = crypto.randomUUID();
+
+    const bumpedRevDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ?')
+          .bind('user-a')
+          .run();
+      }
+    });
+
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: bumpedRevDb,
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId,
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(res.status, 409);
+    const conflict = (await res.json()) as ConflictResponsePayload;
+    assert.equal(conflict.error, 'conflict');
+    assert.equal(conflict.state.session?.sessionId, session.sessionId);
+    assert.equal(conflict.state.session?.answers.length, 0);
+
+    // Entire write batch was rolled back: 0 answers, session version still 0, revision stayed at 2 (from the concurrent bump).
+    const ansCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+      .bind('user-a', answerId)
+      .first<{ c: number }>();
+    assert.equal(ansCount?.c, 0);
+    const sessVer = await h.rawDb
+      .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+      .bind('user-a', session.sessionId)
+      .first<{ version: number }>();
+    assert.equal(sessVer?.version, 0);
+    const rev = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(rev?.revision, 2);
+  }
+});
+
+test('Phase 1a: 4,000행 word_progress에서도 상태 조회·세션 시작·답변 제출이 정상 동작하고 전체 행을 매번 읽지 않는다', async (t) => {
+  const content = makeContent(3);
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  // Seed user-a with 4,000 word_progress rows:
+  // - 20 due today (2026-12-01, valid content words from Lessons 1 & 2)
+  // - 2,480 future (20 on 2026-12-03, rest spread across 2026-12-04..2027-01-02)
+  // - 1,500 mastered (mastered = 1, next_review_day = NULL)
+  await h.rawDb.batch([
+    h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 1000)')
+      .bind('user-a'),
+    h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 2, 2000)')
+      .bind('user-a'),
+    h.rawDb
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 0)')
+      .bind('user-a'),
+  ]);
+
+  const dueIds = [
+    ...content.lessons[0].words.map((w) => w.id),
+    ...content.lessons[1].words.slice(0, 5).map((w) => w.id),
+  ];
+  assert.equal(dueIds.length, 20);
+
+  const futureDays = Array.from({ length: 30 }, (_, idx) => {
+    const d = new Date(Date.UTC(2026, 11, 3 + idx));
+    return d.toISOString().slice(0, 10);
+  });
+
+  type SeedRow = [string, number, number, string | null, number];
+  const seedRows: SeedRow[] = [];
+  for (const id of dueIds) {
+    seedRows.push([id, 1, 0, '2026-12-01', 1]);
+  }
+  for (let i = 0; i < 2480; i++) {
+    const wordId =
+      i < 10
+        ? content.lessons[1].words[5 + i].id
+        : `V${String(Math.floor(i / 20) + 1).padStart(3, '0')}-W${String((i % 20) + 1).padStart(2, '0')}`;
+    const day = i < 20 ? futureDays[0] : futureDays[1 + ((i - 20) % (futureDays.length - 1))];
+    seedRows.push([wordId, 2, 0, day, 2]);
+  }
+  for (let i = 0; i < 1500; i++) {
+    seedRows.push([`M${String(i + 1).padStart(4, '0')}`, 4, 1, null, 5]);
+  }
+  assert.equal(seedRows.length, 4000);
+
+  for (let offset = 0; offset < seedRows.length; offset += 500) {
+    const chunk = seedRows.slice(offset, offset + 500);
+    await h.rawDb.batch(
+      chunk.map(([wordId, stage, mastered, nextReviewDay, reviewCount]) =>
+        h.rawDb
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+          .bind('user-a', wordId, stage, mastered, nextReviewDay, reviewCount),
+      ),
+    );
+  }
+
+  const totalRows = await h.rawDb
+    .prepare('SELECT COUNT(*) AS c FROM word_progress WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ c: number }>();
+  assert.equal(totalRows?.c, 4000);
+
+  // 1. GET /api/state on 4,000 rows: accurate counts and far fewer rows read than full 4,000-row scan.
+  h.metrics.rowsRead = 0;
+  h.metrics.rowsWritten = 0;
+  const stateRes = await h.request('/api/state');
+  assert.equal(stateRes.status, 200);
+  const state = (await stateRes.json()) as AppStatePayload;
+  assert.equal(state.dueReviewCount, 20);
+  assert.equal(state.totalDueReviewCount, 20);
+  assert.equal(state.masteredWordCount, 1500);
+  assert.equal(state.completedLessonCount, 2);
+  assert.equal(state.nextLesson?.number, 3);
+  assert.deepEqual(state.nextReview, { day: '2026-12-01', count: 20 });
+  assert.equal(h.metrics.rowsWritten, 0);
+  assert(
+    h.metrics.rowsRead < 2500,
+    `Expected GET /api/state to avoid scanning all 4,000 word_progress rows, got rowsRead=${h.metrics.rowsRead}`,
+  );
+
+  // 2. POST /api/session on 4,000 rows: creates session with 20 reviews + Lesson 3 and bumps revision to 1.
+  h.metrics.rowsRead = 0;
+  const startRes = await h.request('/api/session', { method: 'POST' });
+  assert.equal(startRes.status, 200);
+  const started = (await startRes.json()) as AppStatePayload;
+  assert(started.session);
+  assert.equal(started.session.plan.steps.filter((s) => s.kind === 'review').length, 20);
+  assert.equal(started.session.plan.lesson?.number, 3);
+  assert(
+    h.metrics.rowsRead < 2500,
+    `Expected POST /api/session to avoid scanning all 4,000 word_progress rows, got rowsRead=${h.metrics.rowsRead}`,
+  );
+
+  const revAfterStart = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ revision: number }>();
+  assert.equal(revAfterStart?.revision, 1);
+
+  // 3. Answering the first review question succeeds and bumps revision to 2.
+  const firstQ = started.session.plan.steps.find(isQuestion)!;
+  const ansRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: started.session.sessionId,
+      slot: firstQ.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(firstQ, true),
+    }),
+  });
+  assert.equal(ansRes.status, 200);
+  const revAfterAnswer = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ revision: number }>();
+  assert.equal(revAfterAnswer?.revision, 2);
+
+  // 4. Future-only users with 4,000 rows:
+  // (a) Non-content future rows are ignored for nextReview (returns null), while masteredWordCount still counts all mastered rows.
+  h.setUser('user-b');
+  const futureSeed: SeedRow[] = [];
+  for (let i = 0; i < 3900; i++) {
+    const day = i < 12 ? '2026-12-03' : futureDays[1 + ((i - 12) % (futureDays.length - 1))];
+    futureSeed.push([`F${String(i + 1).padStart(4, '0')}`, 1, 0, day, 1]);
+  }
+  for (let i = 0; i < 100; i++) {
+    futureSeed.push([`FM${String(i + 1).padStart(3, '0')}`, 4, 1, null, 5]);
+  }
+  for (let offset = 0; offset < futureSeed.length; offset += 500) {
+    const chunk = futureSeed.slice(offset, offset + 500);
+    await h.rawDb.batch(
+      chunk.map(([wordId, stage, mastered, nextReviewDay, reviewCount]) =>
+        h.rawDb
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+          .bind('user-b', wordId, stage, mastered, nextReviewDay, reviewCount),
+      ),
+    );
+  }
+  const nonContentFutureState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(nonContentFutureState.dueReviewCount, 0);
+  assert.equal(nonContentFutureState.masteredWordCount, 100);
+  assert.equal(nonContentFutureState.nextReview, null);
+
+  // (b) 4,000 rows with earlier non-content words (2026-12-02) + 12 valid content words & 3 non-content words on 2026-12-03 + 3,880 later rows:
+  // nextReview skips non-content words and returns { day: '2026-12-03', count: 12 } without full scan.
+  h.setUser('user-c');
+  const mixedFutureSeed: SeedRow[] = [];
+  for (let i = 0; i < 5; i++) {
+    mixedFutureSeed.push([`ORPHAN-EARLY-${i + 1}`, 1, 0, '2026-12-02', 1]);
+  }
+  for (const w of content.lessons[0].words.slice(0, 12)) {
+    mixedFutureSeed.push([w.id, 1, 0, '2026-12-03', 1]);
+  }
+  for (let i = 0; i < 3; i++) {
+    mixedFutureSeed.push([`ORPHAN-SAME-${i + 1}`, 1, 0, '2026-12-03', 1]);
+  }
+  for (let i = 0; i < 3880; i++) {
+    const day = futureDays[1 + (i % (futureDays.length - 1))];
+    mixedFutureSeed.push([`FC${String(i + 1).padStart(4, '0')}`, 1, 0, day, 1]);
+  }
+  for (let i = 0; i < 100; i++) {
+    mixedFutureSeed.push([`FMC${String(i + 1).padStart(3, '0')}`, 4, 1, null, 5]);
+  }
+  assert.equal(mixedFutureSeed.length, 4000);
+  for (let offset = 0; offset < mixedFutureSeed.length; offset += 500) {
+    const chunk = mixedFutureSeed.slice(offset, offset + 500);
+    await h.rawDb.batch(
+      chunk.map(([wordId, stage, mastered, nextReviewDay, reviewCount]) =>
+        h.rawDb
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+          .bind('user-c', wordId, stage, mastered, nextReviewDay, reviewCount),
+      ),
+    );
+  }
+  h.metrics.rowsRead = 0;
+  const futureState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(futureState.dueReviewCount, 0);
+  assert.equal(futureState.masteredWordCount, 100);
+  assert.deepEqual(futureState.nextReview, { day: '2026-12-03', count: 12 });
+  assert(
+    h.metrics.rowsRead < 500,
+    `Expected future-only 4,000-row state to read < 500 rows, got rowsRead=${h.metrics.rowsRead}`,
+  );
+});
+
+test('Phase 1a: export v2에 새 테이블이 포함되고 클라이언트 파일 저장까지 이어지며, 전체 삭제 후 9개 데이터 테이블은 비고 user_sync는 revision+1로 남는다', async (t) => {
+  const h = await createTestHarness({ content: makeContent(1) });
+  t.after(() => h.dispose());
+
+  const USER_DATA_TABLES = [
+    'mock_exam_answers',
+    'mock_exams',
+    'answers',
+    'sessions',
+    'item_progress',
+    'unit_progress',
+    'word_progress',
+    'lesson_progress',
+    'user_settings',
+  ] as const;
+
+  async function seedAllTables(userId: string, suffix: string) {
+    h.setUser(userId);
+    const s = ((await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload).session!;
+    const q = s.plan.steps.find(isQuestion)!;
+    assert.equal(
+      (await h.request('/api/answer', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: s.sessionId,
+          slot: q.slot,
+          answerId: crypto.randomUUID(),
+          response: responseForQuestion(q, true),
+        }),
+      })).status,
+      200,
+    );
+    await h.rawDb.batch([
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 1000)')
+        .bind(userId),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+        )
+        .bind(userId, 'L01-W01', '2026-12-04'),
+      h.rawDb
+        .prepare(
+          'INSERT INTO user_settings (user_id, daily_minutes, current_stage, updated_at) VALUES (?, 120, 2, 1700000)',
+        )
+        .bind(userId),
+      h.rawDb
+        .prepare(
+          'INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, ?, ?, 2, 1700100)',
+        )
+        .bind(userId, 'grammar', `G01-${suffix}`),
+      h.rawDb
+        .prepare(
+          `INSERT INTO item_progress (
+            user_id, item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at
+          ) VALUES (?, ?, 'grammar', 'noun-position', 2, 1, 1, 0, '2026-12-10', 1700200)`,
+        )
+        .bind(userId, `G01-Q01-${suffix}`),
+      h.rawDb
+        .prepare(
+          `INSERT INTO mock_exams (
+            user_id, attempt_id, exam_id, mode, status, started_at, deadline_at, submitted_at, lc_correct, rc_correct, est_lc_score, est_rc_score, est_total_score
+          ) VALUES (?, ?, 'M00-half', 'timed', 'submitted', 1700300, 1703900, 1703500, 42, 40, 210, 200, 410)`,
+        )
+        .bind(userId, `attempt-${suffix}`),
+      h.rawDb
+        .prepare(
+          `INSERT INTO mock_exam_answers (
+            user_id, attempt_id, question_id, choice_index, flagged, correct, updated_at
+          ) VALUES (?, ?, 'M00-Q001', 2, 1, 1, 1703400)`,
+        )
+        .bind(userId, `attempt-${suffix}`),
+    ]);
+  }
+
+  await seedAllTables('user-a', 'a');
+  await seedAllTables('user-b', 'b');
+
+  // 1. Export v2 for user-a: single batch, includes all 9 exported tables, excludes user-b, user_id, and user_sync.
+  h.setUser('user-a');
+  const batchesBefore = h.metrics.batchCalls;
+  const callsBefore = h.metrics.calls;
+  const expRes = await h.request('/api/export');
+  assert.equal(expRes.status, 200);
+  assert.equal(h.metrics.batchCalls - batchesBefore, 1);
+  assert.equal(h.metrics.calls - callsBefore, 1);
+
+  const expText = await expRes.text();
+  assert(!expText.includes('user-a'));
+  assert(!expText.includes('user-b'));
+  assert(!expText.includes('attempt-b'));
+  assert(!expText.includes('G01-b'));
+  assert(!expText.includes('user_sync'));
+  assert(!expText.includes('revision'));
+
+  const exported = JSON.parse(expText) as ExportRecordsV2Payload;
+  assert.equal(exported.format, 'english-basics-export');
+  assert.equal(exported.version, 2);
+  assert.equal(exported.sessions.length, 1);
+  assert.equal(exported.answers.length, 1);
+  assert.equal(exported.words.length, 1);
+  assert.equal(exported.lessons.length, 1);
+  assert.deepEqual(exported.settings, {
+    dailyMinutes: 120,
+    currentStage: 2,
+    updatedAt: 1700000,
+  });
+  assert.deepEqual(exported.units, [
+    { unitType: 'grammar', unitId: 'G01-a', stage: 2, completedAt: 1700100 },
+  ]);
+  assert.deepEqual(exported.items, [
+    {
+      itemId: 'G01-Q01-a',
+      skill: 'grammar',
+      tag: 'noun-position',
+      attempts: 2,
+      correctCount: 1,
+      reviewStage: 1,
+      mastered: false,
+      nextReviewDay: '2026-12-10',
+      lastAnsweredAt: 1700200,
+    },
+  ]);
+  assert.deepEqual(exported.mockExams, [
+    {
+      attemptId: 'attempt-a',
+      examId: 'M00-half',
+      mode: 'timed',
+      status: 'submitted',
+      startedAt: 1700300,
+      deadlineAt: 1703900,
+      submittedAt: 1703500,
+      lcCorrect: 42,
+      rcCorrect: 40,
+      estLcScore: 210,
+      estRcScore: 200,
+      estTotalScore: 410,
+    },
+  ]);
+  assert.deepEqual(exported.mockExamAnswers, [
+    {
+      attemptId: 'attempt-a',
+      questionId: 'M00-Q001',
+      choiceIndex: 2,
+      flagged: true,
+      correct: true,
+      updatedAt: 1703400,
+    },
+  ]);
+
+  // 1b. Client createFetchApiClient + runExportRecords accepts the real server v2 response and saves the file.
+  {
+    const currentAppState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    let clientState: ClientState = clientReducer(
+      clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+      { type: 'load_ok', requestId: 1, appState: currentAppState },
+    );
+    clientState = clientReducer(clientState, { type: 'open_settings' });
+    const dispatch = (action: ClientAction) => {
+      clientState = clientReducer(clientState, action);
+    };
+    const saved: ExportRecordsPayload[] = [];
+    const client = createFetchApiClient((input, init) => {
+      const path = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      return h.request(path, { method: init?.method });
+    }, 5_000);
+    const savedOk = await runExportRecords(
+      clientState as SettingsClientState,
+      client,
+      dispatch,
+      (data) => {
+        saved.push(data);
+      },
+    );
+    assert.equal(savedOk, true);
+    assert.equal(saved.length, 1);
+    assert.deepEqual(saved[0], exported);
+  }
+
+  // 2. Delete failure rolls back ALL 9 data tables and user_sync.revision atomically.
+  const revBeforeDelete = (
+    await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>()
+  )!.revision;
+  await h.rawDb
+    .prepare(
+      "CREATE TRIGGER fail_delete_v2_last BEFORE INSERT ON lesson_progress WHEN NEW.user_id = '__fail_del_v2__' BEGIN SELECT RAISE(ABORT, 'delete_v2_last_failed'); END",
+    )
+    .run();
+  const failDeleteDb: D1Database = {
+    prepare: (sql) => h.rawDb.prepare(sql),
+    exec: (sql) => h.rawDb.exec(sql),
+    async batch<T = Record<string, unknown>>(stmts: D1PreparedStatement[]) {
+      const failingLast = h.rawDb.prepare(
+        "INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES ('__fail_del_v2__', 1, 0)",
+      );
+      return h.rawDb.batch<T>([...stmts, failingLast]);
+    },
+  };
+  const failedDel = await h.request('/api/delete', {
+    method: 'POST',
+    customDb: failDeleteDb,
+    body: USER_A_DELETE_BODY,
+  });
+  assert.equal(failedDel.status, 500);
+  for (const table of USER_DATA_TABLES) {
+    const c = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(c?.c, 1, `Expected ${table} to roll back on delete failure`);
+  }
+  const revAfterFailedDelete = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ revision: number }>();
+  assert.equal(revAfterFailedDelete?.revision, revBeforeDelete);
+
+  // 3. Real delete wipes ALL 9 data tables (in FK-safe order) and bumps user_sync.revision by 1 for user-a, preserving user-b.
+  const delRes = await h.request('/api/delete', {
+    method: 'POST',
+    body: USER_A_DELETE_BODY,
+  });
+  assert.equal(delRes.status, 200);
+  for (const table of USER_DATA_TABLES) {
+    const cA = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-a')
+      .first<{ c: number }>();
+    const cB = await h.rawDb
+      .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE user_id = ?`)
+      .bind('user-b')
+      .first<{ c: number }>();
+    assert.equal(cA?.c, 0, `Expected ${table} empty for user-a after delete`);
+    assert.equal(cB?.c, 1, `Expected ${table} preserved for user-b after delete`);
+  }
+  const revAfterDeleteA = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-a')
+    .first<{ revision: number }>();
+  const revAfterDeleteB = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-b')
+    .first<{ revision: number }>();
+  assert.equal(revAfterDeleteA?.revision, revBeforeDelete + 1);
+  assert.equal(revAfterDeleteB?.revision, revBeforeDelete);
+
+  const fkCheck = await h.rawDb.prepare('PRAGMA foreign_key_check').all();
+  assert.deepEqual(fkCheck.results, []);
+
+  // 4. Post-delete export v2 returns empty payload for user-a and still excludes user_sync.
+  const emptyExportRes = await h.request('/api/export');
+  const emptyExportText = await emptyExportRes.text();
+  assert(!emptyExportText.includes('user_sync'));
+  assert(!emptyExportText.includes('revision'));
+  const emptyExport = JSON.parse(emptyExportText) as ExportRecordsV2Payload;
+  assert.equal(emptyExport.version, 2);
+  assert.equal(emptyExport.settings, null);
+  assert.deepEqual(emptyExport.units, []);
+  assert.deepEqual(emptyExport.items, []);
+  assert.deepEqual(emptyExport.mockExams, []);
+  assert.deepEqual(emptyExport.mockExamAnswers, []);
+
+  // 5. Deleting a user without a user_sync row creates user_sync at revision 1.
+  h.setUser('user-no-sync');
+  const noSyncKey = await accountKeyFor('user-no-sync');
+  const delNoSync = await h.request('/api/delete', {
+    method: 'POST',
+    body: JSON.stringify({ confirm: 'DELETE_MY_RECORDS', accountKey: noSyncKey }),
+  });
+  assert.equal(delNoSync.status, 200);
+  const noSyncRev = await h.rawDb
+    .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+    .bind('user-no-sync')
+    .first<{ revision: number }>();
+  assert.equal(noSyncRev?.revision, 1);
+});
+
+test('Phase 1a 리뷰 2: 전체 삭제 뒤 같은 횟수를 다시 써도 revision이 되돌아가지 않고, user_sync 없이 과거 만료 세션만 있을 때도 빈 계정으로 취급하지 않는다', async (t) => {
+  // Scenario A: Finish Lesson 1 on Day 1 (revision reaches 24), pause Day 2 POST /api/session before write,
+  // delete all records, then finish Lesson 1 again on Day 2 (24 more writes -> revision 49, never back to 24).
+  // Resuming the stale pre-delete POST /api/session MUST return 409 and NOT insert stale 15-review session.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    const day1Start = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(day1Start.session);
+    await completeCurrentSession(h, day1Start.session);
+
+    const revAfterDay1 = (
+      await h.rawDb
+        .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+        .bind('user-a')
+        .first<{ revision: number }>()
+    )!.revision;
+    assert.equal(revAfterDay1, 24);
+
+    // Move to Day 2 (2026-12-02): 15 Lesson 1 words are due for review.
+    h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
+
+    let revAfterDelete = -1;
+    let revAfterRelearn = -1;
+    const staleStartDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        // Delete all records -> user_sync stays and bumps from 24 to 25.
+        const delRes = await h.request('/api/delete', {
+          method: 'POST',
+          body: USER_A_DELETE_BODY,
+        });
+        assert.equal(delRes.status, 200);
+        revAfterDelete = (
+          await h.rawDb
+            .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+            .bind('user-a')
+            .first<{ revision: number }>()
+        )!.revision;
+
+        // Re-complete Lesson 1 on Day 2 (exact same 24 writes -> revision 49).
+        const freshStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+        assert(freshStart.session);
+        assert.equal(freshStart.session.plan.steps.filter((s) => s.kind === 'review').length, 0);
+        await completeCurrentSession(h, freshStart.session);
+        revAfterRelearn = (
+          await h.rawDb
+            .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+            .bind('user-a')
+            .first<{ revision: number }>()
+        )!.revision;
+      }
+    });
+
+    const staleRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: staleStartDb,
+    });
+    assert.equal(revAfterDelete, 25);
+    assert.equal(revAfterRelearn, 49);
+    assert.equal(staleRes.status, 409);
+
+    const conflict = (await staleRes.json()) as ConflictResponsePayload;
+    assert.equal(conflict.error, 'conflict');
+    assert.equal(conflict.state.dueReviewCount, 0);
+    assert.equal(conflict.state.completedLessonCount, 1);
+    assert.equal(conflict.state.session?.status, 'completed');
+
+    const activeCount = await h.rawDb
+      .prepare("SELECT COUNT(*) AS c FROM sessions WHERE user_id = ? AND status = 'active'")
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(activeCount?.c, 0);
+    const totalSessions = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(totalSessions?.c, 1);
+    const finalRev = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(finalRev?.revision, 49);
+  }
+
+  // Scenario B1: User has NO user_sync row and ONLY a past expired session -> racing with POST /api/delete returns 409.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, '2026-11-30', 'expired', 0, '{"lesson":null,"steps":[],"retries":{}}', 1000, 1000, NULL, NULL, NULL)`,
+      )
+      .bind('user-a', 'past-expired-1')
+      .run();
+
+    const racedDeleteDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        const delRes = await h.request('/api/delete', {
+          method: 'POST',
+          body: USER_A_DELETE_BODY,
+        });
+        assert.equal(delRes.status, 200);
+      }
+    });
+
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: racedDeleteDb,
+    });
+    assert.equal(startRes.status, 409);
+    const conflict = (await startRes.json()) as ConflictResponsePayload;
+    assert.equal(conflict.state.session, null);
+
+    const sessionCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(sessionCount?.c, 0);
+    const syncRow = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(syncRow?.revision, 1);
+  }
+
+  // Scenario B2: Even if the past expired session is removed without inserting user_sync,
+  // snapshotHasExistingRecords treats the past expired session as non-empty so the write still fails with 409.
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    await h.rawDb
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, '2026-11-30', 'expired', 0, '{"lesson":null,"steps":[],"retries":{}}', 1000, 1000, NULL, NULL, NULL)`,
+      )
+      .bind('user-a', 'past-expired-2')
+      .run();
+
+    const rawDeleteDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('DELETE FROM sessions WHERE user_id = ?')
+          .bind('user-a')
+          .run();
+      }
+    });
+
+    const startRes = await h.request('/api/session', {
+      method: 'POST',
+      customDb: rawDeleteDb,
+    });
+    assert.equal(startRes.status, 409);
+
+    const sessionCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(sessionCount?.c, 0);
+    const syncRow = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(syncRow, null);
+  }
+});
+
+test('Phase 1a 리뷰 3: 콘텐츠에 없는 word_id는 다음 복습일·개수·내일 이월 계산에서 제외된다', async (t) => {
+  // 6 lessons completed (90 words), 81 due on 2026-12-01 -> complete 80 reviews -> 1 valid due word remains and defers to 2026-12-02.
+  const content = makeContent(6);
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  for (let n = 1; n <= 6; n++) {
+    await h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+      .bind('user-a', n, 1000)
+      .run();
+  }
+  const allContentWords = content.lessons.flatMap((l) => l.words);
+  const dueWords = allContentWords.slice(0, 81);
+  const tomorrowValidWords = allContentWords.slice(81, 83); // 2 valid words scheduled for tomorrow (2026-12-02)
+  for (const w of dueWords) {
+    await h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+      )
+      .bind('user-a', w.id, '2026-12-01')
+      .run();
+  }
+  // Seed 5 non-content words on 2026-12-02 and 2 valid content words on 2026-12-02.
+  for (let i = 0; i < 5; i++) {
+    await h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', `REMOVED-TOMORROW-${i + 1}`, '2026-12-02')
+      .run();
+  }
+  for (const w of tomorrowValidWords) {
+    await h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', w.id, '2026-12-02')
+      .run();
+  }
+
+  const start1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert(start1.session);
+  const done1 = await completeCurrentSession(h, start1.session);
+
+  // 1 deferred valid word + 2 valid tomorrow words = 3 (5 non-content words on 2026-12-02 must NOT inflate rollover).
+  assert.deepEqual(done1.nextReview, { day: '2026-12-02', count: 3 });
+  assert.deepEqual(done1.completedState?.nextReview, { day: '2026-12-02', count: 3 });
+
+  const stateWithValidTomorrow = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.deepEqual(stateWithValidTomorrow.nextReview, { day: '2026-12-02', count: 3 });
+
+  // Remove the 2 valid tomorrow words so only the 5 non-content tomorrow words remain -> rollover count drops to 1.
+  for (const w of tomorrowValidWords) {
+    await h.rawDb
+      .prepare('DELETE FROM word_progress WHERE user_id = ? AND word_id = ?')
+      .bind('user-a', w.id)
+      .run();
+  }
+  const stateOnlyOrphanTomorrow = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.deepEqual(stateOnlyOrphanTomorrow.nextReview, { day: '2026-12-02', count: 1 });
+});
+
+test('Phase 1a 리뷰 5: 오늘 복습 후보만으로 보기를 채울 수 없을 때 복습 오답 보기가 이전(word_progress 기반 learnedWords)과 동일하다', async (t) => {
+  const content = makeContent(3);
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  // Lesson 1 is completed in lesson_progress, but only 2 of its words exist in word_progress.
+  // Lesson 2 is NOT completed, yet 4 of its words exist in word_progress with future review dates.
+  // Also include a non-content word in word_progress.
+  // Today has only 1 due review (L01-W01), so dueWords alone cannot fill 3 distractors.
+  await h.rawDb.batch([
+    h.rawDb
+      .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, 1, 1000)')
+      .bind('user-a'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+      )
+      .bind('user-a', 'L01-W01', '2026-12-01'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', 'L01-W02', '2026-12-10'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', 'L02-W01', '2026-12-10'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 2)',
+      )
+      .bind('user-a', 'L02-W02', '2026-12-12'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 4, 1, NULL, 5)',
+      )
+      .bind('user-a', 'L02-W03',),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', 'L02-W04', '2026-12-15'),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+      )
+      .bind('user-a', 'ORPHAN-W01', '2026-12-10'),
+  ]);
+
+  // Compute expected legacy plan using the exact same seeded PRNG as createTestHarness and full word_progress.
+  const allWpRows = (
+    await h.rawDb
+      .prepare(
+        'SELECT word_id, stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ?',
+      )
+      .bind('user-a')
+      .all<{
+        word_id: string;
+        stage: number;
+        mastered: number;
+        next_review_day: string | null;
+        review_count: number;
+      }>()
+  ).results;
+  const legacyWordProgress: WordProgressRecord[] = allWpRows.map((row) => ({
+    wordId: row.word_id,
+    stage: row.stage,
+    mastered: row.mastered === 1,
+    nextReviewDay: row.next_review_day,
+    reviewCount: row.review_count,
+  }));
+  const contentWords = indexContentWords(content);
+  const legacyLearnedWords: Word[] = [];
+  for (const wp of legacyWordProgress) {
+    const word = contentWords.get(wp.wordId);
+    if (word) legacyLearnedWords.push(word);
+  }
+  const legacyDue = selectDueReviews(legacyWordProgress, contentWords, '2026-12-01');
+  const legacyLesson = selectNextLesson(content.lessons, new Set([1]));
+  let seed = 1;
+  const legacyRandom = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const expectedLegacyPlan = buildSessionPlan({
+    reviews: legacyDue.selected,
+    lesson: legacyLesson,
+    pools: {
+      dueWords: legacyDue.allDueWords,
+      learnedWords: legacyLearnedWords,
+      allWords: [...contentWords.values()],
+    },
+    random: legacyRandom,
+  });
+
+  const startRes = await h.request('/api/session', { method: 'POST' });
+  assert.equal(startRes.status, 200);
+  const started = (await startRes.json()) as AppStatePayload;
+  assert(started.session);
+
+  // Entire session plan (including review distractor options) must match legacy behavior identically.
+  assert.deepEqual(started.session.plan, expectedLegacyPlan);
+
+  // Confirm the distractors came exclusively from actual word_progress words (L01-W02, L02-W01..W04), not missing Lesson 1 words.
+  const reviewStep = started.session.plan.steps[0];
+  assert.equal(reviewStep.kind, 'review');
+  const allowedMeanings = new Set(legacyLearnedWords.map((w) => w.meaning));
+  for (const option of reviewStep.options) {
+    assert(allowedMeanings.has(option), `Unexpected distractor option outside word_progress: ${option}`);
+  }
+});
+
+test('Phase 1a 2차 리뷰 1: user_sync 행 없이 만들어진 활성 세션에서 첫 답변·재시도·연속 답변이 모두 200으로 정상 처리되고 경합 시 409로 롤백된다', async (t) => {
+  // (1) Active session without user_sync row -> resume (200), first answer (200, revision=1), idempotent retry (200, revision=1), second answer (200, revision=2).
+  {
+    const h = await createTestHarness({ content: makeContent(2) });
+    t.after(() => h.dispose());
+
+    const startRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(startRes.status, 200);
+    const session = ((await startRes.json()) as AppStatePayload).session!;
+
+    // Simulate an active session created by the legacy Worker after 0003 migration (no user_sync row).
+    await h.rawDb
+      .prepare('DELETE FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .run();
+    const syncDeleted = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(syncDeleted, null);
+
+    // Resuming the active session succeeds (200) and keeps user_sync absent until the first write.
+    const resumeRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(resumeRes.status, 200);
+    const resumed = (await resumeRes.json()) as AppStatePayload;
+    assert.equal(resumed.session?.sessionId, session.sessionId);
+
+    const questions = session.plan.steps.filter(isQuestion);
+    const [q0, q1] = questions;
+    assert(q0 && q1);
+
+    // First answer creates user_sync(revision=1) in the same atomic batch after session update succeeds.
+    const answerId0 = crypto.randomUUID();
+    const firstBody = JSON.stringify({
+      sessionId: session.sessionId,
+      slot: q0.slot,
+      answerId: answerId0,
+      response: responseForQuestion(q0, true),
+    });
+    const ans0Res = await h.request('/api/answer', { method: 'POST', body: firstBody });
+    assert.equal(ans0Res.status, 200);
+    const ans0 = (await ans0Res.json()) as AnswerResponsePayload;
+    assert.equal(ans0.correct, true);
+    assert.equal(ans0.session.answers.length, 1);
+
+    const revAfterFirst = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(revAfterFirst?.revision, 1);
+
+    // Idempotent retry of the same first answer succeeds (200) and keeps revision at 1.
+    const retry0Res = await h.request('/api/answer', { method: 'POST', body: firstBody });
+    assert.equal(retry0Res.status, 200);
+    const retry0 = (await retry0Res.json()) as AnswerResponsePayload;
+    assert.equal(retry0.correct, true);
+    assert.equal(retry0.session.answers.length, 1);
+
+    const revAfterRetry = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(revAfterRetry?.revision, 1);
+
+    // Subsequent second answer increments revision to 2 and persists cleanly.
+    const answerId1 = crypto.randomUUID();
+    const ans1Res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q1.slot,
+        answerId: answerId1,
+        response: responseForQuestion(q1, true),
+      }),
+    });
+    assert.equal(ans1Res.status, 200);
+    const ans1 = (await ans1Res.json()) as AnswerResponsePayload;
+    assert.equal(ans1.correct, true);
+    assert.equal(ans1.session.answers.length, 2);
+
+    const revAfterSecond = await h.rawDb
+      .prepare('SELECT revision FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ revision: number }>();
+    assert.equal(revAfterSecond?.revision, 2);
+  }
+
+  // (2) If user_sync is absent when read and concurrently inserted before the answer batch runs -> 409 and full rollback.
+  {
+    const h = await createTestHarness({ content: makeContent(1) });
+    t.after(() => h.dispose());
+
+    const startRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(startRes.status, 200);
+    const session = ((await startRes.json()) as AppStatePayload).session!;
+    await h.rawDb
+      .prepare('DELETE FROM user_sync WHERE user_id = ?')
+      .bind('user-a')
+      .run();
+
+    const q0 = session.plan.steps.find(isQuestion)!;
+    const answerId = crypto.randomUUID();
+    const racedSyncDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 1)')
+          .bind('user-a')
+          .run();
+      }
+    });
+
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: racedSyncDb,
+      body: JSON.stringify({
+        sessionId: session.sessionId,
+        slot: q0.slot,
+        answerId,
+        response: responseForQuestion(q0, true),
+      }),
+    });
+    assert.equal(res.status, 409);
+
+    const ansCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM answers WHERE user_id = ? AND answer_id = ?')
+      .bind('user-a', answerId)
+      .first<{ c: number }>();
+    assert.equal(ansCount?.c, 0);
+    const sessVer = await h.rawDb
+      .prepare('SELECT version FROM sessions WHERE user_id = ? AND session_id = ?')
+      .bind('user-a', session.sessionId)
+      .first<{ version: number }>();
+    assert.equal(sessVer?.version, 0);
   }
 });

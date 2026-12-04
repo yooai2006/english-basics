@@ -5,6 +5,7 @@ import type {
   AnswerRequestPayload,
   AppStatePayload,
   ExportRecordsPayload,
+  ExportRecordsV2Payload,
   Lesson,
   SessionPayload,
   Word,
@@ -14,6 +15,7 @@ import type {
 import {
   createFetchApiClient,
   DELETE_UNCERTAIN_MESSAGE,
+  isValidExportRecordsPayload,
   SERVICE_UNAVAILABLE_MESSAGE,
 } from '../src/api.ts';
 import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
@@ -2179,4 +2181,268 @@ test('하루 여러 강: 홈과 완료 화면에서 다음 강 시작(성공·40
     assert.equal(after.starting, false);
     assert.equal(after.authError, true);
   }
+});
+
+test('Phase 1a 클라이언트 기록 내려받기: v1·v2(settings null/값 포함) 응답을 검증하고 v2 응답이 파일 저장까지 이어진다', async () => {
+  const withData = makeStateWithSession();
+  let state: ClientState = clientReducer(
+    clientReducer(initialClientState, { type: 'load_start', requestId: 1 }),
+    { type: 'load_ok', requestId: 1, appState: withData },
+  );
+  state = clientReducer(state, { type: 'open_settings' });
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): SettingsClientState => {
+    if (state.view !== 'settings') throw new Error('expected settings view');
+    return state;
+  };
+
+  // 1. Valid v2 payload with populated settings and v2 arrays saves file cleanly.
+  const v2Populated: ExportRecordsV2Payload = {
+    format: 'english-basics-export',
+    version: 2,
+    exportedAt: '2026-12-03T00:00:00.000Z',
+    sessions: [],
+    answers: [],
+    words: [],
+    lessons: [],
+    settings: { dailyMinutes: 120, currentStage: 2, updatedAt: 1700000 },
+    units: [{ unitType: 'grammar', unitId: 'G01', stage: 2, completedAt: 1700100 }],
+    items: [
+      {
+        itemId: 'G01-Q01',
+        skill: 'grammar',
+        tag: 'noun-position',
+        attempts: 2,
+        correctCount: 1,
+        reviewStage: 1,
+        mastered: false,
+        nextReviewDay: '2026-12-10',
+        lastAnsweredAt: 1700200,
+      },
+    ],
+    mockExams: [
+      {
+        attemptId: 'att-1',
+        examId: 'M00-half',
+        mode: 'timed',
+        status: 'submitted',
+        startedAt: 1700300,
+        deadlineAt: 1703900,
+        submittedAt: 1703500,
+        lcCorrect: 42,
+        rcCorrect: 40,
+        estLcScore: 210,
+        estRcScore: 200,
+        estTotalScore: 410,
+      },
+    ],
+    mockExamAnswers: [
+      {
+        attemptId: 'att-1',
+        questionId: 'M00-Q001',
+        choiceIndex: 2,
+        flagged: true,
+        correct: true,
+        updatedAt: 1703400,
+      },
+    ],
+  };
+
+  const savedFiles: ExportRecordsPayload[] = [];
+  const okPopulated = await runExportRecords(
+    current(),
+    createFetchApiClient(
+      async () =>
+        new Response(JSON.stringify(v2Populated), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      50,
+    ),
+    dispatch,
+    (data) => {
+      savedFiles.push(data);
+    },
+  );
+  assert.equal(okPopulated, true);
+  assert.equal(current().exportStatus, 'idle');
+  assert.equal(savedFiles.length, 1);
+  assert.deepEqual(savedFiles[0], v2Populated);
+
+  // 2. Valid v2 payload with settings: null also saves file cleanly.
+  const v2Empty: ExportRecordsV2Payload = {
+    format: 'english-basics-export',
+    version: 2,
+    exportedAt: '2026-12-03T00:00:00.000Z',
+    sessions: [],
+    answers: [],
+    words: [],
+    lessons: [],
+    settings: null,
+    units: [],
+    items: [],
+    mockExams: [],
+    mockExamAnswers: [],
+  };
+  const okEmpty = await runExportRecords(
+    current(),
+    createFetchApiClient(
+      async () =>
+        new Response(JSON.stringify(v2Empty), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      50,
+    ),
+    dispatch,
+    (data) => {
+      savedFiles.push(data);
+    },
+  );
+  assert.equal(okEmpty, true);
+  assert.deepEqual(savedFiles[1], v2Empty);
+
+  // 3. Invalid v2 payloads (missing/wrong v2 fields, invalid settings, unsupported version) are rejected and do NOT save.
+  const invalidPayloads: unknown[] = [
+    { ...v2Empty, version: 3 },
+    { ...v2Empty, settings: undefined },
+    { ...v2Empty, settings: [] },
+    { ...v2Empty, settings: { dailyMinutes: '60', currentStage: 1, updatedAt: 1 } },
+    { ...v2Empty, settings: { dailyMinutes: 60, currentStage: 1 } },
+    { ...v2Empty, units: 'not-array' },
+    { ...v2Empty, items: null },
+    { ...v2Empty, mockExams: {} },
+    { ...v2Empty, mockExamAnswers: undefined },
+  ];
+  for (const invalid of invalidPayloads) {
+    assert.equal(isValidExportRecordsPayload(invalid), false);
+    const savedBefore: number = savedFiles.length;
+    const ok = await runExportRecords(
+      current(),
+      createFetchApiClient(
+        async () =>
+          new Response(JSON.stringify(invalid), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        50,
+      ),
+      dispatch,
+      (data) => {
+        savedFiles.push(data);
+      },
+    );
+    assert.equal(ok, false);
+    assert.equal(savedFiles.length, savedBefore);
+    assert.equal(current().exportStatus, 'error');
+  }
+});
+
+test('Phase 1a 2차 리뷰 3: v2 기록 검증이 units·items·mockExams·mockExamAnswers의 잘못된 원소와 settings 비정수 필드를 거부한다', async () => {
+  const baseV2: ExportRecordsV2Payload = {
+    format: 'english-basics-export',
+    version: 2,
+    exportedAt: '2026-12-04T00:00:00.000Z',
+    sessions: [],
+    answers: [],
+    words: [],
+    lessons: [],
+    settings: { dailyMinutes: 60, currentStage: 1, updatedAt: 1700000 },
+    units: [{ unitType: 'grammar', unitId: 'G01', stage: 2, completedAt: 1700100 }],
+    items: [
+      {
+        itemId: 'G01-Q01',
+        skill: 'grammar',
+        tag: 'tense',
+        attempts: 3,
+        correctCount: 3,
+        reviewStage: 2,
+        mastered: true,
+        nextReviewDay: null,
+        lastAnsweredAt: 1700200,
+      },
+    ],
+    mockExams: [
+      {
+        attemptId: 'att-active',
+        examId: 'M01',
+        mode: 'practice',
+        status: 'active',
+        startedAt: 1700300,
+        deadlineAt: 1707500,
+        submittedAt: null,
+        lcCorrect: null,
+        rcCorrect: null,
+        estLcScore: null,
+        estRcScore: null,
+        estTotalScore: null,
+      },
+    ],
+    mockExamAnswers: [
+      {
+        attemptId: 'att-active',
+        questionId: 'M01-Q001',
+        choiceIndex: null,
+        flagged: false,
+        correct: null,
+        updatedAt: 1700400,
+      },
+    ],
+  };
+
+  // Valid v2 payload with nullable fields (mastered item, active mockExam, unanswered mockExamAnswer) is accepted.
+  assert.equal(isValidExportRecordsPayload(baseV2), true);
+
+  const validUnit = baseV2.units[0];
+  const validItem = baseV2.items[0];
+  const validExam = baseV2.mockExams[0];
+  const validAnswer = baseV2.mockExamAnswers[0];
+
+  const invalidCases: { label: string; payload: unknown }[] = [
+    // settings invalid fields
+    { label: 'settings float dailyMinutes', payload: { ...baseV2, settings: { dailyMinutes: 60.5, currentStage: 1, updatedAt: 1 } } },
+    { label: 'settings negative currentStage', payload: { ...baseV2, settings: { dailyMinutes: 60, currentStage: -1, updatedAt: 1 } } },
+    { label: 'settings string updatedAt', payload: { ...baseV2, settings: { dailyMinutes: 60, currentStage: 1, updatedAt: 'bad' } } },
+    // units invalid elements
+    { label: 'units null element', payload: { ...baseV2, units: [null] } },
+    { label: 'units missing unitId', payload: { ...baseV2, units: [{ ...validUnit, unitId: 123 }] } },
+    { label: 'units float stage', payload: { ...baseV2, units: [{ ...validUnit, stage: 2.5 }] } },
+    { label: 'units negative completedAt', payload: { ...baseV2, units: [{ ...validUnit, completedAt: -10 }] } },
+    // items invalid elements
+    { label: 'items null element', payload: { ...baseV2, items: [null] } },
+    { label: 'items numeric mastered', payload: { ...baseV2, items: [{ ...validItem, mastered: 1 }] } },
+    { label: 'items invalid nextReviewDay', payload: { ...baseV2, items: [{ ...validItem, nextReviewDay: 20261204 }] } },
+    { label: 'items negative attempts', payload: { ...baseV2, items: [{ ...validItem, attempts: -1 }] } },
+    { label: 'items string lastAnsweredAt', payload: { ...baseV2, items: [{ ...validItem, lastAnsweredAt: '100' }] } },
+    // mockExams invalid elements
+    { label: 'mockExams null element', payload: { ...baseV2, mockExams: [null] } },
+    { label: 'mockExams invalid mode', payload: { ...baseV2, mockExams: [{ ...validExam, mode: 'untimed' }] } },
+    { label: 'mockExams invalid status', payload: { ...baseV2, mockExams: [{ ...validExam, status: 'completed' }] } },
+    { label: 'mockExams float startedAt', payload: { ...baseV2, mockExams: [{ ...validExam, startedAt: 1.2 }] } },
+    { label: 'mockExams string estTotalScore', payload: { ...baseV2, mockExams: [{ ...validExam, estTotalScore: '500' }] } },
+    // mockExamAnswers invalid elements
+    { label: 'mockExamAnswers null element', payload: { ...baseV2, mockExamAnswers: [null] } },
+    { label: 'mockExamAnswers numeric flagged', payload: { ...baseV2, mockExamAnswers: [{ ...validAnswer, flagged: 0 }] } },
+    { label: 'mockExamAnswers numeric correct', payload: { ...baseV2, mockExamAnswers: [{ ...validAnswer, correct: 1 }] } },
+    { label: 'mockExamAnswers negative choiceIndex', payload: { ...baseV2, mockExamAnswers: [{ ...validAnswer, choiceIndex: -1 }] } },
+    { label: 'mockExamAnswers missing updatedAt', payload: { ...baseV2, mockExamAnswers: [{ ...validAnswer, updatedAt: undefined }] } },
+  ];
+
+  for (const { label, payload } of invalidCases) {
+    assert.equal(isValidExportRecordsPayload(payload), false, `Expected rejection for ${label}`);
+  }
+
+  // Also verify createFetchApiClient rejects a payload with invalid array element (e.g. units: [null]).
+  const client = createFetchApiClient(
+    async () =>
+      new Response(JSON.stringify({ ...baseV2, units: [null] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    50,
+  );
+  const res = await client.exportRecords();
+  assert.equal(res.kind, 'error');
 });

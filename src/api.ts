@@ -59,18 +59,117 @@ export interface ApiClient {
   deleteRecords(accountKey: string): Promise<DeleteApiResult>;
 }
 
-export function isValidExportRecordsPayload(value: unknown): value is ExportRecordsPayload {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
-  const record = value as Record<string, unknown>;
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isNullableNonNegativeInteger(value: unknown): value is number | null {
+  return value === null || isNonNegativeInteger(value);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isNullableBoolean(value: unknown): value is boolean | null {
+  return value === null || typeof value === 'boolean';
+}
+
+function isValidExportUserSettings(value: unknown): boolean {
+  if (value === null) return true;
+  if (!isPlainObject(value)) return false;
   return (
+    isNonNegativeInteger(value.dailyMinutes) &&
+    isNonNegativeInteger(value.currentStage) &&
+    isNonNegativeInteger(value.updatedAt)
+  );
+}
+
+function isValidExportUnitProgress(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.unitType === 'string' &&
+    typeof value.unitId === 'string' &&
+    isNonNegativeInteger(value.stage) &&
+    isNonNegativeInteger(value.completedAt)
+  );
+}
+
+function isValidExportItemProgress(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.itemId === 'string' &&
+    typeof value.skill === 'string' &&
+    typeof value.tag === 'string' &&
+    isNonNegativeInteger(value.attempts) &&
+    isNonNegativeInteger(value.correctCount) &&
+    isNonNegativeInteger(value.reviewStage) &&
+    typeof value.mastered === 'boolean' &&
+    isNullableString(value.nextReviewDay) &&
+    isNonNegativeInteger(value.lastAnsweredAt)
+  );
+}
+
+function isValidExportMockExam(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.attemptId === 'string' &&
+    typeof value.examId === 'string' &&
+    (value.mode === 'timed' || value.mode === 'practice') &&
+    (value.status === 'active' || value.status === 'submitted' || value.status === 'expired') &&
+    isNonNegativeInteger(value.startedAt) &&
+    isNonNegativeInteger(value.deadlineAt) &&
+    isNullableNonNegativeInteger(value.submittedAt) &&
+    isNullableNonNegativeInteger(value.lcCorrect) &&
+    isNullableNonNegativeInteger(value.rcCorrect) &&
+    isNullableNonNegativeInteger(value.estLcScore) &&
+    isNullableNonNegativeInteger(value.estRcScore) &&
+    isNullableNonNegativeInteger(value.estTotalScore)
+  );
+}
+
+function isValidExportMockExamAnswer(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.attemptId === 'string' &&
+    typeof value.questionId === 'string' &&
+    isNullableNonNegativeInteger(value.choiceIndex) &&
+    typeof value.flagged === 'boolean' &&
+    isNullableBoolean(value.correct) &&
+    isNonNegativeInteger(value.updatedAt)
+  );
+}
+
+export function isValidExportRecordsPayload(value: unknown): value is ExportRecordsPayload {
+  if (!isPlainObject(value)) return false;
+  const record = value;
+  const hasBaseFields =
     record.format === 'english-basics-export' &&
-    record.version === 1 &&
     typeof record.exportedAt === 'string' &&
     Array.isArray(record.sessions) &&
     Array.isArray(record.answers) &&
     Array.isArray(record.words) &&
-    Array.isArray(record.lessons)
-  );
+    Array.isArray(record.lessons);
+  if (!hasBaseFields) return false;
+  if (record.version === 1) return true;
+  if (record.version === 2) {
+    return (
+      isValidExportUserSettings(record.settings) &&
+      Array.isArray(record.units) &&
+      record.units.every(isValidExportUnitProgress) &&
+      Array.isArray(record.items) &&
+      record.items.every(isValidExportItemProgress) &&
+      Array.isArray(record.mockExams) &&
+      record.mockExams.every(isValidExportMockExam) &&
+      Array.isArray(record.mockExamAnswers) &&
+      record.mockExamAnswers.every(isValidExportMockExamAnswer)
+    );
+  }
+  return false;
 }
 
 type JsonFetchResult = {

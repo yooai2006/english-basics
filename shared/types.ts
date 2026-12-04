@@ -178,7 +178,56 @@ export type ExportLessonRecord = {
   completedAt: number;
 };
 
-export type ExportRecordsPayload = {
+export type ExportUserSettingsRecord = {
+  dailyMinutes: number;
+  currentStage: number;
+  updatedAt: number;
+};
+
+export type ExportUnitProgressRecord = {
+  unitType: string;
+  unitId: string;
+  stage: number;
+  completedAt: number;
+};
+
+export type ExportItemProgressRecord = {
+  itemId: string;
+  skill: string;
+  tag: string;
+  attempts: number;
+  correctCount: number;
+  reviewStage: number;
+  mastered: boolean;
+  nextReviewDay: string | null;
+  lastAnsweredAt: number;
+};
+
+export type ExportMockExamRecord = {
+  attemptId: string;
+  examId: string;
+  mode: 'timed' | 'practice';
+  status: 'active' | 'submitted' | 'expired';
+  startedAt: number;
+  deadlineAt: number;
+  submittedAt: number | null;
+  lcCorrect: number | null;
+  rcCorrect: number | null;
+  estLcScore: number | null;
+  estRcScore: number | null;
+  estTotalScore: number | null;
+};
+
+export type ExportMockExamAnswerRecord = {
+  attemptId: string;
+  questionId: string;
+  choiceIndex: number | null;
+  flagged: boolean;
+  correct: boolean | null;
+  updatedAt: number;
+};
+
+export type ExportRecordsV1Payload = {
   format: 'english-basics-export';
   version: 1;
   exportedAt: string;
@@ -187,6 +236,23 @@ export type ExportRecordsPayload = {
   words: ExportWordRecord[];
   lessons: ExportLessonRecord[];
 };
+
+export type ExportRecordsV2Payload = {
+  format: 'english-basics-export';
+  version: 2;
+  exportedAt: string;
+  sessions: ExportSessionRecord[];
+  answers: ExportAnswerRecord[];
+  words: ExportWordRecord[];
+  lessons: ExportLessonRecord[];
+  settings: ExportUserSettingsRecord | null;
+  units: ExportUnitProgressRecord[];
+  items: ExportItemProgressRecord[];
+  mockExams: ExportMockExamRecord[];
+  mockExamAnswers: ExportMockExamAnswerRecord[];
+};
+
+export type ExportRecordsPayload = ExportRecordsV1Payload | ExportRecordsV2Payload;
 
 export type AnswerValue = number | number[];
 

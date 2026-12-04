@@ -92,9 +92,16 @@ export function reviewWordOptions(
 
   for (const pool of [pools.dueWords, pools.learnedWords, pools.allWords]) {
     if (picked.length >= 3) break;
-    const shuffledPool = shuffle(pool, random);
-    for (const candidate of shuffledPool) {
-      if (picked.length >= 3) break;
+    if (pool.length === 0) continue;
+    // Lazy partial Fisher-Yates: samples uniformly without replacement and stops once 3 distractors are found.
+    const swapped = new Map<number, number>();
+    for (let i = pool.length - 1; i >= 0 && picked.length < 3; i--) {
+      const j = Math.floor(random() * (i + 1));
+      const idxJ = swapped.get(j) ?? j;
+      if (j !== i) {
+        swapped.set(j, swapped.get(i) ?? i);
+      }
+      const candidate = pool[idxJ];
       const eng = normalized(candidate.english);
       const mean = normalized(candidate.meaning);
       if (usedEnglish.has(eng) || usedMeaning.has(mean)) continue;
