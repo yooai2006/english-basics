@@ -1,0 +1,89 @@
+{
+  "setId": "L3-001",
+  "part": 3,
+  "stage": 3,
+  "accentProfile": ["en-GB-female", "en-AU-male"],
+  "visual": null,
+  "audioKey": "listening/L3-001.mp3",
+  "durationSec": 36,
+  "script": [
+    {
+      "speaker": "W",
+      "voice": "en-GB-female",
+      "text": "Dummy speaker W starts the conversation."
+    },
+    {
+      "speaker": "M",
+      "voice": "en-AU-male",
+      "text": "Dummy speaker M replies in the conversation."
+    }
+  ],
+  "translation": [
+    {
+      "speaker": "W",
+      "text": "가짜 화자 W가 대화를 시작한다."
+    },
+    {
+      "speaker": "M",
+      "text": "가짜 화자 M이 대화에 답한다."
+    }
+  ],
+  "questions": [
+    {
+      "id": "L3-001-Q01",
+      "stem": "Dummy Part 3 question 1?",
+      "options": ["l3A1", "l3B1", "l3C1", "l3D1"],
+      "answerIndex": 0,
+      "explanation": "가짜 Part 3 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L3-001-R-01"],
+        "changes": [],
+        "sha256": "835e590c9f7acb588981aa3cd2acf54b35839dc0a14572e7bad622bd3f0831cd"
+      }
+    },
+    {
+      "id": "L3-001-Q02",
+      "stem": "Dummy Part 3 question 2?",
+      "options": ["l3A2", "l3B2", "l3C2", "l3D2"],
+      "answerIndex": 1,
+      "explanation": "가짜 Part 3 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L3-001-R-01"],
+        "changes": [],
+        "sha256": "8409e86ca0951411554642dee8fd2a61c65848fce2ddf1c6b7238cf5ca0c6055"
+      }
+    },
+    {
+      "id": "L3-001-Q03",
+      "stem": "Dummy Part 3 question 3?",
+      "options": ["l3A3", "l3B3", "l3C3", "l3D3"],
+      "answerIndex": 2,
+      "explanation": "가짜 Part 3 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L3-001-R-01"],
+        "changes": [],
+        "sha256": "de878e10339496d2b47ed4a24b5153aefb22cc725f553e1edee41980ec1707f1"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "L3-001-R-01",
+      "title": "테스트 가짜 듣기 참고",
+      "url": "https://example.test/listening-p3",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}

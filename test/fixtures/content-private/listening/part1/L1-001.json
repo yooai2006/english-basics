@@ -1,0 +1,50 @@
+{
+  "setId": "L1-001",
+  "part": 1,
+  "stage": 2,
+  "accentProfile": ["en-US-female"],
+  "visual": null,
+  "imageKey": "assets/part1-images/L1-001.svg",
+  "sceneChecklist": ["dummy desk", "dummy lamp"],
+  "audioKey": "listening/L1-001.mp3",
+  "durationSec": 18,
+  "script": [
+    {
+      "speaker": "N",
+      "voice": "en-US-female",
+      "text": "Dummy picture statement A, B, C, and D."
+    }
+  ],
+  "translation": [
+    {
+      "speaker": "N",
+      "text": "가짜 사진 묘사 대본."
+    }
+  ],
+  "questions": [
+    {
+      "id": "L1-001-Q01",
+      "stem": "Dummy Part 1 item.",
+      "options": ["l1A", "l1B", "l1C", "l1D"],
+      "answerIndex": 1,
+      "explanation": "가짜 Part 1 해설.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L1-001-R-01"],
+        "changes": [],
+        "sha256": "d4c8ab50a11d4c0e39a773ed228f0eb5cd1c8af27c2721adca79a2d8e35e1373"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "L1-001-R-01",
+      "title": "테스트 가짜 듣기 참고",
+      "url": "https://example.test/listening-p1",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}

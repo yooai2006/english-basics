@@ -1,0 +1,100 @@
+{
+  "setId": "R7-001",
+  "part": 7,
+  "stage": 3,
+  "passageType": "double",
+  "passages": [
+    {
+      "label": "가짜 이메일",
+      "title": "Dummy Passage 1",
+      "meta": "From: dummy@example.test",
+      "body": "This is dummy passage one for schema validation."
+    },
+    {
+      "label": "가짜 안내",
+      "title": "Dummy Passage 2",
+      "meta": "Ref #001",
+      "body": "This is dummy passage two for schema validation."
+    }
+  ],
+  "questions": [
+    {
+      "id": "R7-001-Q01",
+      "questionType": "detail",
+      "stem": "Dummy Part 7 question 1?",
+      "options": ["r7A1", "r7B1", "r7C1", "r7D1"],
+      "answerIndex": 0,
+      "evidenceQuotes": ["Passage 1: dummy passage one"],
+      "explanation": "가짜 Part 7 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R7-001-R-01"],
+        "changes": [],
+        "sha256": "55472d106553fc23aaf352df4a385be0a77f57a29b848cdb49501d06026964a3"
+      }
+    },
+    {
+      "id": "R7-001-Q02",
+      "questionType": "main-idea",
+      "stem": "Dummy Part 7 question 2?",
+      "options": ["r7A2", "r7B2", "r7C2", "r7D2"],
+      "answerIndex": 1,
+      "evidenceQuotes": ["Passage 2: dummy passage two"],
+      "explanation": "가짜 Part 7 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R7-001-R-01"],
+        "changes": [],
+        "sha256": "90e6e0629261eff3351f01ce09d0a4ff02a43631a92bdd160502ba58475c315a"
+      }
+    },
+    {
+      "id": "R7-001-Q03",
+      "questionType": "inference",
+      "stem": "Dummy Part 7 question 3?",
+      "options": ["r7A3", "r7B3", "r7C3", "r7D3"],
+      "answerIndex": 2,
+      "explanation": "가짜 Part 7 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R7-001-R-01"],
+        "changes": [],
+        "sha256": "e93aa23516d54e1037941a49ad538b9c08a032a6e4dfd94f1ee8746fb21a68e7"
+      }
+    },
+    {
+      "id": "R7-001-Q04",
+      "questionType": "detail",
+      "stem": "Dummy Part 7 question 4?",
+      "options": ["r7A4", "r7B4", "r7C4", "r7D4"],
+      "answerIndex": 3,
+      "explanation": "가짜 Part 7 해설 4.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R7-001-R-01"],
+        "changes": [],
+        "sha256": "eec80e0a805fcae4db817e0ddc54bbaa626486cbb746f25be5490f18e17470d6"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "R7-001-R-01",
+      "title": "테스트 가짜 독해 참고",
+      "url": "https://example.test/reading-p7",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}

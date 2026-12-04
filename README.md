@@ -4,9 +4,9 @@ Node.js 22에서 실행합니다.
 
 | 명령 | 결과 |
 | --- | --- |
-| `npm run check` | 모든 강의를 검사하고 오류와 상태별 항목 수를 출력합니다. |
-| `npm run hash -- L01-W01` | 현재 항목 내용의 SHA-256을 출력합니다. |
-| `npm run export` | 처음부터 연속으로 승인된 강의만 `dist/content.json`에 저장합니다. 검사 오류가 있거나 내보낼 강의가 없으면 이전 결과를 지우고 종료 코드 1을 반환합니다. |
+| `npm run check` | 공개 1~20강(`content/lessons/`)과 비공개 폴더(`EB_CONTENT_DIR`)를 함께 검사하고 유형별·전체 상태 수와 오류·경고를 출력합니다. |
+| `npm run hash -- L01-W01` | 공개·비공개 콘텐츠에서 해당 항목 ID의 현재 내용 SHA-256을 출력합니다. |
+| `npm run export` | 승인(`approved`) 항목만 분할 내보내기합니다. 기존 1~20강은 `dist/content.json`, 서버 채점용 경량 색인은 `dist/worker-index.json`, 화면 표시용 정적 청크(정답 제외)는 `build/content/`에 저장합니다. 오류가 있거나 내보낼 강의가 없으면 이전 결과를 지우고 종료 코드 1을 반환합니다. |
 | `npm run db:migrate` | 개발용 로컬 D1에 `migrations/` 마이그레이션을 적용합니다. |
 | `npm run dev` | 콘텐츠 내보내기 → 로컬 D1 마이그레이션 → 로컬 API(`127.0.0.1:8787`)와 Vite(`127.0.0.1:5173`)를 순서대로 실행합니다. |
 | `npm run test:unit` | Wrangler 없이 실행할 수 있는 콘텐츠·복습·학습·화면 로직 테스트를 실행합니다. |
@@ -30,8 +30,32 @@ Node.js 22에서 실행합니다.
 ## 검수와 승인
 
 1. 초안의 상태는 `draft`입니다.
-2. 다른 AI가 검수하면 `reviewed`로 기록합니다. `review`에 두 모델, 검수 날짜, 확인한 자료 ID, 수정 기록과 해시를 넣습니다. 변경 사항이 없으면 `changes`는 빈 배열로 둡니다. 해시는 검수 당시 항목을 기준으로 구하며, 상태와 검수 기록은 계산에서 제외됩니다.
+2. 다른 AI가 검수하면 `reviewed`로 기록합니다. `review`에 두 모델, 검수 날짜, 확인한 자료 ID, 수정 기록과 해시를 넣습니다. 변경 사항이 없으면 `changes`는 빈 배열로 둡니다. 해시는 검수 당시 항목을 기준으로 구하며, 상태(`status`), 검수 방식(`reviewMode`), 검수 기록(`review`)은 계산에서 제외됩니다.
 3. AI 2의 검수와 `npm run check`를 모두 통과하면 `approved`(AI 검수 통과)로 바꿉니다. 프로그램이 자동으로 바꾸지는 않습니다. 항목 내용이 바뀌면 다시 검수한 뒤 해시를 갱신합니다.
+
+## 콘텐츠 위치와 `EB_CONTENT_DIR`
+
+- **공개 1~20강**: `content/lessons/01.json`~`20.json`은 이 저장소에 그대로 두며 형식·ID·해시를 바꾸지 않습니다.
+- **비공개 850 확장 콘텐츠**: 어휘 팩·문법·독해·듣기·모의고사는 별도 비공개 폴더에 둡니다. 경로는 환경 변수 `EB_CONTENT_DIR`로 지정하며, 기본값은 `../english-basics-content`입니다.
+- 비공개 폴더가 없거나 비어 있어도 공개 1~20강만으로 `check`·`export`·`build`·`test`가 모두 동작합니다.
+- **분할 내보내기**:
+  - `dist/content.json`: 기존 1~20강(Worker 하위 호환).
+  - `dist/worker-index.json`: 서버 Worker 전용 경량 색인(ID·메타·`answerIndex`·정답 채점 정보만 포함).
+  - `build/content/`: 화면 표시용 정적 청크(`manifest.json` 및 유형·구간별 JSON). `npm run build` 시 Vite 출력물(`build/`)에 포함되며, `answerIndex` 등 정답 정보와 `status`/`review` 내부 필드는 포함하지 않습니다.
+
+### 유형별 형식 요약
+
+모든 신규 항목은 기존과 같은 `status`(`draft` | `reviewed` | `approved`), `review`(해시 포함) 규칙과 전역 ID 유일성, 금지 상표 검사(`sources[].url`만 예외)를 따릅니다. 객관식 문항은 파일 단위 정답 위치 분포가 15~35% 밖이면 경고를 출력합니다.
+
+| 유형 | 비공개 폴더 경로 | 파일/컨테이너 ID | 항목 ID | 핵심 검사 규칙 |
+| --- | --- | --- | --- | --- |
+| 어휘 팩 | `vocab/V001.json` | `packId` (`V001`~`V999`) | `V001-W01` | 표제어 중복 금지, 기존 1~20강 단어와 겹치면 `legacyWordId` 연결 필수, 예문(4~18단어·끝 문장부호)에 표제어(굴절형 허용) 포함, `audioKey`(`vocab/<id>.mp3`), 선택 `reviewMode`(`auto` \| `sample-sol` \| `full-sol`). `vocab/sources-license.json`은 라이선스 메타로 분리. |
+| 문법 (Part 5형) | `grammar/G01.json` | `unitId` (`G01`~`G99`) | 개념 `G01-C01`, 문항 `G01-Q01` | 4지선다·보기 중복 금지·`answerIndex` `0~3`, `stem`에 빈칸 `_____` 정확히 1개, `vocabRefs` 단어 ID 존재 확인. |
+| 독해 Part 6 | `reading/part6/R6-001.json` | `setId` (`R6-001`~`R6-999`) | `R6-001-Q01` | `part: 6`, 지문 1개 본문에 `[1]`~`[4]` 각 1회, 문항 4개와 `blankNumber`(1~4) 일치, `questionType`(`grammar` \| `vocab` \| `sentence-insert`), 4지선다. |
+| 독해 Part 7 | `reading/part7/R7-001.json` | `setId` (`R7-001`~`R7-999`) | `R7-001-Q01` | `part: 7`, `passageType`(`single`/`double`/`triple`)과 `passages` 개수(1/2/3) 일치, 4지선다. |
+| 듣기 Part 1~4 | `listening/part{1..4}/L{1..4}-001.json` | `setId` (`L1-001`~`L4-999`) | `L3-001-Q01` | `audioKey`(`listening/<setId>.mp3`), `accentProfile`·`script` 화자(`W`/`M`/`W1`~`W9`/`M1`~`M9`/`N`)·억양(`en-US\|GB\|AU-male\|female`) 및 `translation` 일치. Part 1은 `imageKey`·`sceneChecklist` 필수, Part 2는 **3지선다**(`answerIndex` `0~2`), Part 3은 화자 2명 이상. |
+| 모의고사 | `exams/M00-half.json`, `M01.json` | `examId` (`M00-half`, `M01`~`M99`) | `M00-Q001` | `section`(`LC`/`RC`)과 `part`(1~4 / 5~7) 일치, `part: 2`는 3지선다·나머지 4지선다, `part: 5` 빈칸 1개, `part: 6` 지문 `[1]`~`[4]` 일치, `passages`/`audioSets` 참조 검증. |
+| 오디오 매니페스트 | `audio-manifest.json` *(선택)* | - | `audioKey` 키 맵 | 파일이 있을 때만 오디오 파일 실재·크기(>2KB)·SHA-256·유형별 재생 길이 허용 범위를 검사합니다. 없으면 건너뜀을 표시합니다. |
 
 ## 로컬 실행과 Wrangler 준비
 

@@ -1,0 +1,96 @@
+{
+  "setId": "R6-001",
+  "part": 6,
+  "stage": 2,
+  "passageType": "single",
+  "passages": [
+    {
+      "label": "가짜 안내문",
+      "title": "Dummy Part 6 Notice",
+      "meta": "Date: 2026-12-03",
+      "body": "Dummy text [1] continues with [2] and [3] before [4]."
+    }
+  ],
+  "questions": [
+    {
+      "id": "R6-001-Q01",
+      "blankNumber": 1,
+      "questionType": "grammar",
+      "stem": "Choose the dummy option for [1].",
+      "options": ["p6A1", "p6B1", "p6C1", "p6D1"],
+      "answerIndex": 0,
+      "explanation": "가짜 Part 6 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R6-001-R-01"],
+        "changes": [],
+        "sha256": "bbcb637a2d5c240bbfbd890f44bc408127c4e8cef37f0b7bfd5e44e89411687e"
+      }
+    },
+    {
+      "id": "R6-001-Q02",
+      "blankNumber": 2,
+      "questionType": "vocab",
+      "stem": "Choose the dummy option for [2].",
+      "options": ["p6A2", "p6B2", "p6C2", "p6D2"],
+      "answerIndex": 1,
+      "explanation": "가짜 Part 6 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R6-001-R-01"],
+        "changes": [],
+        "sha256": "cfc3b0e935fafc374a1fb3c79a99d508df4de8fa818991b70d1b5ac672fa9f81"
+      }
+    },
+    {
+      "id": "R6-001-Q03",
+      "blankNumber": 3,
+      "questionType": "sentence-insert",
+      "stem": "Choose the dummy sentence for [3].",
+      "options": ["Dummy line A.", "Dummy line B.", "Dummy line C.", "Dummy line D."],
+      "answerIndex": 2,
+      "explanation": "가짜 Part 6 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R6-001-R-01"],
+        "changes": [],
+        "sha256": "7e24ed888a41957f91968811dd8cbd97e751ee402f1dcc2d7294982d732e4510"
+      }
+    },
+    {
+      "id": "R6-001-Q04",
+      "blankNumber": 4,
+      "questionType": "vocab",
+      "stem": "Choose the dummy option for [4].",
+      "options": ["p6A4", "p6B4", "p6C4", "p6D4"],
+      "answerIndex": 3,
+      "explanation": "가짜 Part 6 해설 4.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["R6-001-R-01"],
+        "changes": [],
+        "sha256": "67c7cba0e812e118d7c13f013d63e663444d60f843f860b6fd502b67d620c699"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "R6-001-R-01",
+      "title": "테스트 가짜 독해 참고",
+      "url": "https://example.test/reading-p6",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}

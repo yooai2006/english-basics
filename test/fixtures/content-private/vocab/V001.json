@@ -1,0 +1,66 @@
+{
+  "packId": "V001",
+  "stage": 2,
+  "topic": "테스트용 가짜 단어 팩",
+  "license": "CC-BY-SA-4.0",
+  "sources": [
+    {
+      "id": "V001-R-01",
+      "title": "테스트 가짜 어휘 목록",
+      "url": "https://example.test/toeic-wordlist-placeholder",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "words": [
+    {
+      "id": "V001-W01",
+      "english": "student",
+      "partOfSpeech": "명사",
+      "meaning": "학생",
+      "sourceList": "NGSL",
+      "sourceRank": 10,
+      "legacyWordId": "L01-W01",
+      "collocation": "new student",
+      "example": {
+        "en": "The dummy student reads a short note.",
+        "ko": "가짜 예시 학생이 짧은 메모를 읽는다."
+      },
+      "audioKey": "vocab/V001-W01.mp3",
+      "status": "approved",
+      "reviewMode": "sample-sol",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["V001-R-01"],
+        "changes": [],
+        "sha256": "3468e4de1eede1d06a6816d3dbb0ac5ace28f1cec6d5fff64ebd3b7a9776a5a8"
+      }
+    },
+    {
+      "id": "V001-W02",
+      "english": "sample",
+      "partOfSpeech": "명사",
+      "meaning": "가짜 표본",
+      "sourceList": "TSL",
+      "sourceRank": 25,
+      "legacyWordId": null,
+      "collocation": "free sample",
+      "example": {
+        "en": "We checked two samples in this dummy test.",
+        "ko": "우리는 이 가짜 테스트에서 표본 두 개를 확인했다."
+      },
+      "audioKey": "vocab/V001-W02.mp3",
+      "status": "approved",
+      "reviewMode": "auto",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "auto-check",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["V001-R-01"],
+        "changes": [],
+        "sha256": "2fe915df4ee10e1854d8953873cfad5fbb6c2a1b640f36b9346adf6b1a707994"
+      }
+    }
+  ]
+}

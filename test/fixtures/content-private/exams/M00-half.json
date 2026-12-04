@@ -1,0 +1,189 @@
+{
+  "examId": "M00-half",
+  "title": "테스트용 가짜 하프 모의평가",
+  "stage": 2,
+  "mode": "half",
+  "durationMinutes": 60,
+  "sources": [
+    {
+      "id": "M00-half-R-01",
+      "title": "테스트 가짜 모의평가 참고",
+      "url": "https://example.test/mock-exam",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P-01",
+      "label": "가짜 메모",
+      "title": "Dummy Exam Passage",
+      "meta": "Memo #1",
+      "body": "Dummy exam passage [1], [2], [3], and [4]."
+    }
+  ],
+  "audioSets": [
+    {
+      "id": "A-01",
+      "part": 2,
+      "accentProfile": ["en-US-male"],
+      "audioKey": "exams/M00-half-p2-01.mp3",
+      "durationSec": 12,
+      "script": [
+        {
+          "speaker": "M",
+          "voice": "en-US-male",
+          "text": "Dummy exam audio line."
+        }
+      ],
+      "translation": [
+        {
+          "speaker": "M",
+          "text": "가짜 모의평가 음성 대본."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "M00-Q001",
+      "section": "LC",
+      "part": 2,
+      "audioSetId": "A-01",
+      "stem": "Dummy exam LC item 1.",
+      "options": ["mA1", "mB1", "mC1"],
+      "answerIndex": 0,
+      "explanation": "가짜 모의평가 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "5e16c631868a8b908efb2d1bfa8e3167eeb4233f49dbb2dc595294cabdedb90f"
+      }
+    },
+    {
+      "id": "M00-Q002",
+      "section": "LC",
+      "part": 2,
+      "audioSetId": "A-01",
+      "stem": "Dummy exam LC item 2.",
+      "options": ["mA2", "mB2", "mC2"],
+      "answerIndex": 1,
+      "explanation": "가짜 모의평가 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "0654db62002b143a8a938d70dd120b9395c3fe9e831041146652e0c8140447ae"
+      }
+    },
+    {
+      "id": "M00-Q003",
+      "section": "LC",
+      "part": 2,
+      "audioSetId": "A-01",
+      "stem": "Dummy exam LC item 3.",
+      "options": ["mA3", "mB3", "mC3"],
+      "answerIndex": 2,
+      "explanation": "가짜 모의평가 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "f8f1126db0b5e40d2a8a4a645ee14352a4d6896ab0f417fbaa8e229dd1cf2cc9"
+      }
+    },
+    {
+      "id": "M00-Q004",
+      "section": "RC",
+      "part": 6,
+      "passageIds": ["P-01"],
+      "blankNumber": 1,
+      "questionType": "grammar",
+      "stem": "Dummy exam RC item 1.",
+      "options": ["mA4", "mB4", "mC4", "mD4"],
+      "answerIndex": 0,
+      "explanation": "가짜 모의평가 해설 4.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "6b2071dbfb5c54c34eafbf50e63b19ea146f79dc986400bef32bd4792154e47d"
+      }
+    },
+    {
+      "id": "M00-Q005",
+      "section": "RC",
+      "part": 6,
+      "passageIds": ["P-01"],
+      "blankNumber": 2,
+      "questionType": "vocab",
+      "stem": "Dummy exam RC item 2.",
+      "options": ["mA5", "mB5", "mC5", "mD5"],
+      "answerIndex": 1,
+      "explanation": "가짜 모의평가 해설 5.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "793bd5676becc632b52d3bb997648e66bef38c78297a129b5b150325d30a32ad"
+      }
+    },
+    {
+      "id": "M00-Q006",
+      "section": "RC",
+      "part": 6,
+      "passageIds": ["P-01"],
+      "blankNumber": 3,
+      "questionType": "sentence-insert",
+      "stem": "Dummy exam RC item 3.",
+      "options": ["mA6", "mB6", "mC6", "mD6"],
+      "answerIndex": 2,
+      "explanation": "가짜 모의평가 해설 6.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "5afbfe521c0a88d9eaacc8b7f9e58e7b9e05d212dac9abd94d82fd1d6baa573e"
+      }
+    },
+    {
+      "id": "M00-Q007",
+      "section": "RC",
+      "part": 6,
+      "passageIds": ["P-01"],
+      "blankNumber": 4,
+      "questionType": "vocab",
+      "stem": "Dummy exam RC item 4.",
+      "options": ["mA7", "mB7", "mC7", "mD7"],
+      "answerIndex": 3,
+      "explanation": "가짜 모의평가 해설 7.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["M00-half-R-01"],
+        "changes": [],
+        "sha256": "aeaf1db25a7b79938579755da3797b2055d7eb86d5d9b33d2aa02c28dadde89e"
+      }
+    }
+  ]
+}

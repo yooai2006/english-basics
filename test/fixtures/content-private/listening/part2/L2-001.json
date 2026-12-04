@@ -1,0 +1,89 @@
+{
+  "setId": "L2-001",
+  "part": 2,
+  "stage": 2,
+  "accentProfile": ["en-GB-male", "en-AU-female"],
+  "visual": null,
+  "audioKey": "listening/L2-001.mp3",
+  "durationSec": 15,
+  "script": [
+    {
+      "speaker": "M",
+      "voice": "en-GB-male",
+      "text": "Dummy question line?"
+    },
+    {
+      "speaker": "W",
+      "voice": "en-AU-female",
+      "text": "Dummy response choices A, B, and C."
+    }
+  ],
+  "translation": [
+    {
+      "speaker": "M",
+      "text": "가짜 질문 대사."
+    },
+    {
+      "speaker": "W",
+      "text": "가짜 응답 보기 A, B, C."
+    }
+  ],
+  "questions": [
+    {
+      "id": "L2-001-Q01",
+      "stem": "Dummy Part 2 item 1.",
+      "options": ["l2A1", "l2B1", "l2C1"],
+      "answerIndex": 0,
+      "explanation": "가짜 Part 2 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L2-001-R-01"],
+        "changes": [],
+        "sha256": "62eedc95c5de9a9e0e18a36ac1e2fc70dcea8975ef53459e583ed05942690617"
+      }
+    },
+    {
+      "id": "L2-001-Q02",
+      "stem": "Dummy Part 2 item 2.",
+      "options": ["l2A2", "l2B2", "l2C2"],
+      "answerIndex": 1,
+      "explanation": "가짜 Part 2 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L2-001-R-01"],
+        "changes": [],
+        "sha256": "808519893d25aea608930689920c90771ad2bebdd280ff0e08682747ac2de4b7"
+      }
+    },
+    {
+      "id": "L2-001-Q03",
+      "stem": "Dummy Part 2 item 3.",
+      "options": ["l2A3", "l2B3", "l2C3"],
+      "answerIndex": 2,
+      "explanation": "가짜 Part 2 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L2-001-R-01"],
+        "changes": [],
+        "sha256": "2e459ad115d5b4a8f8e17685f1ecce35d4e0e1f607abddd094c280c2107b9c7c"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "L2-001-R-01",
+      "title": "테스트 가짜 듣기 참고",
+      "url": "https://example.test/listening-p2",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}

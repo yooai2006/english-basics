@@ -1,0 +1,107 @@
+{
+  "unitId": "G01",
+  "stage": 2,
+  "title": "테스트용 가짜 문법 단원",
+  "grammarTag": "dummy-tag",
+  "sources": [
+    {
+      "id": "G01-R-01",
+      "title": "테스트 가짜 문법 참고",
+      "url": "https://example.test/grammar-ref",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "lessonCards": [
+    {
+      "id": "G01-C01",
+      "heading": "테스트용 개념 카드",
+      "body": "가짜 문법 설명 본문입니다.",
+      "exampleEn": "This dummy card shows a sample sentence.",
+      "exampleKo": "이 가짜 카드는 예시 문장을 보여 준다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["G01-R-01"],
+        "changes": [],
+        "sha256": "6ace179a5c994ab6d3409d303f96f2bd00b42277821d85a9a19496b21ea43fc1"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "G01-Q01",
+      "stem": "Dummy sentence one has _____ here.",
+      "options": ["optA1", "optB1", "optC1", "optD1"],
+      "answerIndex": 0,
+      "translation": "가짜 문장 1 번역.",
+      "explanation": "가짜 문항 1 해설.",
+      "grammarTag": "dummy-tag",
+      "vocabRefs": ["V001-W02"],
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["G01-R-01"],
+        "changes": [],
+        "sha256": "219a732e36f35b481b7ddb1da12d95aa5f9fd37873fb3e28739216fd8ee8eed0"
+      }
+    },
+    {
+      "id": "G01-Q02",
+      "stem": "Dummy sentence two has _____ here.",
+      "options": ["optA2", "optB2", "optC2", "optD2"],
+      "answerIndex": 1,
+      "translation": "가짜 문장 2 번역.",
+      "explanation": "가짜 문항 2 해설.",
+      "grammarTag": "dummy-tag",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["G01-R-01"],
+        "changes": [],
+        "sha256": "a2f7f0de536c585d088a2573c37f1df56ab413f1dda547d122c71f6f71e1c96d"
+      }
+    },
+    {
+      "id": "G01-Q03",
+      "stem": "Dummy sentence three has _____ here.",
+      "options": ["optA3", "optB3", "optC3", "optD3"],
+      "answerIndex": 2,
+      "translation": "가짜 문장 3 번역.",
+      "explanation": "가짜 문항 3 해설.",
+      "grammarTag": "dummy-tag",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["G01-R-01"],
+        "changes": [],
+        "sha256": "42d58bb5fd8349930d73cb25a614f7e712a3bfe24fce2a8b03e765e4fc80c2dc"
+      }
+    },
+    {
+      "id": "G01-Q04",
+      "stem": "Dummy sentence four has _____ here.",
+      "options": ["optA4", "optB4", "optC4", "optD4"],
+      "answerIndex": 3,
+      "translation": "가짜 문장 4 번역.",
+      "explanation": "가짜 문항 4 해설.",
+      "grammarTag": "dummy-tag",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["G01-R-01"],
+        "changes": [],
+        "sha256": "c1d05365c47dbbb90ac9422f862b8715cfa2141b814c1a46eef297b63d1c08b2"
+      }
+    }
+  ]
+}

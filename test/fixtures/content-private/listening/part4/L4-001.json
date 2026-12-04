@@ -1,0 +1,80 @@
+{
+  "setId": "L4-001",
+  "part": 4,
+  "stage": 4,
+  "accentProfile": ["en-AU-male"],
+  "visual": null,
+  "audioKey": "listening/L4-001.mp3",
+  "durationSec": 30,
+  "script": [
+    {
+      "speaker": "M",
+      "voice": "en-AU-male",
+      "text": "Dummy speaker M delivers a short announcement."
+    }
+  ],
+  "translation": [
+    {
+      "speaker": "M",
+      "text": "가짜 화자 M이 짧은 안내 방송을 한다."
+    }
+  ],
+  "questions": [
+    {
+      "id": "L4-001-Q01",
+      "stem": "Dummy Part 4 question 1?",
+      "options": ["l4A1", "l4B1", "l4C1", "l4D1"],
+      "answerIndex": 1,
+      "explanation": "가짜 Part 4 해설 1.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L4-001-R-01"],
+        "changes": [],
+        "sha256": "ddc1c1b59bf4dc7cd550892b9330ea67003246bb3abd4339d22686c19b8815e0"
+      }
+    },
+    {
+      "id": "L4-001-Q02",
+      "stem": "Dummy Part 4 question 2?",
+      "options": ["l4A2", "l4B2", "l4C2", "l4D2"],
+      "answerIndex": 2,
+      "explanation": "가짜 Part 4 해설 2.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L4-001-R-01"],
+        "changes": [],
+        "sha256": "dc86d9a40c1f82e68a8ee28e32a72f75ae5c9d7349c0bd4f41df9319f72abb15"
+      }
+    },
+    {
+      "id": "L4-001-Q03",
+      "stem": "Dummy Part 4 question 3?",
+      "options": ["l4A3", "l4B3", "l4C3", "l4D3"],
+      "answerIndex": 3,
+      "explanation": "가짜 Part 4 해설 3.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-03",
+        "sourceIds": ["L4-001-R-01"],
+        "changes": [],
+        "sha256": "aae000ed168f92af6eb15ea77526db9c1ecf1a0800fbb2222e9917761d417348"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "L4-001-R-01",
+      "title": "테스트 가짜 듣기 참고",
+      "url": "https://example.test/listening-p4",
+      "checkedOn": "2026-12-03"
+    }
+  ]
+}
