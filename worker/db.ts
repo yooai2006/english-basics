@@ -5,16 +5,24 @@ import {
   deriveSessionProgress,
   findQuestionBySlot,
   normalized,
+  parseSessionPlan,
+  serializeSessionPlan,
   validateAndGradeAnswer,
 } from '../shared/learning.ts';
 import {
   applyReviewResult,
+  CORE_LESSON_COUNT,
+  hasCompletedCoreLessons,
   indexContentWords,
+  indexLessonWords,
   MAX_DAILY_REVIEWS,
   selectDueReviews,
   selectNextLesson,
+  selectNextVocabPackWithExemptions,
   toLessonBrief,
+  toVocabPackBrief,
 } from '../shared/review.ts';
+import type { ResolvedVocabPackSelection } from '../shared/review.ts';
 import type {
   AnswerRequestPayload,
   AnswerResponsePayload,
@@ -35,6 +43,7 @@ import type {
   SessionPayload,
   SessionPlan,
   SessionStatus,
+  VocabPack,
   Word,
   WordProgressRecord,
 } from '../shared/types.ts';
@@ -71,6 +80,12 @@ type WordProgressRow = {
 
 type LessonProgressRow = {
   lesson_number: number;
+  completed_at: number;
+};
+
+type UnitProgressRow = {
+  unit_id: string;
+  stage: number;
   completed_at: number;
 };
 
@@ -174,7 +189,7 @@ function isRowExpired(row: SessionRow, nowMs: number): boolean {
 }
 
 function parsePlan(planJson: string): SessionPlan {
-  return JSON.parse(planJson) as SessionPlan;
+  return parseSessionPlan(planJson);
 }
 
 type SnapshotData = {
@@ -188,18 +203,64 @@ type SnapshotData = {
   nextFutureReview: { day: string; count: number } | null;
   lessonRows: LessonProgressRow[];
   completedLessons: Set<number>;
+  vocabUnitRows: UnitProgressRow[];
+  completedVocabPacks: Set<string>;
+  existingLegacyWordIds: Set<string>;
   syncRevision: number | null;
   hasExistingRecords: boolean;
 };
 
-function serializeContentWordIds(content: ContentData): string {
-  const ids: string[] = [];
-  for (const lesson of content.lessons) {
-    for (const word of lesson.words) {
-      ids.push(word.id);
+type ContentIndex = {
+  contentWords: Map<string, Word>;
+  lessonWords: Map<string, Word>;
+  allWords: Word[];
+  lessonWordList: Word[];
+  contentWordIdsJson: string;
+  lessonWordIdsJson: string;
+  vocabLegacyWordIdsJson: string | null;
+  sortedVocabPacks: VocabPack[];
+};
+
+const contentIndexCache = new WeakMap<ContentData, ContentIndex>();
+
+function getContentIndex(content: ContentData): ContentIndex {
+  const cached = contentIndexCache.get(content);
+  if (cached) return cached;
+
+  const lessonWords = indexLessonWords(content);
+  const contentWords = indexContentWords(content);
+  const lessonWordList = [...lessonWords.values()];
+  const allWords = [...contentWords.values()];
+  const contentWordIdsJson = JSON.stringify([...contentWords.keys()]);
+  const lessonWordIdsJson = JSON.stringify([...lessonWords.keys()]);
+
+  const legacyIdSet = new Set<string>();
+  const vocabPacks = content.vocabPacks ?? [];
+  const sortedVocabPacks = [...vocabPacks].sort((a, b) =>
+    a.packId < b.packId ? -1 : a.packId > b.packId ? 1 : 0,
+  );
+  for (const pack of sortedVocabPacks) {
+    for (const word of pack.words) {
+      if (typeof word.legacyWordId === 'string' && word.legacyWordId.length > 0) {
+        legacyIdSet.add(word.legacyWordId);
+      }
     }
   }
-  return JSON.stringify(ids);
+  const vocabLegacyWordIdsJson =
+    legacyIdSet.size > 0 ? JSON.stringify([...legacyIdSet]) : null;
+
+  const index: ContentIndex = {
+    contentWords,
+    lessonWords,
+    allWords,
+    lessonWordList,
+    contentWordIdsJson,
+    lessonWordIdsJson,
+    vocabLegacyWordIdsJson,
+    sortedVocabPacks,
+  };
+  contentIndexCache.set(content, index);
+  return index;
 }
 
 export function canFillReviewOptionsFromDueWords(
@@ -208,6 +269,27 @@ export function canFillReviewOptionsFromDueWords(
 ): boolean {
   if (selected.length === 0) return true;
   if (allDueWords.length < 3) return false;
+
+  // Fast path: 7 mutually-disjoint (normalized english, normalized meaning) pairs guarantee
+  // 3 distractors for any target under any greedy pick order (target + 2 picks block at most 6 pairs).
+  if (allDueWords.length >= 7) {
+    const seenEnglish = new Set<string>();
+    const seenMeaning = new Set<string>();
+    let disjointCount = 0;
+    for (let i = 0; i < allDueWords.length; i++) {
+      const word = allDueWords[i];
+      const english = normalized(word.english);
+      const meaning = normalized(word.meaning);
+      if (!seenEnglish.has(english) && !seenMeaning.has(meaning)) {
+        seenEnglish.add(english);
+        seenMeaning.add(meaning);
+        disjointCount++;
+        if (disjointCount >= 7) {
+          return true;
+        }
+      }
+    }
+  }
 
   const englishCounts = new Map<string, number>();
   const meaningCounts = new Map<string, number>();
@@ -268,9 +350,10 @@ function snapshotStatements(
   db: D1Database,
   userId: string,
   today: string,
-  contentWordIdsJson: string,
+  contentIndex: ContentIndex,
 ): D1PreparedStatement[] {
-  return [
+  const contentWordIdsJson = contentIndex.contentWordIdsJson;
+  const statements: D1PreparedStatement[] = [
     db
       .prepare(
         `SELECT ${SELECT_SESSION_COLUMNS} FROM sessions WHERE user_id = ? AND (status = 'active' OR day = ?) ORDER BY COALESCE(completed_at, last_activity_at) DESC, started_at DESC, rowid DESC`,
@@ -318,16 +401,49 @@ function snapshotStatements(
            EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
            OR EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
            OR EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
+           OR EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)
          ) AS has_records`,
       )
-      .bind(userId, userId, userId),
+      .bind(userId, userId, userId, userId),
+    db
+      .prepare(
+        "SELECT unit_id, stage, completed_at FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab' ORDER BY unit_id ASC",
+      )
+      .bind(userId),
   ];
+
+  if (contentIndex.vocabLegacyWordIdsJson !== null) {
+    statements.push(
+      db
+        .prepare(
+          `SELECT word_id
+           FROM word_progress
+           WHERE user_id = ?
+             AND word_id IN (SELECT value FROM json_each(?))
+             AND (
+               SELECT COUNT(*)
+               FROM lesson_progress
+               WHERE user_id = ? AND lesson_number BETWEEN 1 AND ?
+             ) = ?`,
+        )
+        .bind(
+          userId,
+          contentIndex.vocabLegacyWordIdsJson,
+          userId,
+          CORE_LESSON_COUNT,
+          CORE_LESSON_COUNT,
+        ),
+    );
+  }
+
+  return statements;
 }
 
 function parseSnapshotResults(
   results: D1Result<Record<string, unknown>>[],
   offset: number,
   today: string,
+  hasLegacyQuery: boolean,
 ): SnapshotData {
   const sessionRows = results[offset].results as unknown as SessionRow[];
   const answerRows = results[offset + 1].results as unknown as AnswerRow[];
@@ -341,6 +457,10 @@ function parseSnapshotResults(
     (results[offset + 6].results[0] as unknown as UserSyncRow | undefined) ?? null;
   const hasRecordsRow =
     (results[offset + 7].results[0] as unknown as HasRecordsRow | undefined) ?? null;
+  const vocabUnitRows = results[offset + 8].results as unknown as UnitProgressRow[];
+  const legacyWordRows = hasLegacyQuery
+    ? (results[offset + 9].results as unknown as { word_id: string }[])
+    : [];
 
   const answersBySession = new Map<string, SavedAnswer[]>();
   for (const row of answerRows) {
@@ -375,6 +495,9 @@ function parseSnapshotResults(
         : null,
     lessonRows,
     completedLessons: new Set(lessonRows.map((row) => row.lesson_number)),
+    vocabUnitRows,
+    completedVocabPacks: new Set(vocabUnitRows.map((row) => row.unit_id)),
+    existingLegacyWordIds: new Set(legacyWordRows.map((row) => row.word_id)),
     syncRevision: syncRow ? syncRow.revision : null,
     hasExistingRecords: Number(hasRecordsRow?.has_records ?? 0) === 1,
   };
@@ -387,9 +510,9 @@ async function readSnapshot(
   nowMs: number,
 ): Promise<SnapshotData> {
   const today = kstDay(nowMs);
-  const contentWordIdsJson = serializeContentWordIds(content);
-  const results = await db.batch(snapshotStatements(db, userId, today, contentWordIdsJson));
-  return parseSnapshotResults(results, 0, today);
+  const contentIndex = getContentIndex(content);
+  const results = await db.batch(snapshotStatements(db, userId, today, contentIndex));
+  return parseSnapshotResults(results, 0, today, contentIndex.vocabLegacyWordIdsJson !== null);
 }
 
 function selectVisibleSession(snapshot: SnapshotData, nowMs: number): SessionPayload | null {
@@ -429,18 +552,54 @@ function computeNextReviewFromSummary(
   };
 }
 
+function resolveVocabPackSelection(
+  content: ContentData,
+  contentIndex: ContentIndex,
+  completedLessons: ReadonlySet<number>,
+  completedVocabPacks: ReadonlySet<string>,
+  existingLegacyWordIds: ReadonlySet<string>,
+): ResolvedVocabPackSelection {
+  if (
+    contentIndex.sortedVocabPacks.length === 0 ||
+    !hasCompletedCoreLessons(completedLessons)
+  ) {
+    return { autoExemptPacks: [], nextPack: null };
+  }
+  if (selectNextLesson(content.lessons, completedLessons) !== null) {
+    return { autoExemptPacks: [], nextPack: null };
+  }
+  return selectNextVocabPackWithExemptions(
+    contentIndex.sortedVocabPacks,
+    completedVocabPacks,
+    existingLegacyWordIds,
+  );
+}
+
 function buildAppStateFromSnapshot(
   snapshot: SnapshotData,
   content: ContentData,
   visibleSession: SessionPayload | null,
   logoutUrl: string | null,
 ): AppStatePayload {
-  const contentWords = indexContentWords(content);
-  const due = selectDueReviews(snapshot.dueWordProgress, contentWords, snapshot.today);
+  const contentIndex = getContentIndex(content);
+  const due = selectDueReviews(snapshot.dueWordProgress, contentIndex.contentWords, snapshot.today);
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
+  const vocabSelection = resolveVocabPackSelection(
+    content,
+    contentIndex,
+    snapshot.completedLessons,
+    snapshot.completedVocabPacks,
+    snapshot.existingLegacyWordIds,
+  );
+  const nextVocabPackCandidate = vocabSelection.nextPack;
   const nextLesson =
     due.skipNewLesson || !nextLessonCandidate ? null : toLessonBrief(nextLessonCandidate);
-  const deferDueToTomorrow = snapshot.todayLatestCompleted !== null && nextLesson === null;
+  const nextVocabPack =
+    due.skipNewLesson || !nextVocabPackCandidate
+      ? null
+      : toVocabPackBrief(nextVocabPackCandidate);
+  const deferDueToTomorrow =
+    snapshot.todayLatestCompleted !== null && nextLesson === null && nextVocabPack === null;
   const nextReview = computeNextReviewFromSummary(
     due.totalDueCount,
     snapshot.nextFutureReview,
@@ -448,15 +607,26 @@ function buildAppStateFromSnapshot(
     deferDueToTomorrow,
   );
 
+  let completedVocabPackCount = 0;
+  for (const pack of contentIndex.sortedVocabPacks) {
+    if (snapshot.completedVocabPacks.has(pack.packId)) {
+      completedVocabPackCount++;
+    }
+  }
+
   return {
     today: snapshot.today,
     dueReviewCount: due.selected.length,
     totalDueReviewCount: due.totalDueCount,
     nextLesson,
-    nextLessonSkippedByReviews: due.skipNewLesson && nextLessonCandidate !== null,
+    nextVocabPack,
+    nextLessonSkippedByReviews:
+      due.skipNewLesson && (nextLessonCandidate !== null || nextVocabPackCandidate !== null),
     masteredWordCount: snapshot.masteredWordCount,
     completedLessonCount: snapshot.completedLessons.size,
     totalLessonCount: content.lessons.length,
+    completedVocabPackCount,
+    totalVocabPackCount: contentIndex.sortedVocabPacks.length,
     todayCompletedLessonCount: snapshot.todayCompletedLessonCount,
     nextReview,
     session: visibleSession,
@@ -493,9 +663,99 @@ function snapshotChanged(before: SnapshotData, after: SnapshotData): boolean {
     before.activeRow?.status !== after.activeRow?.status ||
     before.todayLatestCompleted?.session_id !== after.todayLatestCompleted?.session_id ||
     before.completedLessons.size !== after.completedLessons.size ||
+    before.completedVocabPacks.size !== after.completedVocabPacks.size ||
+    before.existingLegacyWordIds.size !== after.existingLegacyWordIds.size ||
     before.masteredWordCount !== after.masteredWordCount ||
     before.dueWordProgress.length !== after.dueWordProgress.length
   );
+}
+
+function buildRevisionLockStatement(
+  db: D1Database,
+  userId: string,
+  snapshot: SnapshotData,
+): D1PreparedStatement {
+  const expiredPrev = snapshot.activeRow;
+  const expectedRevision = snapshot.syncRevision;
+
+  if (expectedRevision !== null) {
+    if (expiredPrev) {
+      return db
+        .prepare(
+          `UPDATE user_sync
+           SET revision = revision + 1
+           WHERE user_id = ? AND revision = ?
+             AND EXISTS (
+               SELECT 1 FROM sessions
+               WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?
+             )`,
+        )
+        .bind(
+          userId,
+          expectedRevision,
+          userId,
+          expiredPrev.session_id,
+          expiredPrev.version,
+        );
+    }
+    return db
+      .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ? AND revision = ?')
+      .bind(userId, expectedRevision);
+  }
+  if (expiredPrev) {
+    return db
+      .prepare(
+        `INSERT INTO user_sync (user_id, revision)
+         SELECT ?, 1
+         WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
+           AND EXISTS (
+             SELECT 1 FROM sessions
+             WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?
+           )`,
+      )
+      .bind(userId, userId, userId, expiredPrev.session_id, expiredPrev.version);
+  }
+  if (snapshotHasExistingRecords(snapshot)) {
+    return db
+      .prepare(
+        `INSERT INTO user_sync (user_id, revision)
+         SELECT ?, 1
+         WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
+           AND (
+             EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
+             OR EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
+             OR EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
+             OR EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)
+           )`,
+      )
+      .bind(userId, userId, userId, userId, userId, userId);
+  }
+  return db
+    .prepare(
+      `INSERT INTO user_sync (user_id, revision)
+       SELECT ?, 1
+       WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)`,
+    )
+    .bind(userId, userId, userId, userId, userId, userId);
+}
+
+function withRecordedAutoExemptPacks(
+  snapshot: SnapshotData,
+  autoExemptPacks: readonly VocabPack[],
+): SnapshotData {
+  if (autoExemptPacks.length === 0) return snapshot;
+  const completedVocabPacks = new Set(snapshot.completedVocabPacks);
+  for (const pack of autoExemptPacks) {
+    completedVocabPacks.add(pack.packId);
+  }
+  return {
+    ...snapshot,
+    completedVocabPacks,
+  };
 }
 
 export type StartSessionResult =
@@ -526,37 +786,99 @@ export async function startOrResumeSession(
     };
   }
 
-  // 2. Determine reviews and next lesson for today from the current snapshot.
-  const contentWords = indexContentWords(content);
-  const allWords: Word[] = [...contentWords.values()];
-  const due = selectDueReviews(snapshot.dueWordProgress, contentWords, snapshot.today);
+  // 2. Determine reviews and next lesson or vocab pack for today from the current snapshot.
+  const contentIndex = getContentIndex(content);
+  const due = selectDueReviews(snapshot.dueWordProgress, contentIndex.contentWords, snapshot.today);
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
+  const vocabSelection = resolveVocabPackSelection(
+    content,
+    contentIndex,
+    snapshot.completedLessons,
+    snapshot.completedVocabPacks,
+    snapshot.existingLegacyWordIds,
+  );
   const lessonForSession = due.skipNewLesson ? null : nextLessonCandidate;
+  const vocabPackForSession = due.skipNewLesson ? null : vocabSelection.nextPack;
+  const autoExemptPacks = due.skipNewLesson ? [] : vocabSelection.autoExemptPacks;
+  const hasNewUnitForSession = lessonForSession !== null || vocabPackForSession !== null;
+  const shouldCreateSession = snapshot.todayLatestCompleted
+    ? hasNewUnitForSession
+    : due.selected.length > 0 || hasNewUnitForSession;
 
-  // If today already has a completed session, only create another session when a next lesson is available.
-  if (snapshot.todayLatestCompleted) {
-    if (lessonForSession === null) {
-      const visible = toSessionPayload(
-        snapshot.todayLatestCompleted,
-        parsePlan(snapshot.todayLatestCompleted.plan_json),
-        snapshot.answersBySession.get(snapshot.todayLatestCompleted.session_id) ?? [],
-      );
+  // If no new session is needed, still persist any fully-exempt vocab packs under revision lock.
+  if (!shouldCreateSession) {
+    const visible = snapshot.todayLatestCompleted
+      ? toSessionPayload(
+          snapshot.todayLatestCompleted,
+          parsePlan(snapshot.todayLatestCompleted.plan_json),
+          snapshot.answersBySession.get(snapshot.todayLatestCompleted.session_id) ?? [],
+        )
+      : null;
+    if (autoExemptPacks.length === 0) {
       return {
         kind: 'ok',
         state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
       };
     }
-  } else if (due.selected.length === 0 && lessonForSession === null) {
+
+    const exemptStatements: D1PreparedStatement[] = [
+      buildRevisionLockStatement(db, userId, snapshot),
+      db.prepare(ASSERT_USER_SYNC_UPDATED_SQL),
+      ...autoExemptPacks.map((pack) =>
+        db
+          .prepare(
+            "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', ?, ?, ?) ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING",
+          )
+          .bind(userId, pack.packId, pack.stage, nowMs),
+      ),
+    ];
+    try {
+      await db.batch(exemptStatements);
+    } catch (error) {
+      if (!isConstraintError(error)) {
+        throw error;
+      }
+      const nextSnapshot = await readSnapshot(db, userId, content, nowMs);
+      if (!snapshotChanged(snapshot, nextSnapshot)) {
+        throw error;
+      }
+      return {
+        kind: 'conflict',
+        state: buildAppStateFromSnapshot(
+          nextSnapshot,
+          content,
+          selectVisibleSession(nextSnapshot, nowMs),
+          logoutUrl,
+        ),
+      };
+    }
+
     return {
       kind: 'ok',
-      state: buildAppStateFromSnapshot(snapshot, content, null, logoutUrl),
+      state: buildAppStateFromSnapshot(
+        withRecordedAutoExemptPacks(snapshot, autoExemptPacks),
+        content,
+        visible,
+        logoutUrl,
+      ),
     };
   }
+
+  // Only include vocab pack words in distractor pools once core lessons 1~20 are completed.
+  const vocabStageUnlocked = hasCompletedCoreLessons(snapshot.completedLessons);
+  const reviewOptionWordsMap = vocabStageUnlocked
+    ? contentIndex.contentWords
+    : contentIndex.lessonWords;
+  const reviewOptionWordIdsJson = vocabStageUnlocked
+    ? contentIndex.contentWordIdsJson
+    : contentIndex.lessonWordIdsJson;
+  const optionAllWords = vocabStageUnlocked
+    ? contentIndex.allWords
+    : contentIndex.lessonWordList;
 
   // Only read learned content word IDs when today's due words alone cannot guarantee 3 review distractors.
   const learnedWords: Word[] = [];
   if (!canFillReviewOptionsFromDueWords(due.selected, due.allDueWords)) {
-    const contentWordIdsJson = JSON.stringify([...contentWords.keys()]);
     const learnedRows = await db
       .prepare(
         `SELECT word_id
@@ -565,10 +887,10 @@ export async function startOrResumeSession(
            AND word_id IN (SELECT value FROM json_each(?))
          ORDER BY word_id ASC`,
       )
-      .bind(userId, contentWordIdsJson)
+      .bind(userId, reviewOptionWordIdsJson)
       .all<{ word_id: string }>();
     for (const row of learnedRows.results) {
-      const word = contentWords.get(row.word_id);
+      const word = reviewOptionWordsMap.get(row.word_id);
       if (word) learnedWords.push(word);
     }
   }
@@ -576,95 +898,22 @@ export async function startOrResumeSession(
   const plan = buildSessionPlan({
     reviews: due.selected,
     lesson: lessonForSession,
+    vocabPack: vocabPackForSession,
     pools: {
       dueWords: due.allDueWords,
       learnedWords,
-      allWords,
+      allWords: optionAllWords,
     },
     random,
   });
-  const planJson = JSON.stringify(plan);
+  const planJson = serializeSessionPlan(plan);
   const sessionId = crypto.randomUUID();
   const expiredPrev = snapshot.activeRow;
-  const expectedRevision = snapshot.syncRevision;
 
   // Optimistic lock via user_sync.revision (creating the row at revision 1 when absent).
   // A revision mismatch or concurrent delete makes the first statement modify 0 rows cleanly,
   // so subsequent WHERE changes() = 1 writes become no-ops and we distinguish races (409) from DB errors (500).
-  const statements: D1PreparedStatement[] = [];
-  if (expectedRevision !== null) {
-    if (expiredPrev) {
-      statements.push(
-        db
-          .prepare(
-            `UPDATE user_sync
-             SET revision = revision + 1
-             WHERE user_id = ? AND revision = ?
-               AND EXISTS (
-                 SELECT 1 FROM sessions
-                 WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?
-               )`,
-          )
-          .bind(
-            userId,
-            expectedRevision,
-            userId,
-            expiredPrev.session_id,
-            expiredPrev.version,
-          ),
-      );
-    } else {
-      statements.push(
-        db
-          .prepare(
-            'UPDATE user_sync SET revision = revision + 1 WHERE user_id = ? AND revision = ?',
-          )
-          .bind(userId, expectedRevision),
-      );
-    }
-  } else if (expiredPrev) {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO user_sync (user_id, revision)
-           SELECT ?, 1
-           WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
-             AND EXISTS (
-               SELECT 1 FROM sessions
-               WHERE user_id = ? AND session_id = ? AND status = 'active' AND version = ?
-             )`,
-        )
-        .bind(userId, userId, userId, expiredPrev.session_id, expiredPrev.version),
-    );
-  } else if (snapshotHasExistingRecords(snapshot)) {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO user_sync (user_id, revision)
-           SELECT ?, 1
-           WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
-             AND (
-               EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
-               OR EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
-               OR EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
-             )`,
-        )
-        .bind(userId, userId, userId, userId, userId),
-    );
-  } else {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO user_sync (user_id, revision)
-           SELECT ?, 1
-           WHERE NOT EXISTS (SELECT 1 FROM user_sync WHERE user_id = ?)
-             AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
-             AND NOT EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
-             AND NOT EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)`,
-        )
-        .bind(userId, userId, userId, userId, userId),
-    );
-  }
+  const statements: D1PreparedStatement[] = [buildRevisionLockStatement(db, userId, snapshot)];
 
   if (expiredPrev) {
     statements.push(
@@ -691,6 +940,19 @@ export async function startOrResumeSession(
       )
       .bind(userId, sessionId, snapshot.today, planJson, nowMs, nowMs),
   );
+
+  for (const pack of autoExemptPacks) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at)
+           SELECT ?, 'vocab', ?, ?, ?
+           WHERE EXISTS (SELECT 1 FROM sessions WHERE user_id = ? AND session_id = ?)
+           ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING`,
+        )
+        .bind(userId, pack.packId, pack.stage, nowMs, userId, sessionId),
+    );
+  }
 
   const createdCheckIndex = statements.length;
   statements.push(
@@ -749,7 +1011,12 @@ export async function startOrResumeSession(
   };
   return {
     kind: 'ok',
-    state: buildAppStateFromSnapshot(snapshot, content, createdSession, logoutUrl),
+    state: buildAppStateFromSnapshot(
+      withRecordedAutoExemptPacks(snapshot, autoExemptPacks),
+      content,
+      createdSession,
+      logoutUrl,
+    ),
   };
 }
 
@@ -800,7 +1067,7 @@ async function readIdempotentCompleted(
   logoutUrl: string | null,
 ): Promise<SubmitAnswerResult> {
   const today = kstDay(nowMs);
-  const contentWordIdsJson = serializeContentWordIds(content);
+  const contentIndex = getContentIndex(content);
   const results = await db.batch([
     db
       .prepare(`SELECT ${SELECT_SESSION_COLUMNS} FROM sessions WHERE user_id = ? AND session_id = ?`)
@@ -810,14 +1077,19 @@ async function readIdempotentCompleted(
         'SELECT session_id, slot, answer_id, correct, answered_at FROM answers WHERE user_id = ? AND session_id = ? ORDER BY answered_at ASC',
       )
       .bind(userId, sessionId),
-    ...snapshotStatements(db, userId, today, contentWordIdsJson),
+    ...snapshotStatements(db, userId, today, contentIndex),
   ]);
   const latestSession = (results[0].results[0] as unknown as SessionRow | undefined) ?? null;
   if (!latestSession) {
     return { kind: 'not_found' };
   }
   const latestAnswers = (results[1].results as unknown as AnswerRow[]).map(toSavedAnswer);
-  const snapshot = parseSnapshotResults(results, 2, today);
+  const snapshot = parseSnapshotResults(
+    results,
+    2,
+    today,
+    contentIndex.vocabLegacyWordIdsJson !== null,
+  );
   return buildIdempotentPayloadFromConsistentData(
     latestSession,
     latestAnswers,
@@ -930,10 +1202,15 @@ export async function submitAnswer(
   const nextAnswers = [...savedAnswers, newAnswer];
   const nextProgress = deriveSessionProgress(plan, nextAnswers);
 
+  const vocabPack = plan.vocabPack ?? null;
   const lessonJustCompleted =
     plan.lesson !== null &&
     sessionRow.lesson_completed_at === null &&
     nextProgress.initialCompleted;
+  const vocabPackJustCompleted =
+    vocabPack !== null &&
+    sessionRow.lesson_completed_at === null &&
+    nextProgress.completed;
   const sessionJustCompleted = nextProgress.completed;
   const nextStatus: SessionStatus = sessionJustCompleted ? 'completed' : 'active';
   const nextCompletedAt = sessionJustCompleted ? answeredAt : null;
@@ -943,7 +1220,8 @@ export async function submitAnswer(
         nextAnswers.map((answer) => answer.answeredAt),
       )
     : null;
-  const nextLessonCompletedAt = lessonJustCompleted ? answeredAt : sessionRow.lesson_completed_at;
+  const nextLessonCompletedAt =
+    lessonJustCompleted || vocabPackJustCompleted ? answeredAt : sessionRow.lesson_completed_at;
 
   const isFirstReview =
     currentProgress.nextQuestion.kind === 'review' && currentProgress.round === 0;
@@ -1018,6 +1296,24 @@ export async function submitAnswer(
           .bind(userId, wordId, firstReviewDay),
       );
     }
+  } else if (vocabPackJustCompleted && vocabPack) {
+    statements.push(
+      db
+        .prepare(
+          "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', ?, ?, ?)",
+        )
+        .bind(userId, vocabPack.packId, vocabPack.stage, answeredAt),
+    );
+    const firstReviewDay = addDays(kstDay(answeredAt), 1);
+    for (const wordId of vocabPack.wordIds) {
+      statements.push(
+        db
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0) ON CONFLICT(user_id, word_id) DO NOTHING',
+          )
+          .bind(userId, wordId, firstReviewDay),
+      );
+    }
   }
 
   statements.push(
@@ -1070,9 +1366,10 @@ export async function submitAnswer(
 
   const completionSnapshotOffset = statements.length;
   const today = kstDay(nowMs);
-  const contentWordIdsJson = serializeContentWordIds(content);
+  const contentIndex = getContentIndex(content);
+  const hasLegacyQuery = contentIndex.vocabLegacyWordIdsJson !== null;
   if (sessionJustCompleted) {
-    statements.push(...snapshotStatements(db, userId, today, contentWordIdsJson));
+    statements.push(...snapshotStatements(db, userId, today, contentIndex));
   }
 
   let batchResults: D1Result<Record<string, unknown>>[];
@@ -1097,7 +1394,7 @@ export async function submitAnswer(
           'SELECT session_id, slot, answer_id, correct, answered_at FROM answers WHERE user_id = ? AND session_id = ? ORDER BY answered_at ASC',
         )
         .bind(userId, req.sessionId),
-      ...snapshotStatements(db, userId, today, contentWordIdsJson),
+      ...snapshotStatements(db, userId, today, contentIndex),
     ];
     const reviewWordRecheckIndex = reviewWordId !== null ? recheckStatements.length : -1;
     if (reviewWordId !== null) {
@@ -1114,7 +1411,7 @@ export async function submitAnswer(
     const savedById = (recheck[0].results[0] as unknown as AnswerRow | undefined) ?? null;
     const latestSession = (recheck[1].results[0] as unknown as SessionRow | undefined) ?? null;
     const latestSessionAnswers = (recheck[2].results as unknown as AnswerRow[]).map(toSavedAnswer);
-    const latestSnapshot = parseSnapshotResults(recheck, 3, today);
+    const latestSnapshot = parseSnapshotResults(recheck, 3, today, hasLegacyQuery);
 
     // If the session itself was deleted (including FK constraint error on answers), return 404 (not 500 or 409).
     if (!latestSession) {
@@ -1197,6 +1494,7 @@ export async function submitAnswer(
       batchResults,
       completionSnapshotOffset,
       today,
+      hasLegacyQuery,
     );
     completedState = buildAppStateFromSnapshot(
       completionSnapshot,
@@ -1456,7 +1754,7 @@ export async function deleteAllUserRecords(
   logoutUrl: string | null = null,
 ): Promise<AppStatePayload> {
   const today = kstDay(nowMs);
-  const contentWordIdsJson = serializeContentWordIds(content);
+  const contentIndex = getContentIndex(content);
   // Delete all 9 user data tables in FK-safe order, bump (or create) user_sync.revision monotonically,
   // and read post-delete state in ONE atomic batch.
   const results = await db.batch([
@@ -1475,9 +1773,14 @@ export async function deleteAllUserRecords(
          ON CONFLICT(user_id) DO UPDATE SET revision = revision + 1`,
       )
       .bind(userId),
-    ...snapshotStatements(db, userId, today, contentWordIdsJson),
+    ...snapshotStatements(db, userId, today, contentIndex),
   ]);
-  const snapshot = parseSnapshotResults(results, 10, today);
+  const snapshot = parseSnapshotResults(
+    results,
+    10,
+    today,
+    contentIndex.vocabLegacyWordIdsJson !== null,
+  );
   return buildAppStateFromSnapshot(
     snapshot,
     content,

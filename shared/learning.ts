@@ -7,9 +7,12 @@ import type {
   SavedAnswer,
   Sentence,
   SentenceQuestion,
+  SessionLessonMeta,
   SessionPlan,
+  SessionVocabPackMeta,
   Step,
   Tile,
+  VocabPack,
   Word,
   WordProgressRecord,
   WordQuestion,
@@ -54,19 +57,45 @@ export function wordOptions(
   group: readonly Word[],
   lessonWords: readonly Word[],
   random: () => number,
+  fallbackWords: readonly Word[] = [],
 ): string[] {
   const alternatives = new Map<string, string>();
   const targetMeaning = normalized(word.meaning);
+  const targetEnglish = normalized(word.english);
   for (const candidate of group) {
     const meaning = normalized(candidate.meaning);
-    if (meaning !== targetMeaning) {
+    if (meaning !== targetMeaning && normalized(candidate.english) !== targetEnglish) {
       alternatives.set(meaning, candidate.meaning);
     }
   }
   if (alternatives.size < 3) {
     for (const candidate of lessonWords) {
       const meaning = normalized(candidate.meaning);
-      if (meaning !== targetMeaning && !alternatives.has(meaning)) {
+      if (
+        meaning !== targetMeaning &&
+        normalized(candidate.english) !== targetEnglish &&
+        !alternatives.has(meaning)
+      ) {
+        alternatives.set(meaning, candidate.meaning);
+      }
+    }
+  }
+  if (alternatives.size < 3 && fallbackWords.length > 0) {
+    // Lazy partial Fisher-Yates: samples distractors from pack + existing lesson words in O(1) expected steps.
+    const swapped = new Map<number, number>();
+    for (let i = fallbackWords.length - 1; i >= 0 && alternatives.size < 3; i--) {
+      const j = Math.floor(random() * (i + 1));
+      const idxJ = swapped.get(j) ?? j;
+      if (j !== i) {
+        swapped.set(j, swapped.get(i) ?? i);
+      }
+      const candidate = fallbackWords[idxJ];
+      const meaning = normalized(candidate.meaning);
+      if (
+        meaning !== targetMeaning &&
+        normalized(candidate.english) !== targetEnglish &&
+        !alternatives.has(meaning)
+      ) {
         alternatives.set(meaning, candidate.meaning);
       }
     }
@@ -181,6 +210,7 @@ export function validateAndGradeAnswer(
 export type BuildSessionPlanInput = {
   reviews: readonly { progress: WordProgressRecord; word: Word }[];
   lesson: Lesson | null;
+  vocabPack?: VocabPack | null;
   pools: ReviewOptionPools;
   random: () => number;
 };
@@ -188,6 +218,7 @@ export type BuildSessionPlanInput = {
 export function buildSessionPlan({
   reviews,
   lesson,
+  vocabPack = null,
   pools,
   random,
 }: BuildSessionPlanInput): SessionPlan {
@@ -252,9 +283,29 @@ export function buildSessionPlan({
         tiles: shuffleTiles(sentence, random),
       }));
     }
+  } else if (vocabPack && vocabPack.words.length > 0) {
+    const groups = groupWords(vocabPack.words);
+    for (const group of groups) {
+      for (const word of group) {
+        steps.push({ kind: 'study', word });
+      }
+      for (const word of shuffle(group, random)) {
+        const baseKey = `vocab:${word.id}`;
+        addQuestion(baseKey, (round): WordQuestion => ({
+          kind: 'word',
+          slot: makeSlot(round, baseKey),
+          baseKey,
+          word,
+          options: wordOptions(word, group, vocabPack.words, random, pools.allWords),
+        }));
+      }
+    }
   }
 
+  const activeVocabPack = !lesson && vocabPack && vocabPack.words.length > 0 ? vocabPack : null;
+
   return {
+    planVersion: 2,
     lesson: lesson
       ? {
           number: lesson.number,
@@ -263,8 +314,165 @@ export function buildSessionPlan({
           sentenceCount: lesson.sentences.length,
         }
       : null,
+    vocabPack: activeVocabPack
+      ? {
+          packId: activeVocabPack.packId,
+          stage: activeVocabPack.stage,
+          topic: activeVocabPack.topic,
+          wordIds: activeVocabPack.words.map((word) => word.id),
+        }
+      : null,
     steps,
     retries,
+  };
+}
+
+type CompactStudyStep = { kind: 'study'; wordId: string };
+type CompactWordQuestion = {
+  kind: 'word';
+  slot: string;
+  baseKey: string;
+  wordId: string;
+  options: string[];
+};
+type CompactReviewQuestion = {
+  kind: 'review';
+  slot: string;
+  baseKey: string;
+  wordId: string;
+  direction: ReviewDirection;
+  options: string[];
+};
+type CompactQuestion = CompactReviewQuestion | CompactWordQuestion | SentenceQuestion;
+type CompactStep = CompactQuestion | CompactStudyStep | Extract<Step, { kind: 'pattern' }>;
+
+type StoredSessionPlanV2 = {
+  planVersion: 2;
+  lesson: SessionLessonMeta | null;
+  vocabPack: SessionVocabPackMeta | null;
+  words: Record<string, Word>;
+  steps: CompactStep[];
+  retries: Record<string, [CompactQuestion, CompactQuestion]>;
+};
+
+function compactStep(step: Step, words: Record<string, Word>): CompactStep {
+  if (step.kind === 'study') {
+    words[step.word.id] = step.word;
+    return { kind: 'study', wordId: step.word.id };
+  }
+  if (step.kind === 'word') {
+    words[step.word.id] = step.word;
+    return {
+      kind: 'word',
+      slot: step.slot,
+      baseKey: step.baseKey,
+      wordId: step.word.id,
+      options: step.options,
+    };
+  }
+  if (step.kind === 'review') {
+    words[step.word.id] = step.word;
+    return {
+      kind: 'review',
+      slot: step.slot,
+      baseKey: step.baseKey,
+      wordId: step.word.id,
+      direction: step.direction,
+      options: step.options,
+    };
+  }
+  return step;
+}
+
+function hydrateStep(raw: Record<string, unknown>, words: Record<string, Word>): Step {
+  if (raw.kind === 'study') {
+    const word = (raw.word as Word | undefined) ?? words[raw.wordId as string];
+    return { kind: 'study', word };
+  }
+  if (raw.kind === 'word') {
+    const word = (raw.word as Word | undefined) ?? words[raw.wordId as string];
+    return {
+      kind: 'word',
+      slot: raw.slot as string,
+      baseKey: raw.baseKey as string,
+      word,
+      options: raw.options as string[],
+    };
+  }
+  if (raw.kind === 'review') {
+    const word = (raw.word as Word | undefined) ?? words[raw.wordId as string];
+    return {
+      kind: 'review',
+      slot: raw.slot as string,
+      baseKey: raw.baseKey as string,
+      word,
+      direction: raw.direction as ReviewDirection,
+      options: raw.options as string[],
+    };
+  }
+  return raw as unknown as Step;
+}
+
+export function serializeSessionPlan(plan: SessionPlan): string {
+  const words: Record<string, Word> = {};
+  const steps = plan.steps.map((step) => compactStep(step, words));
+  const retries: Record<string, [CompactQuestion, CompactQuestion]> = {};
+  for (const [baseKey, [r1, r2]] of Object.entries(plan.retries)) {
+    retries[baseKey] = [
+      compactStep(r1, words) as CompactQuestion,
+      compactStep(r2, words) as CompactQuestion,
+    ];
+  }
+  const stored: StoredSessionPlanV2 = {
+    planVersion: 2,
+    lesson: plan.lesson,
+    vocabPack: plan.vocabPack ?? null,
+    words,
+    steps,
+    retries,
+  };
+  return JSON.stringify(stored);
+}
+
+export function parseSessionPlan(planJson: string): SessionPlan {
+  const raw = JSON.parse(planJson) as Record<string, unknown>;
+  if (raw.planVersion === 2) {
+    const words =
+      raw.words && typeof raw.words === 'object' && !Array.isArray(raw.words)
+        ? (raw.words as Record<string, Word>)
+        : {};
+    const rawSteps = Array.isArray(raw.steps) ? (raw.steps as Record<string, unknown>[]) : [];
+    const steps = rawSteps.map((item) => hydrateStep(item, words));
+    const retries: Record<string, [Question, Question]> = {};
+    if (raw.retries && typeof raw.retries === 'object' && !Array.isArray(raw.retries)) {
+      for (const [baseKey, pair] of Object.entries(raw.retries as Record<string, unknown>)) {
+        if (Array.isArray(pair) && pair.length === 2) {
+          retries[baseKey] = [
+            hydrateStep(pair[0] as Record<string, unknown>, words) as Question,
+            hydrateStep(pair[1] as Record<string, unknown>, words) as Question,
+          ];
+        }
+      }
+    }
+    return {
+      planVersion: 2,
+      lesson: (raw.lesson as SessionLessonMeta | null | undefined) ?? null,
+      vocabPack: (raw.vocabPack as SessionVocabPackMeta | null | undefined) ?? null,
+      steps,
+      retries,
+    };
+  }
+
+  // Legacy v1 plan_json (pre-Phase 2b): steps and retries embed full Word objects directly, no vocabPack field.
+  return {
+    planVersion: 1,
+    lesson: (raw.lesson as SessionLessonMeta | null | undefined) ?? null,
+    vocabPack: null,
+    steps: Array.isArray(raw.steps) ? (raw.steps as Step[]) : [],
+    retries:
+      raw.retries && typeof raw.retries === 'object' && !Array.isArray(raw.retries)
+        ? (raw.retries as Record<string, [Question, Question]>)
+        : {},
   };
 }
 

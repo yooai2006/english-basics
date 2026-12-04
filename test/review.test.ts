@@ -5,12 +5,18 @@ import { computeStudyDurationSeconds } from '../shared/learning.ts';
 import {
   applyReviewResult,
   computeNextReview,
+  estimateStudySeconds,
+  formatVocabPackLabel,
+  hasCompletedCoreLessons,
+  indexContentWords,
   newWordProgress,
   reviewDirection,
   selectDueReviews,
   selectNextLesson,
+  selectNextVocabPack,
+  selectNextVocabPackWithExemptions,
 } from '../shared/review.ts';
-import type { Lesson, Word, WordProgressRecord } from '../shared/types.ts';
+import type { Lesson, VocabPack, Word, WordProgressRecord } from '../shared/types.ts';
 
 test('복습 정답은 단계 0→1→2→3→4→익힌 단어로 올라가고 간격이 3, 7, 14, 30일이다', () => {
   let progress = newWordProgress('L01-W01', '2026-12-01');
@@ -250,4 +256,135 @@ test('다음 복습 수는 밀린 단어를 포함해 하루 상한 80개를 넘
     day: '2026-12-02',
     count: 70,
   });
+});
+
+test('Phase 2b: 단어 팩은 packId 순으로 다음 팩을 고르고, 단계 표기·단어 색인·예상 시간을 정확히 계산한다', () => {
+  const mkPack = (packId: string, stage: number, wordCount = 2): VocabPack => ({
+    packId,
+    stage,
+    topic: `주제 ${packId}`,
+    words: Array.from({ length: wordCount }, (_, i) => ({
+      id: `${packId}-W0${i + 1}`,
+      english: `${packId.toLowerCase()}w${i + 1}`,
+      partOfSpeech: '명사',
+      meaning: `${packId} 뜻 ${i + 1}`,
+      collocation: `use ${packId.toLowerCase()}w${i + 1}`,
+      example: { en: `We used ${packId.toLowerCase()}w${i + 1} today.`, ko: `${packId} 예문 ${i + 1}.` },
+    })),
+  });
+
+  const unsorted: VocabPack[] = [
+    mkPack('V010', 3),
+    mkPack('V002', 2),
+    mkPack('V001', 2),
+    mkPack('V000', 2, 0), // 빈 팩은 건너뜀
+  ];
+
+  assert.equal(selectNextVocabPack(unsorted, new Set())?.packId, 'V001');
+  assert.equal(selectNextVocabPack(unsorted, new Set(['V001']))?.packId, 'V002');
+  assert.equal(selectNextVocabPack(unsorted, new Set(['V001', 'V002']))?.packId, 'V010');
+  assert.equal(selectNextVocabPack(unsorted, new Set(['V001', 'V002', 'V010'])), null);
+
+  // indexContentWords는 기존 강의 단어와 단어 팩 단어를 모두 색인한다.
+  const lesson: Lesson = {
+    number: 1,
+    title: '1강',
+    words: [{ id: 'L01-W01', english: 'student', meaning: '학생' }],
+    patterns: [],
+    sentences: [],
+    explanations: [],
+  };
+  const indexed = indexContentWords({ lessons: [lesson], vocabPacks: [unsorted[2]] });
+  assert.equal(indexed.get('L01-W01')?.english, 'student');
+  assert.equal(indexed.get('V001-W01')?.collocation, 'use v001w1');
+
+  // 단계 표기(금지어 없음)
+  const labels = [
+    formatVocabPackLabel({ packId: 'V001', stage: 2 }),
+    formatVocabPackLabel({ packId: 'V050', stage: 3 }),
+    formatVocabPackLabel({ packId: 'V120', stage: 4 }),
+    formatVocabPackLabel({ packId: 'V185', stage: 5 }),
+  ];
+  assert.deepEqual(labels, [
+    '단어 팩 V001 · 1단계(500 목표)',
+    '단어 팩 V050 · 2단계(700 목표)',
+    '단어 팩 V120 · 3단계(850 목표)',
+    '단어 팩 V185 · 4단계(실전 마무리)',
+  ]);
+  for (const label of labels) {
+    assert.doesNotMatch(label, /toeic|토익/i);
+  }
+
+  // 단어 팩 예상 시간: 20단어 = 15분(900초), 복습 10개 포함 = 1020초
+  assert.equal(estimateStudySeconds(0, false, 20), 900);
+  assert.equal(estimateStudySeconds(10, false, 20), 1020);
+});
+
+test('Phase 2b 리뷰 2·5: hasCompletedCoreLessons는 1~20강 전부 완료만 허용하고, selectNextVocabPackWithExemptions는 전부·일부 면제 팩을 구분한다', () => {
+  // 1~20강 전부 완료 여부 검증
+  const oneToNineteen = new Set(Array.from({ length: 19 }, (_, i) => i + 1));
+  const oneToTwenty = new Set(Array.from({ length: 20 }, (_, i) => i + 1));
+  const missingTwentyWithExtra = new Set([...oneToNineteen, 21]);
+  const missingOne = new Set(Array.from({ length: 19 }, (_, i) => i + 2));
+
+  assert.equal(hasCompletedCoreLessons(new Set()), false);
+  assert.equal(hasCompletedCoreLessons(oneToNineteen), false);
+  assert.equal(hasCompletedCoreLessons(missingTwentyWithExtra), false);
+  assert.equal(hasCompletedCoreLessons(missingOne), false);
+  assert.equal(hasCompletedCoreLessons(oneToTwenty), true);
+
+  // 전부 면제 / 일부 면제 / 비면제 팩 구분
+  const v001: VocabPack = {
+    packId: 'V001',
+    stage: 2,
+    topic: '전부 면제 팩',
+    words: [
+      { id: 'V001-W01', english: 'student', meaning: '학생', legacyWordId: 'L01-W01' },
+      { id: 'V001-W02', english: 'teacher', meaning: '선생님', legacyWordId: 'L01-W02' },
+    ],
+  };
+  const v002: VocabPack = {
+    packId: 'V002',
+    stage: 2,
+    topic: '일부 면제 팩',
+    words: [
+      { id: 'V002-W01', english: 'book', meaning: '책', legacyWordId: 'L01-W03' },
+      { id: 'V002-W02', english: 'agenda', meaning: '안건', legacyWordId: null },
+    ],
+  };
+  const v003: VocabPack = {
+    packId: 'V003',
+    stage: 3,
+    topic: '비면제 팩',
+    words: [{ id: 'V003-W01', english: 'invoice', meaning: '청구서', legacyWordId: null }],
+  };
+
+  const existingLegacy = new Set(['L01-W01', 'L01-W02', 'L01-W03']);
+  const sel1 = selectNextVocabPackWithExemptions([v003, v002, v001], new Set(), existingLegacy);
+  assert.deepEqual(
+    sel1.autoExemptPacks.map((p) => p.packId),
+    ['V001'],
+  );
+  assert.equal(sel1.nextPack?.packId, 'V002');
+  assert.deepEqual(
+    sel1.nextPack?.words.map((w) => w.id),
+    ['V002-W02'],
+  );
+
+  // 남은 팩이 전부 면제되면 autoExemptPacks에 모이고 nextPack은 null이다.
+  const selAllExempt = selectNextVocabPackWithExemptions([v001], new Set(), existingLegacy);
+  assert.deepEqual(
+    selAllExempt.autoExemptPacks.map((p) => p.packId),
+    ['V001'],
+  );
+  assert.equal(selAllExempt.nextPack, null);
+
+  // 이미 완료된 팩은 autoExemptPacks에 다시 넣지 않는다.
+  const selAfterV1 = selectNextVocabPackWithExemptions([v001, v002], new Set(['V001']), existingLegacy);
+  assert.deepEqual(selAfterV1.autoExemptPacks, []);
+  assert.equal(selAfterV1.nextPack?.packId, 'V002');
+  assert.deepEqual(
+    selAfterV1.nextPack?.words.map((w) => w.id),
+    ['V002-W02'],
+  );
 });

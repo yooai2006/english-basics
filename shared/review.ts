@@ -5,14 +5,18 @@ import type {
   LessonBrief,
   NextReviewInfo,
   ReviewDirection,
+  VocabPack,
+  VocabPackBrief,
   Word,
   WordProgressRecord,
 } from './types.ts';
 
 export const REVIEW_INTERVALS = [1, 3, 7, 14, 30] as const;
+export const CORE_LESSON_COUNT = 20;
 export const MAX_DAILY_REVIEWS = 80;
 export const REVIEW_SECONDS_PER_WORD = 12;
 export const NEW_LESSON_MINUTES = 26;
+export const NEW_VOCAB_SECONDS_PER_WORD = 45;
 
 export function reviewDirection(reviewCount: number): ReviewDirection {
   return reviewCount % 2 === 0 ? 'en-to-ko' : 'ko-to-en';
@@ -62,10 +66,20 @@ export function applyReviewResult(
   };
 }
 
-export function indexContentWords(content: ContentData): Map<string, Word> {
+export function indexLessonWords(content: ContentData): Map<string, Word> {
   const map = new Map<string, Word>();
   for (const lesson of content.lessons) {
     for (const word of lesson.words) {
+      map.set(word.id, word);
+    }
+  }
+  return map;
+}
+
+export function indexContentWords(content: ContentData): Map<string, Word> {
+  const map = indexLessonWords(content);
+  for (const pack of content.vocabPacks ?? []) {
+    for (const word of pack.words) {
       map.set(word.id, word);
     }
   }
@@ -89,24 +103,45 @@ export function selectDueReviews(
   today: string,
 ): DueReviewSelection {
   const due: { progress: WordProgressRecord; word: Word }[] = [];
+  let isSorted = true;
+  let prevDay = '';
+  let prevId = '';
   for (const progress of wordProgress) {
     if (progress.mastered || progress.nextReviewDay === null) continue;
     if (progress.nextReviewDay > today) continue;
     const word = contentWords.get(progress.wordId);
     if (!word) continue;
+    const day = progress.nextReviewDay;
+    const id = progress.wordId;
+    if (due.length > 0 && (day < prevDay || (day === prevDay && id < prevId))) {
+      isSorted = false;
+    }
+    prevDay = day;
+    prevId = id;
     due.push({ progress, word });
   }
-  due.sort((a, b) => {
-    const dayDiff = compareAscii(a.progress.nextReviewDay!, b.progress.nextReviewDay!);
-    if (dayDiff !== 0) return dayDiff;
-    return compareAscii(a.progress.wordId, b.progress.wordId);
-  });
+  if (!isSorted) {
+    due.sort((a, b) => {
+      const dayDiff = compareAscii(a.progress.nextReviewDay!, b.progress.nextReviewDay!);
+      if (dayDiff !== 0) return dayDiff;
+      return compareAscii(a.progress.wordId, b.progress.wordId);
+    });
+  }
   return {
     totalDueCount: due.length,
     selected: due.slice(0, MAX_DAILY_REVIEWS),
     allDueWords: due.map(({ word }) => word),
     skipNewLesson: due.length > MAX_DAILY_REVIEWS,
   };
+}
+
+export function hasCompletedCoreLessons(completedLessonNumbers: ReadonlySet<number>): boolean {
+  for (let lessonNumber = 1; lessonNumber <= CORE_LESSON_COUNT; lessonNumber++) {
+    if (!completedLessonNumbers.has(lessonNumber)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function selectNextLesson(
@@ -129,6 +164,93 @@ export function toLessonBrief(lesson: Lesson): LessonBrief {
     wordCount: lesson.words.length,
     sentenceCount: lesson.sentences.length,
   };
+}
+
+export function selectNextVocabPack(
+  packs: readonly VocabPack[],
+  completedPackIds: ReadonlySet<string>,
+): VocabPack | null {
+  const sorted = [...packs].sort((a, b) => compareAscii(a.packId, b.packId));
+  for (const pack of sorted) {
+    if (pack.words.length > 0 && !completedPackIds.has(pack.packId)) {
+      return pack;
+    }
+  }
+  return null;
+}
+
+export type ResolvedVocabPackSelection = {
+  autoExemptPacks: VocabPack[];
+  nextPack: VocabPack | null;
+};
+
+function isSortedByPackId(packs: readonly VocabPack[]): boolean {
+  for (let i = 1; i < packs.length; i++) {
+    if (packs[i - 1].packId > packs[i].packId) return false;
+  }
+  return true;
+}
+
+export function selectNextVocabPackWithExemptions(
+  packs: readonly VocabPack[],
+  completedPackIds: ReadonlySet<string>,
+  existingLegacyWordIds: ReadonlySet<string>,
+): ResolvedVocabPackSelection {
+  const ordered = isSortedByPackId(packs)
+    ? packs
+    : [...packs].sort((a, b) => compareAscii(a.packId, b.packId));
+  const autoExemptPacks: VocabPack[] = [];
+  for (const pack of ordered) {
+    if (pack.words.length === 0 || completedPackIds.has(pack.packId)) {
+      continue;
+    }
+    if (existingLegacyWordIds.size === 0) {
+      return { autoExemptPacks, nextPack: pack };
+    }
+    const remainingWords = pack.words.filter(
+      (word) => !word.legacyWordId || !existingLegacyWordIds.has(word.legacyWordId),
+    );
+    if (remainingWords.length === 0) {
+      autoExemptPacks.push(pack);
+      continue;
+    }
+    return {
+      autoExemptPacks,
+      nextPack: remainingWords.length === pack.words.length ? pack : { ...pack, words: remainingWords },
+    };
+  }
+  return { autoExemptPacks, nextPack: null };
+}
+
+export function toVocabPackBrief(
+  pack: VocabPack,
+  wordCount: number = pack.words.length,
+): VocabPackBrief {
+  return {
+    packId: pack.packId,
+    stage: pack.stage,
+    topic: pack.topic,
+    wordCount,
+  };
+}
+
+export function formatVocabStageLabel(stage: number): string {
+  switch (stage) {
+    case 2:
+      return '1단계(500 목표)';
+    case 3:
+      return '2단계(700 목표)';
+    case 4:
+      return '3단계(850 목표)';
+    case 5:
+      return '4단계(실전 마무리)';
+    default:
+      return `${stage}단계`;
+  }
+}
+
+export function formatVocabPackLabel(pack: Pick<VocabPackBrief, 'packId' | 'stage'>): string {
+  return `단어 팩 ${pack.packId} · ${formatVocabStageLabel(pack.stage)}`;
 }
 
 export function computeNextReview(
@@ -159,6 +281,13 @@ export function computeNextReview(
   return { day: earliestDay, count: Math.min(count, MAX_DAILY_REVIEWS) };
 }
 
-export function estimateStudySeconds(reviewCount: number, hasLesson: boolean): number {
-  return reviewCount * REVIEW_SECONDS_PER_WORD + (hasLesson ? NEW_LESSON_MINUTES * 60 : 0);
+export function estimateStudySeconds(
+  reviewCount: number,
+  hasLesson: boolean,
+  vocabPackWordCount: number = 0,
+): number {
+  return (
+    reviewCount * REVIEW_SECONDS_PER_WORD +
+    (hasLesson ? NEW_LESSON_MINUTES * 60 : vocabPackWordCount * NEW_VOCAB_SECONDS_PER_WORD)
+  );
 }

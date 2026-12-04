@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { FetchImplementation, JWK } from 'jose';
 import { getPlatformProxy } from 'wrangler';
+import { exportContent, hashItem, loadAllContent, validateAllContent } from '../scripts/content.js';
 import { SIX_HOURS_MS } from '../shared/date.ts';
 import {
   answerTiles,
@@ -26,6 +27,7 @@ import type {
   ExportRecordsV2Payload,
   Lesson,
   Question,
+  VocabPack,
   Word,
   WordProgressRecord,
 } from '../shared/types.ts';
@@ -4696,4 +4698,1309 @@ test('Phase 1a 2차 리뷰 1: user_sync 행 없이 만들어진 활성 세션에
       .first<{ version: number }>();
     assert.equal(sessVer?.version, 0);
   }
+});
+
+function makeVocabPackFixture(
+  packId: string,
+  stage: number,
+  wordCount: number,
+  status: 'approved' | 'draft' | 'reviewed' = 'approved',
+) {
+  const num = Number(packId.slice(1));
+  const sourceId = `${packId}-R-01`;
+  const words = Array.from({ length: wordCount }, (_, index) => {
+    const n = String(index + 1).padStart(2, '0');
+    const english = `pack${num}term${n}`;
+    const base: Record<string, unknown> = {
+      id: `${packId}-W${n}`,
+      english,
+      partOfSpeech: '명사',
+      meaning: `팩${num} 뜻 ${index + 1}`,
+      sourceList: 'NGSL',
+      sourceRank: num * 100 + index + 1,
+      legacyWordId: null,
+      collocation: `check ${english}`,
+      example: {
+        en: `The team checked ${english} before lunch.`,
+        ko: `팀은 점심 전에 팩${num} 뜻 ${index + 1} 항목을 확인했다.`,
+      },
+      audioKey: `vocab/${packId}-W${n}.mp3`,
+      status,
+    };
+    if (status !== 'draft') {
+      base.reviewMode = 'auto';
+      base.review = {
+        draftModel: 'dummy-draft-model',
+        reviewModel: 'auto-check',
+        reviewedOn: '2026-12-03',
+        sourceIds: [sourceId],
+        changes: [],
+        sha256: hashItem(base),
+      };
+    }
+    return base;
+  });
+
+  return {
+    packId,
+    stage,
+    topic: `${packId} 업무 어휘`,
+    license: 'CC-BY-SA-4.0',
+    sources: [
+      {
+        id: sourceId,
+        title: `${packId} 가짜 어휘 목록`,
+        url: `https://example.test/${packId.toLowerCase()}`,
+        checkedOn: '2026-12-03',
+      },
+    ],
+    words,
+  };
+}
+
+test('Phase 2b: 20강 완료 계정이 fixture 단어 팩(V001→V002) 시작·답변·마무리·unit_progress 기록·같은 날 두 번째 팩·미승인 팩 제외·복습(1→3일)과 export/delete를 통과한다', async (t) => {
+  const tmpRoot = await mkdtemp(join(ROOT, 'test', 'tmp-phase2b-'));
+  const tmpPriv = await mkdtemp(join(ROOT, 'test', 'tmp-phase2b-priv-'));
+  t.after(async () => {
+    await rm(tmpRoot, { recursive: true, force: true });
+    await rm(tmpPriv, { recursive: true, force: true });
+  });
+
+  // 실제 1~20강 + 1b 비공개 fixture(V001) + 승인된 20단어 팩(V002) + 미승인 팩(V003) 내보내기
+  await cp(join(ROOT, 'content', 'lessons'), join(tmpRoot, 'content', 'lessons'), { recursive: true });
+  await cp(join(ROOT, 'test', 'fixtures', 'content-private'), tmpPriv, { recursive: true });
+  await writeFile(
+    join(tmpPriv, 'vocab', 'V002.json'),
+    JSON.stringify(makeVocabPackFixture('V002', 2, 20, 'approved'), null, 2),
+  );
+  await writeFile(
+    join(tmpPriv, 'vocab', 'V003.json'),
+    JSON.stringify(makeVocabPackFixture('V003', 3, 20, 'reviewed'), null, 2),
+  );
+
+  const loaded = await loadAllContent(tmpRoot, { EB_CONTENT_DIR: tmpPriv });
+  const validated = validateAllContent(loaded.lessonFiles, loaded.privateData);
+  assert.deepEqual(validated.errors, []);
+  const exported = await exportContent(tmpRoot, validated);
+  assert.equal(exported.count, 20);
+
+  const exportedContentJson = JSON.parse(
+    await readFile(join(tmpRoot, 'dist', 'content.json'), 'utf8'),
+  ) as { lessons: Lesson[] };
+  const exportedWorkerIndex = JSON.parse(
+    await readFile(join(tmpRoot, 'dist', 'worker-index.json'), 'utf8'),
+  ) as { vocab: VocabPack[] };
+
+  // 미승인 V003은 Worker 색인에서 제외되고 V001, V002만 packId 순으로 들어간다.
+  assert.deepEqual(
+    exportedWorkerIndex.vocab.map((p) => p.packId),
+    ['V001', 'V002'],
+  );
+
+  const content: ContentData = {
+    lessons: exportedContentJson.lessons,
+    vocabPacks: exportedWorkerIndex.vocab,
+  };
+
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  // 1~20강 완료 및 기존 1강 단어 L01-W01(student)의 word_progress 시드(미래 복습일)
+  await h.rawDb.batch([
+    ...Array.from({ length: 20 }, (_, i) =>
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', i + 1, 1000 + i),
+    ),
+    h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 2)',
+      )
+      .bind('user-a', 'L01-W01', '2026-12-10'),
+    h.rawDb
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 0)')
+      .bind('user-a'),
+  ]);
+
+  // 1. 홈 상태: 20강 완료 -> 다음 학습은 V001(legacyWordId L01-W01 자동 면제 -> 1단어 V001-W02)
+  const state1 = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(state1.completedLessonCount, 20);
+  assert.equal(state1.totalLessonCount, 20);
+  assert.equal(state1.nextLesson, null);
+  assert.deepEqual(state1.nextVocabPack, {
+    packId: 'V001',
+    stage: 2,
+    topic: '테스트용 가짜 단어 팩',
+    wordCount: 1,
+  });
+  assert.equal(state1.completedVocabPackCount, 0);
+  assert.equal(state1.totalVocabPackCount, 2);
+
+  // 2. V001 세션 시작: planVersion 2, 문장 배열 없음, 오답 보기는 기존 단어 포함 4개
+  const startV1Res = await h.request('/api/session', { method: 'POST' });
+  assert.equal(startV1Res.status, 200);
+  const startV1 = (await startV1Res.json()) as AppStatePayload;
+  const sessV1 = startV1.session!;
+  assert.equal(sessV1.plan.planVersion, 2);
+  assert.equal(sessV1.plan.lesson, null);
+  assert.deepEqual(sessV1.plan.vocabPack, {
+    packId: 'V001',
+    stage: 2,
+    topic: '테스트용 가짜 단어 팩',
+    wordIds: ['V001-W02'],
+  });
+  assert.equal(sessV1.plan.steps.some((s) => s.kind === 'sentence' || s.kind === 'pattern'), false);
+
+  const qV1 = sessV1.plan.steps.find(isQuestion)!;
+  assert.equal(qV1.kind, 'word');
+  assert.equal(qV1.word.id, 'V001-W02');
+  assert.equal(qV1.word.collocation, 'free sample');
+  assert.equal(qV1.word.example?.en, 'We checked two samples in this dummy test.');
+  assert.equal(qV1.word.example?.ko, '우리는 이 가짜 테스트에서 표본 두 개를 확인했다.');
+  assert.equal(qV1.options.length, 4);
+  assert.equal(new Set(qV1.options).size, 4);
+
+  // DB의 plan_json은 v2 경량 형식(words 사전 포함)으로 저장된다.
+  const rawPlanRow = await h.rawDb
+    .prepare('SELECT plan_json FROM sessions WHERE user_id = ? AND session_id = ?')
+    .bind('user-a', sessV1.sessionId)
+    .first<{ plan_json: string }>();
+  const parsedRawPlan = JSON.parse(rawPlanRow!.plan_json) as {
+    planVersion: number;
+    words: Record<string, Word>;
+  };
+  assert.equal(parsedRawPlan.planVersion, 2);
+  assert.equal(parsedRawPlan.words['V001-W02'].collocation, 'free sample');
+
+  // 3. 오답 후 마무리(1차) 정답으로 V001 완료 -> unit_progress + word_progress 기록 확인
+  h.advance(10_000);
+  const wrongRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sessV1.sessionId,
+      slot: qV1.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(qV1, false),
+    }),
+  });
+  assert.equal(wrongRes.status, 200);
+  const wrongBody = (await wrongRes.json()) as AnswerResponsePayload;
+  assert.equal(wrongBody.correct, false);
+  assert.equal(wrongBody.session.status, 'active');
+  // 단어 팩은 마무리(다시 풀기)가 끝날 때까지 완료 기록(unit_progress·word_progress·lessonCompletedAt)을 남기지 않는다.
+  assert.equal(wrongBody.session.lessonCompletedAt, null);
+
+  const unitRowsMid = await h.rawDb
+    .prepare("SELECT unit_type, unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+    .bind('user-a')
+    .all<{ unit_type: string; unit_id: string; stage: number }>();
+  assert.deepEqual(unitRowsMid.results, []);
+
+  const wpRowsMid = await h.rawDb
+    .prepare("SELECT word_id FROM word_progress WHERE user_id = ? AND word_id = 'V001-W02'")
+    .bind('user-a')
+    .all<{ word_id: string }>();
+  assert.deepEqual(wpRowsMid.results, []);
+
+  const retryQ = deriveSessionProgress(wrongBody.session.plan, wrongBody.session.answers).nextQuestion!;
+  h.advance(10_000);
+  const rightRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sessV1.sessionId,
+      slot: retryQ.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(retryQ, true),
+    }),
+  });
+  assert.equal(rightRes.status, 200);
+  const rightBody = (await rightRes.json()) as AnswerResponsePayload;
+  assert.equal(rightBody.correct, true);
+  assert.equal(rightBody.session.status, 'completed');
+  assert(rightBody.session.lessonCompletedAt !== null);
+  assert.equal(rightBody.completedState?.completedVocabPackCount, 1);
+  assert.equal(rightBody.completedState?.todayCompletedLessonCount, 1);
+  assert.equal(rightBody.completedState?.nextVocabPack?.packId, 'V002');
+  assert.equal(rightBody.completedState?.nextVocabPack?.wordCount, 20);
+
+  const unitRowsAfter = await h.rawDb
+    .prepare("SELECT unit_type, unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+    .bind('user-a')
+    .all<{ unit_type: string; unit_id: string; stage: number }>();
+  assert.deepEqual(unitRowsAfter.results, [{ unit_type: 'vocab', unit_id: 'V001', stage: 2 }]);
+
+  // V001-W02만 word_progress에 추가되고 legacy 중복 V001-W01은 추가되지 않았다.
+  const v1WpRows = await h.rawDb
+    .prepare("SELECT word_id, stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id LIKE 'V001-%'")
+    .bind('user-a')
+    .all<{ word_id: string; stage: number; mastered: number; next_review_day: string; review_count: number }>();
+  assert.deepEqual(v1WpRows.results, [
+    { word_id: 'V001-W02', stage: 0, mastered: 0, next_review_day: '2026-12-02', review_count: 0 },
+  ]);
+
+  // 4. 같은 날 두 번째 팩(V002, 20단어) 시작 및 완료
+  const startV2Res = await h.request('/api/session', { method: 'POST' });
+  assert.equal(startV2Res.status, 200);
+  const startV2 = (await startV2Res.json()) as AppStatePayload;
+  let sessV2 = startV2.session!;
+  assert.notEqual(sessV2.sessionId, sessV1.sessionId);
+  assert.equal(sessV2.plan.vocabPack?.packId, 'V002');
+  assert.equal(sessV2.plan.steps.filter((s) => s.kind === 'study').length, 20);
+  assert.equal(sessV2.plan.steps.filter((s) => s.kind === 'word').length, 20);
+  assert.equal(sessV2.plan.steps.some((s) => s.kind === 'sentence'), false);
+
+  let lastV2Body: AnswerResponsePayload | null = null;
+  while (sessV2.status === 'active') {
+    const derived = deriveSessionProgress(sessV2.plan, sessV2.answers);
+    assert(derived.nextQuestion);
+    h.advance(5_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sessV2.sessionId,
+        slot: derived.nextQuestion.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    lastV2Body = (await res.json()) as AnswerResponsePayload;
+    sessV2 = lastV2Body.session;
+  }
+  assert.equal(sessV2.status, 'completed');
+  assert.equal(lastV2Body?.completedState?.completedVocabPackCount, 2);
+  assert.equal(lastV2Body?.completedState?.todayCompletedLessonCount, 2);
+  // 미승인 V003은 제외되었으므로 다음 팩이 없다.
+  assert.equal(lastV2Body?.completedState?.nextVocabPack, null);
+
+  // 같은 날 추가 POST /api/session은 새 빈 세션을 만들지 않고 완료 세션을 돌려준다.
+  const extraStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert.equal(extraStart.session?.sessionId, sessV2.sessionId);
+  assert.equal(extraStart.session?.status, 'completed');
+
+  const allUnits = await h.rawDb
+    .prepare("SELECT unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab' ORDER BY unit_id ASC")
+    .bind('user-a')
+    .all<{ unit_id: string; stage: number }>();
+  assert.deepEqual(allUnits.results, [
+    { unit_id: 'V001', stage: 2 },
+    { unit_id: 'V002', stage: 2 },
+  ]);
+
+  // 5. 다음 날(2026-12-02) 팩 단어 21개가 기존 복습 규칙(1→3일)으로 복습 큐에 올라온다.
+  h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0)); // 2026-12-02 10:00 KST
+  const nextDayState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(nextDayState.today, '2026-12-02');
+  assert.equal(nextDayState.dueReviewCount, 21);
+  assert.equal(nextDayState.nextVocabPack, null);
+
+  const reviewStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  const reviewSession = reviewStart.session!;
+  assert.equal(reviewSession.plan.lesson, null);
+  assert.equal(reviewSession.plan.vocabPack, null);
+  const firstReviewQ = reviewSession.plan.steps.find(isQuestion)!;
+  assert.equal(firstReviewQ.kind, 'review');
+  assert.equal(firstReviewQ.word.id, 'V001-W02');
+  assert.equal(firstReviewQ.word.collocation, 'free sample');
+
+  const reviewAns = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: reviewSession.sessionId,
+      slot: firstReviewQ.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(firstReviewQ, true),
+    }),
+  });
+  assert.equal(reviewAns.status, 200);
+  const updatedWp = await h.rawDb
+    .prepare('SELECT stage, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?')
+    .bind('user-a', 'V001-W02')
+    .first<{ stage: number; next_review_day: string; review_count: number }>();
+  assert.deepEqual(updatedWp, { stage: 1, next_review_day: '2026-12-05', review_count: 1 });
+
+  // 6. export v2에 unit_progress 포함 & delete로 깔끔히 삭제
+  const expRes = await h.request('/api/export');
+  assert.equal(expRes.status, 200);
+  const expData = (await expRes.json()) as ExportRecordsV2Payload;
+  assert.deepEqual(
+    expData.units.map((u) => [u.unitType, u.unitId, u.stage]),
+    [
+      ['vocab', 'V001', 2],
+      ['vocab', 'V002', 2],
+    ],
+  );
+
+  const delRes = await h.request('/api/delete', { method: 'POST', body: USER_A_DELETE_BODY });
+  assert.equal(delRes.status, 200);
+  const afterDel = (await delRes.json()) as AppStatePayload;
+  assert.equal(afterDel.completedVocabPackCount, 0);
+  assert.equal(afterDel.completedLessonCount, 0);
+  assert.equal(afterDel.nextLesson?.number, 1);
+  assert.equal(afterDel.nextVocabPack, null);
+});
+
+test('Phase 2b: 승인된 단어 팩이 없으면 20강 완료 후 기존과 같게 복습 전용으로 동작하고, 복습 80개 초과 시 단어 팩도 건너뛴다', async (t) => {
+  // (1) 승인된 팩 없음 -> 20강 완료 후 복습 전용
+  {
+    const content = makeContent(20);
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch([
+      ...Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+        )
+        .bind('user-a', 'L01-W01', '2026-12-01'),
+    ]);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.nextLesson, null);
+    assert.equal(state.nextVocabPack, null);
+    assert.equal(state.totalVocabPackCount, 0);
+    assert.equal(state.dueReviewCount, 1);
+
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(started.session);
+    assert.equal(started.session.plan.lesson, null);
+    assert.equal(started.session.plan.vocabPack, null);
+    assert.equal(started.session.plan.steps.length, 1);
+    assert.equal(started.session.plan.steps[0].kind, 'review');
+
+    const q = started.session.plan.steps[0] as Question;
+    const ans = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: started.session.sessionId,
+        slot: q.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true),
+      }),
+    });
+    assert.equal(ans.status, 200);
+    const done = (await ans.json()) as AnswerResponsePayload;
+    assert.equal(done.session.status, 'completed');
+    assert.equal(done.completedState?.nextLesson, null);
+    assert.equal(done.completedState?.nextVocabPack, null);
+
+    // 다음 날 복습도 없고 팩도 없으면 session: null
+    h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
+    const emptyStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(emptyStart.session, null);
+  }
+
+  // (2) 복습 81개 초과 시 승인된 단어 팩이 있어도 80개 복습만 진행
+  {
+    const base = makeContent(20);
+    const v001 = makeVocabPackFixture('V001', 2, 20, 'approved');
+    const content: ContentData = {
+      lessons: base.lessons,
+      vocabPacks: [
+        {
+          packId: v001.packId,
+          stage: v001.stage,
+          topic: v001.topic,
+          words: v001.words as unknown as Word[],
+        },
+      ],
+    };
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    const dueWords = base.lessons.flatMap((l) => l.words).slice(0, 81);
+    await h.rawDb.batch([
+      ...Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      ...dueWords.map((w) =>
+        h.rawDb
+          .prepare(
+            'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+          )
+          .bind('user-a', w.id, '2026-12-01'),
+      ),
+    ]);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.dueReviewCount, 80);
+    assert.equal(state.totalDueReviewCount, 81);
+    assert.equal(state.nextVocabPack, null);
+    assert.equal(state.nextLessonSkippedByReviews, true);
+
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(started.session?.plan.vocabPack, null);
+    assert.equal(started.session?.plan.steps.length, 80);
+    assert(started.session?.plan.steps.every((s) => s.kind === 'review'));
+  }
+});
+
+test('Phase 2b: 진행 중인 구버전(v1) plan_json 세션이 그대로 이어지고 완료 후 단어 팩(v2)과 revision 잠금이 정상 동작한다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 5, 'approved');
+  const content: ContentData = {
+    lessons: base.lessons,
+    vocabPacks: [
+      {
+        packId: v001.packId,
+        stage: v001.stage,
+        topic: v001.topic,
+        words: v001.words as unknown as Word[],
+      },
+    ],
+  };
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  // 1~19강 완료 상태
+  await h.rawDb.batch(
+    Array.from({ length: 19 }, (_, i) =>
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', i + 1, 1000 + i),
+    ),
+  );
+
+  // 배포 직전 구버전 v1 형식(planVersion·vocabPack·words 사전 없음)으로 진행 중인 20강 세션 시드
+  const lesson20 = base.lessons[19];
+  const generated20 = buildSessionPlan({
+    reviews: [],
+    lesson: lesson20,
+    pools: { dueWords: [], learnedWords: [], allWords: lesson20.words },
+    random: () => 0.4,
+  });
+  const legacyV1PlanJson = JSON.stringify({
+    lesson: generated20.lesson,
+    steps: generated20.steps,
+    retries: generated20.retries,
+  });
+  assert.equal(legacyV1PlanJson.includes('planVersion'), false);
+  assert.equal(legacyV1PlanJson.includes('vocabPack'), false);
+
+  const firstQ = generated20.steps.find(isQuestion)!;
+  const legacySessionId = 'legacy-v1-sess-20';
+  const startedAt = Date.UTC(2026, 11, 1, 0, 30, 0);
+  await h.rawDb.batch([
+    h.rawDb
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, ?, '2026-12-01', 'active', 1, ?, ?, ?, NULL, NULL, NULL)`,
+      )
+      .bind('user-a', legacySessionId, legacyV1PlanJson, startedAt, startedAt + 5000),
+    h.rawDb
+      .prepare(
+        'INSERT INTO answers (user_id, session_id, slot, answer_id, correct, answered_at) VALUES (?, ?, ?, ?, 1, ?)',
+      )
+      .bind('user-a', legacySessionId, firstQ.slot, crypto.randomUUID(), startedAt + 5000),
+    h.rawDb
+      .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 2)')
+      .bind('user-a'),
+  ]);
+
+  // 1. GET /api/state와 POST /api/session 모두 구버전 v1 세션을 그대로 이어 준다.
+  const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(state.session?.sessionId, legacySessionId);
+  assert.equal(state.session?.plan.planVersion, 1);
+  assert.equal(state.session?.plan.lesson?.number, 20);
+  assert.equal(state.session?.plan.vocabPack, null);
+  assert.equal(state.session?.answers.length, 1);
+
+  const resumed = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  assert.equal(resumed.session?.sessionId, legacySessionId);
+  assert.equal(resumed.session?.plan.planVersion, 1);
+
+  // 2. 구버전 세션의 남은 문제를 모두 풀어 20강을 완료하면 V001이 다음 학습으로 이어진다.
+  let current = resumed.session!;
+  let completedBody: AnswerResponsePayload | null = null;
+  while (current.status === 'active') {
+    const derived = deriveSessionProgress(current.plan, current.answers);
+    assert(derived.nextQuestion);
+    h.advance(3_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: current.sessionId,
+        slot: derived.nextQuestion.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    completedBody = (await res.json()) as AnswerResponsePayload;
+    current = completedBody.session;
+  }
+  assert.equal(current.status, 'completed');
+  assert.equal(completedBody?.completedState?.completedLessonCount, 20);
+  assert.equal(completedBody?.completedState?.nextLesson, null);
+  assert.equal(completedBody?.completedState?.nextVocabPack?.packId, 'V001');
+
+  // 3. 새 세션을 시작하면 v2 형식 단어 팩 V001 세션이 생성된다.
+  const startPack = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  const packSession = startPack.session!;
+  assert.equal(packSession.plan.planVersion, 2);
+  assert.equal(packSession.plan.vocabPack?.packId, 'V001');
+
+  // 4. 단어 팩 마지막 답 제출 시 user_sync revision 충돌이 나면 409이고 unit_progress는 기록되지 않는다.
+  let packCur = packSession;
+  while (true) {
+    const derived = deriveSessionProgress(packCur.plan, packCur.answers);
+    assert(derived.nextQuestion);
+    const remainingQuestions = packCur.plan.steps.filter(
+      (s) => isQuestion(s) && !packCur.answers.some((a) => a.slot === s.slot),
+    );
+    if (remainingQuestions.length === 1) {
+      const racedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+        if (batchIndex === 2) {
+          await h.rawDb
+            .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ?')
+            .bind('user-a')
+            .run();
+        }
+      });
+      const conflictRes = await h.request('/api/answer', {
+        method: 'POST',
+        customDb: racedDb,
+        body: JSON.stringify({
+          sessionId: packCur.sessionId,
+          slot: derived.nextQuestion.slot,
+          answerId: crypto.randomUUID(),
+          response: responseForQuestion(derived.nextQuestion, true),
+        }),
+      });
+      assert.equal(conflictRes.status, 409);
+      const unitCount = await h.rawDb
+        .prepare("SELECT COUNT(*) AS c FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+        .bind('user-a')
+        .first<{ c: number }>();
+      assert.equal(unitCount?.c, 0);
+      break;
+    }
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: packCur.sessionId,
+        slot: derived.nextQuestion.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(derived.nextQuestion, true),
+      }),
+    });
+    assert.equal(res.status, 200);
+    packCur = ((await res.json()) as AnswerResponsePayload).session;
+  }
+});
+
+test('Phase 2b 리뷰 2: 전부 면제되는 팩은 출제하지 않고 revision 잠금 아래 unit_progress로 기록하며 다음 팩으로 넘어가고 기존 SRS 행을 유지한다', async (t) => {
+  const base = makeContent(20);
+  const packV1: VocabPack = {
+    packId: 'V001',
+    stage: 2,
+    topic: '전부 면제 팩',
+    words: [
+      {
+        id: 'V001-W01',
+        english: 'l1word1',
+        partOfSpeech: '명사',
+        meaning: '1강 뜻 1',
+        legacyWordId: 'L01-W01',
+        collocation: 'use l1word1',
+        example: { en: 'We used l1word1 yesterday.', ko: '어제 사용했다.' },
+      },
+      {
+        id: 'V001-W02',
+        english: 'l1word2',
+        partOfSpeech: '명사',
+        meaning: '1강 뜻 2',
+        legacyWordId: 'L01-W02',
+        collocation: 'use l1word2',
+        example: { en: 'We used l1word2 yesterday.', ko: '어제 사용했다.' },
+      },
+    ],
+  };
+  const packV2: VocabPack = {
+    packId: 'V002',
+    stage: 2,
+    topic: '일부 면제 팩',
+    words: [
+      {
+        id: 'V002-W01',
+        english: 'l1word3',
+        partOfSpeech: '명사',
+        meaning: '1강 뜻 3',
+        legacyWordId: 'L01-W03',
+        collocation: 'use l1word3',
+        example: { en: 'We used l1word3 yesterday.', ko: '어제 사용했다.' },
+      },
+      {
+        id: 'V002-W02',
+        english: 'agenda',
+        partOfSpeech: '명사',
+        meaning: '안건',
+        legacyWordId: null,
+        collocation: 'meeting agenda',
+        example: { en: 'Please check the meeting agenda.', ko: '회의 안건을 확인하세요.' },
+      },
+    ],
+  };
+
+  // (1) V001 전부 면제 + V002 일부 면제 -> 홈·세션 시작 모두 V001을 건너뛰고 V002의 남은 단어만 출제한다.
+  {
+    const h = await createTestHarness({
+      content: { lessons: base.lessons, vocabPacks: [packV1, packV2] },
+    });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch([
+      ...Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 2)',
+        )
+        .bind('user-a', 'L01-W01', '2026-12-10'),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 4, 1, NULL, 5)',
+        )
+        .bind('user-a', 'L01-W02'),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 1, 0, ?, 1)',
+        )
+        .bind('user-a', 'L01-W03', '2026-12-08'),
+      h.rawDb
+        .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 3)')
+        .bind('user-a'),
+    ]);
+
+    const writesBeforeGet = h.metrics.rowsWritten;
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(h.metrics.rowsWritten, writesBeforeGet);
+    assert.deepEqual(state.nextVocabPack, {
+      packId: 'V002',
+      stage: 2,
+      topic: '일부 면제 팩',
+      wordCount: 1,
+    });
+
+    const startRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(startRes.status, 200);
+    const started = (await startRes.json()) as AppStatePayload;
+    assert.equal(started.session?.plan.vocabPack?.packId, 'V002');
+    assert.deepEqual(started.session?.plan.vocabPack?.wordIds, ['V002-W02']);
+    assert.equal(started.completedVocabPackCount, 1);
+
+    // V001은 unit_progress에 완료 기록됐고, 기존 SRS 행은 그대로이며 V001-W* 행은 생성되지 않았다.
+    const unitRows = await h.rawDb
+      .prepare("SELECT unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab' ORDER BY unit_id ASC")
+      .bind('user-a')
+      .all<{ unit_id: string; stage: number }>();
+    assert.deepEqual(unitRows.results, [{ unit_id: 'V001', stage: 2 }]);
+
+    const wpRows = await h.rawDb
+      .prepare('SELECT word_id, stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? ORDER BY word_id ASC')
+      .bind('user-a')
+      .all<{ word_id: string; stage: number; mastered: number; next_review_day: string | null; review_count: number }>();
+    assert.deepEqual(wpRows.results, [
+      { word_id: 'L01-W01', stage: 2, mastered: 0, next_review_day: '2026-12-10', review_count: 2 },
+      { word_id: 'L01-W02', stage: 4, mastered: 1, next_review_day: null, review_count: 5 },
+      { word_id: 'L01-W03', stage: 1, mastered: 0, next_review_day: '2026-12-08', review_count: 1 },
+    ]);
+  }
+
+  // (2) 남은 팩이 전부 면제되고 복습도 없을 때: revision 충돌 시 409이고 unit_progress 미기록, 정상 요청 시 unit_progress 기록 후 session: null.
+  {
+    const h = await createTestHarness({
+      content: { lessons: base.lessons, vocabPacks: [packV1] },
+    });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch([
+      ...Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 2)',
+        )
+        .bind('user-a', 'L01-W01', '2026-12-10'),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 4, 1, NULL, 5)',
+        )
+        .bind('user-a', 'L01-W02'),
+      h.rawDb
+        .prepare('INSERT INTO user_sync (user_id, revision) VALUES (?, 5)')
+        .bind('user-a'),
+    ]);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.nextVocabPack, null);
+
+    // revision 충돌 시 409를 반환하고 unit_progress를 쓰지 않는다.
+    const racedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ?')
+          .bind('user-a')
+          .run();
+      }
+    });
+    const conflictRes = await h.request('/api/session', { method: 'POST', customDb: racedDb });
+    assert.equal(conflictRes.status, 409);
+    const unitsAfterConflict = await h.rawDb
+      .prepare("SELECT unit_id FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+      .bind('user-a')
+      .all<{ unit_id: string }>();
+    assert.deepEqual(unitsAfterConflict.results, []);
+
+    // 정상 요청 시 V001을 unit_progress 완료로 기록하고 빈 세션을 만들지 않는다.
+    const okRes = await h.request('/api/session', { method: 'POST' });
+    assert.equal(okRes.status, 200);
+    const okBody = (await okRes.json()) as AppStatePayload;
+    assert.equal(okBody.session, null);
+    assert.equal(okBody.nextVocabPack, null);
+    assert.equal(okBody.completedVocabPackCount, 1);
+
+    const unitsAfterOk = await h.rawDb
+      .prepare("SELECT unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+      .bind('user-a')
+      .all<{ unit_id: string; stage: number }>();
+    assert.deepEqual(unitsAfterOk.results, [{ unit_id: 'V001', stage: 2 }]);
+  }
+});
+
+test('Phase 2b 리뷰 3: 단어 팩은 마무리 도중 만료되면 완료되지 않아 같은 팩이 다시 출제되고, 기존 1~20강 완료 시점은 유지된다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 1, 'approved');
+  const v002 = makeVocabPackFixture('V002', 2, 1, 'approved');
+  const content: ContentData = {
+    lessons: base.lessons,
+    vocabPacks: [
+      { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+      { packId: v002.packId, stage: v002.stage, topic: v002.topic, words: v002.words as unknown as Word[] },
+    ],
+  };
+
+  // (1) 단어 팩: 1차 오답 후 마무리 전에 만료 -> unit_progress 미기록, 다음 날 V001이 다시 출제됨
+  {
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch(
+      Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+    );
+
+    const start1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    const sess1 = start1.session!;
+    assert.equal(sess1.plan.vocabPack?.packId, 'V001');
+    const q1 = sess1.plan.steps.find(isQuestion)!;
+
+    const wrongRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: sess1.sessionId,
+        slot: q1.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q1, false),
+      }),
+    });
+    assert.equal(wrongRes.status, 200);
+    const wrongBody = (await wrongRes.json()) as AnswerResponsePayload;
+    assert.equal(wrongBody.session.status, 'active');
+    assert.equal(wrongBody.session.lessonCompletedAt, null);
+
+    // 다음 날 자정 + 6시간 이상 경과해 세션 만료
+    h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
+    const unitRows = await h.rawDb
+      .prepare("SELECT unit_id FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab'")
+      .bind('user-a')
+      .all<{ unit_id: string }>();
+    assert.deepEqual(unitRows.results, []);
+
+    const start2 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(start2.session?.plan.vocabPack?.packId, 'V001');
+    assert.notEqual(start2.session?.sessionId, sess1.sessionId);
+  }
+
+  // (2) 기존 1~20강: 마지막 문장 1차 오답으로 마무리가 남아 있어도 lesson_progress는 기존처럼 라운드 0 종료 시점에 기록된다.
+  {
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    let sess = started.session!;
+    const round0Questions = sess.plan.steps.filter(isQuestion);
+    for (let i = 0; i < round0Questions.length; i++) {
+      const q = round0Questions[i];
+      const isLast = i === round0Questions.length - 1;
+      // 마지막 문항은 확실한 오답을 보낸다(2타일 문장은 shuffleTiles가 오답 순서를 보장하므로 q.tiles 그대로 제출).
+      const response = isLast
+        ? q.kind === 'sentence'
+          ? q.tiles.map((tile) => tile.id)
+          : responseForQuestion(q, false)
+        : responseForQuestion(q, true);
+      const res = await h.request('/api/answer', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: sess.sessionId,
+          slot: q.slot,
+          answerId: crypto.randomUUID(),
+          response,
+        }),
+      });
+      assert.equal(res.status, 200);
+      const ansBody = (await res.json()) as AnswerResponsePayload;
+      assert.equal(ansBody.correct, !isLast);
+      sess = ansBody.session;
+    }
+    assert.equal(sess.status, 'active');
+    assert(sess.lessonCompletedAt !== null);
+    const lessonRow = await h.rawDb
+      .prepare('SELECT lesson_number FROM lesson_progress WHERE user_id = ?')
+      .bind('user-a')
+      .all<{ lesson_number: number }>();
+    assert.deepEqual(lessonRow.results, [{ lesson_number: 1 }]);
+  }
+});
+
+test('Phase 2b 리뷰 4: 마지막 답 커밋 직후 추가 조회 실패 및 삭제 경합에서도 500 없이 일관된 완료 응답을 반환한다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 1, 'approved');
+  const packV2: VocabPack = {
+    packId: 'V002',
+    stage: 2,
+    topic: '면제 단어 포함 다음 팩',
+    words: [
+      {
+        id: 'V002-W01',
+        english: 'l1word1',
+        partOfSpeech: '명사',
+        meaning: '1강 뜻 1',
+        legacyWordId: 'L01-W01',
+        collocation: 'use l1word1',
+        example: { en: 'We used l1word1 today.', ko: '오늘 사용했다.' },
+      },
+      {
+        id: 'V002-W02',
+        english: 'deadline',
+        partOfSpeech: '명사',
+        meaning: '마감일',
+        legacyWordId: null,
+        collocation: 'meet a deadline',
+        example: { en: 'We will meet the deadline tomorrow.', ko: '내일 마감일을 지킬 것이다.' },
+      },
+    ],
+  };
+  const content: ContentData = {
+    lessons: base.lessons,
+    vocabPacks: [
+      { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+      packV2,
+    ],
+  };
+
+  async function setupReadyV1Session(h: Awaited<ReturnType<typeof createTestHarness>>) {
+    await h.rawDb.batch([
+      ...Array.from({ length: 20 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 2, 0, ?, 2)',
+        )
+        .bind('user-a', 'L01-W01', '2026-12-10'),
+    ]);
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    return started.session!;
+  }
+
+  // (1) 커밋 배치 이후 어떤 DB 조회가 호출되더라도 실패하도록 주입 -> 추가 조회 자체가 없으므로 200 성공
+  {
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+    const sess = await setupReadyV1Session(h);
+    const q = sess.plan.steps.find(isQuestion)!;
+
+    let rawBatchCount = 0;
+    let rawCommitDone = false;
+    const strictPostCommitDb: D1Database = {
+      prepare(sql: string) {
+        if (rawCommitDone) {
+          throw new Error('post-commit read failure');
+        }
+        return h.rawDb.prepare(sql);
+      },
+      async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+        if (rawCommitDone) {
+          throw new Error('post-commit batch failure');
+        }
+        rawBatchCount++;
+        const res = await h.rawDb.batch<T>(statements);
+        if (rawBatchCount === 2) {
+          rawCommitDone = true;
+        }
+        return res;
+      },
+      exec(sql: string) {
+        if (rawCommitDone) throw new Error('post-commit exec failure');
+        return h.rawDb.exec(sql);
+      },
+    };
+
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: strictPostCommitDb,
+      body: JSON.stringify({
+        sessionId: sess.sessionId,
+        slot: q.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    assert.equal(rawBatchCount, 2);
+    const body = (await ansRes.json()) as AnswerResponsePayload;
+    assert.equal(body.session.status, 'completed');
+    assert.equal(body.completedState?.completedVocabPackCount, 1);
+    assert.deepEqual(body.completedState?.nextVocabPack, {
+      packId: 'V002',
+      stage: 2,
+      topic: '면제 단어 포함 다음 팩',
+      wordCount: 1,
+    });
+  }
+
+  // (2) 커밋 배치 직후 동시 삭제가 모든 테이블을 지워도 완료 응답 스냅샷과 면제 단어 수가 일관된다.
+  {
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+    const sess = await setupReadyV1Session(h);
+    const q = sess.plan.steps.find(isQuestion)!;
+
+    let batchCount = 0;
+    const deleteAfterCommitDb: D1Database = {
+      prepare: (sql) => h.rawDb.prepare(sql),
+      exec: (sql) => h.rawDb.exec(sql),
+      async batch<T = Record<string, unknown>>(statements: D1PreparedStatement[]) {
+        batchCount++;
+        const res = await h.rawDb.batch<T>(statements);
+        if (batchCount === 2) {
+          // 커밋 직후 다른 요청이 계정의 모든 기록을 삭제하는 경합 재현
+          await h.rawDb.batch([
+            h.rawDb.prepare('DELETE FROM answers WHERE user_id = ?').bind('user-a'),
+            h.rawDb.prepare('DELETE FROM sessions WHERE user_id = ?').bind('user-a'),
+            h.rawDb.prepare('DELETE FROM unit_progress WHERE user_id = ?').bind('user-a'),
+            h.rawDb.prepare('DELETE FROM word_progress WHERE user_id = ?').bind('user-a'),
+            h.rawDb.prepare('DELETE FROM lesson_progress WHERE user_id = ?').bind('user-a'),
+          ]);
+        }
+        return res;
+      },
+    };
+
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: deleteAfterCommitDb,
+      body: JSON.stringify({
+        sessionId: sess.sessionId,
+        slot: q.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    const body = (await ansRes.json()) as AnswerResponsePayload;
+    assert.equal(body.session.status, 'completed');
+    assert.equal(body.completedState?.completedLessonCount, 20);
+    assert.equal(body.completedState?.completedVocabPackCount, 1);
+    assert.deepEqual(body.completedState?.nextVocabPack, {
+      packId: 'V002',
+      stage: 2,
+      topic: '면제 단어 포함 다음 팩',
+      wordCount: 1,
+    });
+  }
+});
+
+test('Phase 2b 리뷰 5: 공개된 강의가 19개뿐이거나 1~20강 중 미완료가 있으면 홈과 세션 시작 모두 단어 팩을 열지 않는다', async (t) => {
+  const v001 = makeVocabPackFixture('V001', 2, 5, 'approved');
+  const vocabPacks: VocabPack[] = [
+    { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+  ];
+
+  // (1) 공개된 강의가 1~19강뿐이고 사용자가 1~19강을 마쳐도 20강 미완료이므로 단어 팩이 열리지 않는다.
+  {
+    const base19 = makeContent(19);
+    const h = await createTestHarness({
+      content: { lessons: base19.lessons, vocabPacks },
+    });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch(
+      Array.from({ length: 19 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+    );
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.completedLessonCount, 19);
+    assert.equal(state.nextLesson, null);
+    assert.equal(state.nextVocabPack, null);
+    assert.equal(state.nextLessonSkippedByReviews, false);
+
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(started.session, null);
+    assert.equal(started.nextVocabPack, null);
+
+    // 복습 단어가 있어도 복습 전용 세션만 열리고 단어 팩은 포함되지 않는다.
+    await h.rawDb
+      .prepare(
+        'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+      )
+      .bind('user-a', 'L01-W01', '2026-12-01')
+      .run();
+    const reviewStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert(reviewStart.session);
+    assert.equal(reviewStart.session.plan.lesson, null);
+    assert.equal(reviewStart.session.plan.vocabPack, null);
+    assert.equal(reviewStart.session.plan.steps.length, 1);
+    assert.equal(reviewStart.session.plan.steps[0].kind, 'review');
+  }
+
+  // (2) 1~19강 + 21강(총 20행이지만 20강 누락)일 때도 팩을 열지 않고 20강을 진행한다.
+  {
+    const base20 = makeContent(20);
+    const h = await createTestHarness({
+      content: { lessons: base20.lessons, vocabPacks },
+    });
+    t.after(() => h.dispose());
+
+    await h.rawDb.batch([
+      ...Array.from({ length: 19 }, (_, i) =>
+        h.rawDb
+          .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+          .bind('user-a', i + 1, 1000 + i),
+      ),
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', 21, 2000),
+    ]);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.nextLesson?.number, 20);
+    assert.equal(state.nextVocabPack, null);
+
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(started.session?.plan.lesson?.number, 20);
+    assert.equal(started.session?.plan.vocabPack, null);
+  }
+});
+
+test('Phase 2b 리뷰 7: 1~20강 세션은 승인된 단어 팩이 있어도 팩 단어를 오답 후보로 쓰지 않고 같은 난수에서 f1fb654와 같은 계획을 만든다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 20, 'approved');
+  const v002 = makeVocabPackFixture('V002', 3, 20, 'approved');
+  const vocabPacks: VocabPack[] = [
+    { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+    { packId: v002.packId, stage: v002.stage, topic: v002.topic, words: v002.words as unknown as Word[] },
+  ];
+
+  async function startLesson2WithScarceReview(content: ContentData) {
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+    // 1강만 완료하고 복습·학습 이력 단어가 1개뿐이어서 reviewWordOptions가 allWords 폴백을 반드시 타는 상황
+    await h.rawDb.batch([
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', 1, 1000),
+      h.rawDb
+        .prepare(
+          'INSERT INTO word_progress (user_id, word_id, stage, mastered, next_review_day, review_count) VALUES (?, ?, 0, 0, ?, 0)',
+        )
+        .bind('user-a', 'L01-W01', '2026-12-01'),
+    ]);
+    const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    return started.session!;
+  }
+
+  const sessWithoutPacks = await startLesson2WithScarceReview({ lessons: base.lessons });
+  const sessWithPacks = await startLesson2WithScarceReview({ lessons: base.lessons, vocabPacks });
+
+  // 같은 난수에서 1~20강 세션의 단계·보기·마무리 재출제가 팩 유무와 무관하게 완전히 같고 f1fb654 고정 기대값과 일치한다.
+  assert.deepEqual(sessWithPacks.plan.steps, sessWithoutPacks.plan.steps);
+  assert.deepEqual(sessWithPacks.plan.retries, sessWithoutPacks.plan.retries);
+  assert.equal(sessWithPacks.plan.lesson?.number, 2);
+  assert.equal(sessWithPacks.plan.vocabPack, null);
+  const firstReviewStep = sessWithPacks.plan.steps[0];
+  assert.equal(firstReviewStep.kind, 'review');
+  assert.deepEqual(firstReviewStep.options, ['10강 뜻 3', '16강 뜻 2', '11강 뜻 9', '1강 뜻 1']);
+
+  // 어떤 복습·단어 문항 및 마무리 보기에도 단어 팩 단어(팩1 뜻 / 팩2 뜻)가 섞이지 않는다.
+  const packMeanings = new Set(vocabPacks.flatMap((p) => p.words.map((w) => w.meaning)));
+  const packEnglish = new Set(vocabPacks.flatMap((p) => p.words.map((w) => w.english)));
+  const allQuestions: Question[] = [
+    ...sessWithPacks.plan.steps.filter(isQuestion),
+    ...Object.values(sessWithPacks.plan.retries).flat(),
+  ];
+  for (const q of allQuestions) {
+    if (q.kind === 'review' || q.kind === 'word') {
+      for (const opt of q.options) {
+        assert.equal(packMeanings.has(opt), false, `팩 뜻이 1~20강 보기에 섞임: ${opt}`);
+        assert.equal(packEnglish.has(opt), false, `팩 영어가 1~20강 보기에 섞임: ${opt}`);
+      }
+    }
+  }
+});
+
+test('Phase 2b 2차 리뷰 2: 자정을 넘겨 단어 팩 마무리를 제출하면 새 단어의 첫 복습일이 완료일 다음 날로 계산되어 완료 당일 복습에 나오지 않는다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 1, 'approved');
+  const content: ContentData = {
+    lessons: base.lessons,
+    vocabPacks: [
+      { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+    ],
+  };
+
+  // KST 2026-12-01 23:59:00 = UTC 2026-12-01 14:59:00
+  const kst2359 = Date.UTC(2026, 11, 1, 14, 59, 0);
+  // KST 2026-12-02 00:01:00 = UTC 2026-12-01 15:01:00
+  const kst0001 = Date.UTC(2026, 11, 1, 15, 1, 0);
+  // KST 2026-12-03 09:00:00 = UTC 2026-12-03 00:00:00
+  const kstNextDay = Date.UTC(2026, 11, 3, 0, 0, 0);
+
+  const h = await createTestHarness({ content, initialNow: kst2359 });
+  t.after(() => h.dispose());
+
+  await h.rawDb.batch(
+    Array.from({ length: 20 }, (_, i) =>
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', i + 1, 1000 + i),
+    ),
+  );
+
+  const started = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+  const sess = started.session!;
+  assert.equal(sess.day, '2026-12-01');
+  assert.equal(sess.plan.vocabPack?.packId, 'V001');
+
+  // KST 23:59 첫 풀이: 오답을 제출해 마무리(라운드 1)로 진입
+  const q1 = sess.plan.steps.find(isQuestion)!;
+  const wrongRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sess.sessionId,
+      slot: q1.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(q1, false),
+    }),
+  });
+  assert.equal(wrongRes.status, 200);
+  const wrongBody = (await wrongRes.json()) as AnswerResponsePayload;
+  assert.equal(wrongBody.session.status, 'active');
+  assert.equal(wrongBody.session.lessonCompletedAt, null);
+
+  // KST 00:01 마무리 제출로 팩 완료
+  h.setNow(kst0001);
+  const retryQ = deriveSessionProgress(wrongBody.session.plan, wrongBody.session.answers).nextQuestion!;
+  const rightRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: sess.sessionId,
+      slot: retryQ.slot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(retryQ, true),
+    }),
+  });
+  assert.equal(rightRes.status, 200);
+  const rightBody = (await rightRes.json()) as AnswerResponsePayload;
+  assert.equal(rightBody.session.status, 'completed');
+  assert.equal(rightBody.completedState?.today, '2026-12-02');
+  assert.equal(rightBody.completedState?.dueReviewCount, 0);
+  assert.equal(rightBody.completedState?.totalDueReviewCount, 0);
+
+  const wpRows = await h.rawDb
+    .prepare('SELECT word_id, next_review_day FROM word_progress WHERE user_id = ? ORDER BY word_id ASC')
+    .bind('user-a')
+    .all<{ word_id: string; next_review_day: string | null }>();
+  assert.deepEqual(wpRows.results, [{ word_id: 'V001-W01', next_review_day: '2026-12-03' }]);
+
+  const stateSameDay = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(stateSameDay.today, '2026-12-02');
+  assert.equal(stateSameDay.dueReviewCount, 0);
+  assert.equal(stateSameDay.totalDueReviewCount, 0);
+  assert.equal(stateSameDay.nextReview?.day, '2026-12-03');
+
+  // 완료일 다음 날(2026-12-03)에는 정상적으로 복습 대상에 포함된다.
+  h.setNow(kstNextDay);
+  const stateNextDay = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(stateNextDay.today, '2026-12-03');
+  assert.equal(stateNextDay.dueReviewCount, 1);
+  assert.equal(stateNextDay.totalDueReviewCount, 1);
+});
+
+test('Phase 2b 2차 리뷰 3: 완료한 팩 중 일부가 공개 목록에서 빠져도 완료 이력은 유지하고 화면 완료 팩 수는 공개된 팩 ID와 일치하는 건만 센다', async (t) => {
+  const base = makeContent(20);
+  const v001 = makeVocabPackFixture('V001', 2, 1, 'approved');
+  // V001, V002를 모두 완료한 뒤 V002가 부분 승인으로 공개 목록에서 빠진 상태
+  const content: ContentData = {
+    lessons: base.lessons,
+    vocabPacks: [
+      { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+    ],
+  };
+
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  await h.rawDb.batch([
+    ...Array.from({ length: 20 }, (_, i) =>
+      h.rawDb
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind('user-a', i + 1, 1000 + i),
+    ),
+    h.rawDb
+      .prepare("INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', 'V001', 2, 2000)")
+      .bind('user-a'),
+    h.rawDb
+      .prepare("INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', 'V002', 2, 2001)")
+      .bind('user-a'),
+  ]);
+
+  const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(state.completedVocabPackCount, 1);
+  assert.equal(state.totalVocabPackCount, 1);
+
+  // DB 완료 이력은 삭제되지 않고 그대로 보존된다.
+  const unitRows = await h.rawDb
+    .prepare("SELECT unit_id FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab' ORDER BY unit_id ASC")
+    .bind('user-a')
+    .all<{ unit_id: string }>();
+  assert.deepEqual(
+    unitRows.results.map((r) => r.unit_id),
+    ['V001', 'V002'],
+  );
 });

@@ -5,6 +5,7 @@ import type {
   AppStatePayload,
   ExportRecordsPayload,
   SessionPayload,
+  SessionPlan,
   Step,
   WordQuestion,
 } from '../shared/types.ts';
@@ -175,6 +176,10 @@ export const initialClientState: ClientState = {
   pendingStartId: null,
 };
 
+export function shouldShowStudyPartOfSpeech(plan: SessionPlan): boolean {
+  return (plan.vocabPack ?? null) !== null;
+}
+
 export function stepKey(state: Pick<ActiveClientState, 'session' | 'round' | 'index'>): string {
   return `${state.session.sessionId}-${state.round}-${state.index}`;
 }
@@ -186,7 +191,7 @@ export function canStartNextLesson(
   const session = completedSession ?? appState.session;
   if (!session || session.status !== 'completed') return false;
   if (appState.session?.status === 'active') return false;
-  return appState.nextLesson !== null;
+  return appState.nextLesson !== null || (appState.nextVocabPack ?? null) !== null;
 }
 
 export function enterActiveSession(

@@ -113,6 +113,42 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
 .study { display: flex; flex-direction: column; }
 .interaction { margin-top: 1.125rem; container-type: inline-size; }
 .meaning { font-size: clamp(1.1rem, 3.5vw, 1.6rem); overflow-wrap: anywhere; }
+.word-pos {
+  display: inline-block;
+  margin-right: .45rem;
+  padding: .1rem .45rem;
+  border-radius: .375rem;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.word-extra {
+  margin-top: .75rem;
+  padding: .75rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .625rem;
+  background: #f8faff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.word-extra-label {
+  display: inline-block;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 700;
+  margin-right: .35rem;
+}
+.word-collocation { font-size: .95rem; }
+.word-collocation strong { font-weight: 700; color: var(--ink); }
+.word-example { margin-top: .5rem; }
+.word-collocation + .word-example {
+  padding-top: .5rem;
+  border-top: 1px solid var(--line);
+}
+.word-example-en { font-size: .95rem; color: var(--ink); }
+.word-example-ko { font-size: .9rem; color: var(--muted); margin-top: .2rem; }
 .options { display: grid; gap: .625rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (max-width: 17em) {
   .options { grid-template-columns: minmax(0, 1fr); }

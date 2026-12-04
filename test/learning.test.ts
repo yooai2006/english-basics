@@ -10,8 +10,10 @@ import {
   deriveSessionProgress,
   groupWords,
   isQuestion,
+  parseSessionPlan,
   questionItemId,
   reviewWordOptions,
+  serializeSessionPlan,
   shuffleTiles,
   stepProgress,
   summarizeSession,
@@ -25,6 +27,7 @@ import type {
   SavedAnswer,
   Sentence,
   SessionPayload,
+  VocabPack,
   Word,
 } from '../shared/types.ts';
 import {
@@ -572,4 +575,244 @@ test('canFillReviewOptionsFromDueWords는 정규화 빈도 한 번 집계로 3�
     canFillReviewOptionsFromDueWords([{ word: partialCollision[2] }], partialCollision),
     false,
   );
+  // 7 distinct words -> fast path (>= 7 mutually disjoint pairs) -> true.
+  const seven = [
+    ...five,
+    mk('w6', 'f', '6'),
+    mk('w7', 'g', '7'),
+  ];
+  assert.equal(
+    canFillReviewOptionsFromDueWords([{ word: seven[0] }], seven),
+    true,
+  );
+
+  // 7 words with heavy collisions (only 2 disjoint pairs) -> falls back and returns false.
+  const collidingSeven = [
+    mk('c1', 'run', '달리다'),
+    mk('c2', 'run', '운영하다'),
+    mk('c3', 'run', '흐르다'),
+    mk('c4', 'run', '작동하다'),
+    mk('c5', 'run', '출마하다'),
+    mk('c6', 'pen', '펜'),
+    mk('c7', 'pen', '우리'),
+  ];
+  assert.equal(
+    canFillReviewOptionsFromDueWords([{ word: collidingSeven[0] }], collidingSeven),
+    false,
+  );
+});
+
+test('Phase 2b: 단어 팩 세션은 복습→새 단어(5개씩, 문장 배열 없음)→마무리로 구성되고, 오답 보기와 plan_json v1/v2 호환을 지킨다', () => {
+  const packWords: Word[] = Array.from({ length: 20 }, (_, i) => ({
+    id: `V001-W${String(i + 1).padStart(2, '0')}`,
+    english: `schedule${i + 1}`,
+    partOfSpeech: '명사',
+    meaning: `일정 ${i + 1}`,
+    collocation: `on schedule${i + 1}`,
+    example: {
+      en: `The team met on schedule${i + 1}.`,
+      ko: `팀은 일정 ${i + 1}대로 만났다.`,
+    },
+  }));
+  const pack: VocabPack = {
+    packId: 'V001',
+    stage: 2,
+    topic: '일정과 회의 기초',
+    words: packWords,
+  };
+  const reviewWord: Word = {
+    id: 'L01-W01',
+    english: 'student',
+    partOfSpeech: '명사',
+    meaning: '학생',
+  };
+
+  const plan = buildSessionPlan({
+    reviews: [
+      {
+        progress: {
+          wordId: reviewWord.id,
+          stage: 0,
+          mastered: false,
+          nextReviewDay: '2026-12-01',
+          reviewCount: 0,
+        },
+        word: reviewWord,
+      },
+    ],
+    lesson: null,
+    vocabPack: pack,
+    pools: {
+      dueWords: [reviewWord],
+      learnedWords: [],
+      allWords: [reviewWord, ...packWords],
+    },
+    random: () => 0.25,
+  });
+
+  assert.equal(plan.planVersion, 2);
+  assert.equal(plan.lesson, null);
+  assert.deepEqual(plan.vocabPack, {
+    packId: 'V001',
+    stage: 2,
+    topic: '일정과 회의 기초',
+    wordIds: packWords.map((w) => w.id),
+  });
+  // 1 review + 20 study + 20 word = 41 steps, 문장 배열·문장 형태 없음
+  assert.equal(plan.steps.length, 41);
+  assert.equal(plan.steps[0].kind, 'review');
+  assert.equal(plan.steps.some((s) => s.kind === 'sentence' || s.kind === 'pattern'), false);
+  assert.equal(plan.steps.filter((s) => s.kind === 'study').length, 20);
+  assert.equal(plan.steps.filter((s) => s.kind === 'word').length, 20);
+
+  // 2개뿐인 소규모 팩에서도 기존 단어 풀에서 오답 보기를 채워 4지선다를 보장한다
+  const tinyPack: VocabPack = {
+    packId: 'V002',
+    stage: 2,
+    topic: '소규모 팩',
+    words: packWords.slice(0, 2),
+  };
+  const tinyPlan = buildSessionPlan({
+    reviews: [],
+    lesson: null,
+    vocabPack: tinyPack,
+    pools: { dueWords: [], learnedWords: [], allWords: [...words, ...tinyPack.words] },
+    random: () => 0.3,
+  });
+  const tinyWordQuestions = tinyPlan.steps.filter((s) => s.kind === 'word');
+  assert.equal(tinyWordQuestions.length, 2);
+  for (const q of tinyWordQuestions) {
+    assert.equal(q.options.length, 4);
+    assert.equal(new Set(q.options).size, 4);
+    assert.equal(q.options.includes(q.word.meaning), true);
+  }
+
+  // plan_json v2 직렬화·역직렬화는 무손실이며 단어를 사전으로 중복 제거한다
+  const serializedV2 = serializeSessionPlan(plan);
+  const rawV2 = JSON.parse(serializedV2) as { planVersion: number; words: Record<string, Word> };
+  assert.equal(rawV2.planVersion, 2);
+  assert.equal(Object.keys(rawV2.words).length, 21);
+  assert.deepEqual(parseSessionPlan(serializedV2), plan);
+
+  // 구버전 v1 plan_json(planVersion·vocabPack 필드 없음)도 그대로 복원된다
+  const legacyPlan = buildSessionPlan({
+    reviews: [],
+    lesson: sample,
+    pools: { dueWords: [], learnedWords: [], allWords: sample.words },
+    random: constant,
+  });
+  const legacyV1Json = JSON.stringify({
+    lesson: legacyPlan.lesson,
+    steps: legacyPlan.steps,
+    retries: legacyPlan.retries,
+  });
+  const parsedV1 = parseSessionPlan(legacyV1Json);
+  assert.equal(parsedV1.planVersion, 1);
+  assert.equal(parsedV1.vocabPack, null);
+  assert.deepEqual(parsedV1.lesson, legacyPlan.lesson);
+  assert.deepEqual(parsedV1.steps, legacyPlan.steps);
+  assert.deepEqual(parsedV1.retries, legacyPlan.retries);
+});
+
+test('Phase 2b 리뷰 7: 기존 1~20강 단어 문제는 팩 단어 풀을 오답 후보로 쓰지 않고 f1fb654 고정 기대값과 같은 보기를 만든다', async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const validated = validateLessons(await loadLessons(root));
+  assert.deepEqual(validated.errors, []);
+  const lessons: Lesson[] = (validated.lessons as unknown as { lesson: Lesson }[]).map(({ lesson }) => ({
+    number: lesson.number,
+    title: lesson.title,
+    words: lesson.words,
+    patterns: lesson.patterns,
+    sentences: lesson.sentences,
+    explanations: lesson.explanations,
+  }));
+  const lesson1 = lessons.find((l) => l.number === 1)!;
+  const lesson2 = lessons.find((l) => l.number === 2)!;
+  const lessonWords = lessons.flatMap((l) => l.words);
+  const packWords: Word[] = Array.from({ length: 20 }, (_, i) => ({
+    id: `V001-W${String(i + 1).padStart(2, '0')}`,
+    english: `packonly${i + 1}`,
+    partOfSpeech: '명사',
+    meaning: `팩전용뜻${i + 1}`,
+  }));
+
+  function makePrng(initialSeed = 42) {
+    let seed = initialSeed;
+    return () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+
+  // 1) lesson 1 plan (without pack words in pool vs with pack words passed to pools.allWords):
+  //    lesson word questions must never draw distractors from pools.allWords.
+  const planWithoutPackPool = buildSessionPlan({
+    reviews: [],
+    lesson: lesson1,
+    pools: { dueWords: [], learnedWords: [], allWords: lessonWords },
+    random: makePrng(42),
+  });
+  const planWithPackPool = buildSessionPlan({
+    reviews: [],
+    lesson: lesson1,
+    pools: { dueWords: [], learnedWords: [], allWords: [...lessonWords, ...packWords] },
+    random: makePrng(42),
+  });
+  assert.deepEqual(planWithPackPool.steps, planWithoutPackPool.steps);
+  assert.deepEqual(planWithPackPool.retries, planWithoutPackPool.retries);
+
+  // 2) lesson 2 with 1 due review word (forces fallback to pools.allWords):
+  //    lesson-only pool produces deterministic f1fb654-identical options with zero pack words.
+  const reviewWord = lesson1.words[0];
+  const lesson2Plan = buildSessionPlan({
+    reviews: [
+      {
+        progress: {
+          wordId: reviewWord.id,
+          stage: 0,
+          mastered: false,
+          nextReviewDay: '2026-12-02',
+          reviewCount: 0,
+        },
+        word: reviewWord,
+      },
+    ],
+    lesson: lesson2,
+    pools: { dueWords: [reviewWord], learnedWords: [reviewWord], allWords: lessonWords },
+    random: makePrng(42),
+  });
+  const firstStep = lesson2Plan.steps[0];
+  assert.equal(firstStep.kind, 'review');
+  assert.equal(firstStep.options.length, 4);
+  assert.equal(firstStep.options.includes(reviewWord.meaning), true);
+  assert.equal(
+    firstStep.options.some((opt) => opt.startsWith('팩전용뜻')),
+    false,
+  );
+  // Fixed golden expectation for constant random=0.25 with lesson-only 300-word pool (f1fb654 identical).
+  const fixedPlan = buildSessionPlan({
+    reviews: [
+      {
+        progress: {
+          wordId: reviewWord.id,
+          stage: 0,
+          mastered: false,
+          nextReviewDay: '2026-12-02',
+          reviewCount: 0,
+        },
+        word: reviewWord,
+      },
+    ],
+    lesson: lesson2,
+    pools: { dueWords: [reviewWord], learnedWords: [reviewWord], allWords: lessonWords },
+    random: () => 0.25,
+  });
+  const fixedReview = fixedPlan.steps[0];
+  assert.equal(fixedReview.kind, 'review');
+  assert.deepEqual(fixedReview.options, [
+    lessonWords[298].meaning,
+    lessonWords[74].meaning,
+    lessonWords[0].meaning,
+    lessonWords[75].meaning,
+  ]);
 });

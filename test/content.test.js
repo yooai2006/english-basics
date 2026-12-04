@@ -733,9 +733,10 @@ test('Phase 1b 내보내기: 경량 Worker 색인과 정적 청크로 분할하�
   assert.equal(legacy.lessons.length, 1);
   assert.equal(legacy.lessons[0].number, 1);
 
-  // 2) dist/worker-index.json은 승인 항목의 정답 인덱스만 경량 보관
+  // 2) dist/worker-index.json은 승인 항목의 정답 인덱스만 경량 보관(부분 승인 단어 팩 V001은 통째로 제외)
   const workerIndex = JSON.parse(await readFile(join(root, 'dist', 'worker-index.json'), 'utf8'));
-  assert.deepEqual(workerIndex.vocab[0].words.map(({ id }) => id), ['V001-W01']);
+  assert.equal(workerIndex.vocab.length, 0);
+  assert.match(exp.stdout, /vocab\/V001\.json · 승인 대기 단어로 팩 전체를 제외합니다/);
   assert.equal(workerIndex.grammar[0].questions[0].answerIndex, 0);
   assert.equal(workerIndex.grammar[0].questions[1].answerIndex, 1);
   assert.equal(workerIndex.reading.part6[0].questions.length, 4);
@@ -765,9 +766,8 @@ test('Phase 1b 내보내기: 경량 Worker 색인과 정적 청크로 분할하�
     assert.deepEqual(leaks, [], chunkPath + '에 금지 키 누출: ' + leaks.join(', '));
   }
 
-  // 정적 청크에 화면용 본문(보기·해설·지문·대본)은 포함되고 미승인 항목은 제외됨
-  const vocabChunk = JSON.parse(await readFile(join(root, 'build', 'content', 'vocab', 'stage2.json'), 'utf8'));
-  assert.deepEqual(vocabChunk.packs[0].words.map(({ id }) => id), ['V001-W01']);
+  // 정적 청크에 화면용 본문(보기·해설·지문·대본)은 포함되고 미승인·부분 승인 세트는 제외됨
+  await assert.rejects(stat(join(root, 'build', 'content', 'vocab', 'stage2.json')), { code: 'ENOENT' });
   const grammarChunk = JSON.parse(await readFile(join(root, 'build', 'content', 'grammar', 'stage2.json'), 'utf8'));
   assert.equal(grammarChunk.units[0].questions[0].options.length, 4);
   assert.ok(grammarChunk.units[0].questions[0].explanation);
@@ -817,5 +817,215 @@ test('Phase 1b 실패: 모의고사 section/part 불일치·Part 5 빈칸 오류
   await assert.rejects(stat(join(root, 'dist', 'worker-index.json')), { code: 'ENOENT' });
   await assert.rejects(stat(join(root, 'dist', 'content-chunks')), { code: 'ENOENT' });
   await assert.rejects(stat(join(root, 'build', 'content')), { code: 'ENOENT' });
+});
+
+test('Phase 2b: 승인된 단어 팩만 packId 순으로 Worker 색인에 들어가고 품사·collocation·example을 포함하며 미승인 팩은 제외한다', async (t) => {
+  const root = await workspace(t, makeLesson(1, 'approved'));
+  const privDir = await copyPrivateFixture(t);
+
+  // V002: 모든 단어가 미승인(draft/reviewed) -> Worker 색인과 정적 청크에서 통째로 제외
+  const v002 = {
+    packId: 'V002',
+    stage: 2,
+    topic: '미승인 가짜 단어 팩',
+    license: 'CC-BY-SA-4.0',
+    sources: [
+      { id: 'V002-R-01', title: '가짜 출처', url: 'https://example.test/v002', checkedOn: '2026-12-03' },
+    ],
+    words: [
+      {
+        id: 'V002-W01',
+        english: 'budget',
+        partOfSpeech: '명사',
+        meaning: '예산',
+        sourceList: 'NGSL',
+        sourceRank: 50,
+        legacyWordId: null,
+        collocation: 'annual budget',
+        example: { en: 'We reviewed the annual budget today.', ko: '우리는 오늘 연간 예산을 검토했다.' },
+        audioKey: 'vocab/V002-W01.mp3',
+        status: 'draft',
+      },
+      {
+        id: 'V002-W02',
+        english: 'contract',
+        partOfSpeech: '명사',
+        meaning: '계약서',
+        sourceList: 'TSL',
+        sourceRank: 60,
+        legacyWordId: null,
+        collocation: 'sign a contract',
+        example: { en: 'They signed a contract this morning.', ko: '그들은 오늘 아침 계약서에 서명했다.' },
+        audioKey: 'vocab/V002-W02.mp3',
+        status: 'reviewed',
+        reviewMode: 'auto',
+        review: {
+          draftModel: 'dummy-draft-model',
+          reviewModel: 'auto-check',
+          reviewedOn: '2026-12-03',
+          sourceIds: ['V002-R-01'],
+          changes: [],
+          sha256: '',
+        },
+      },
+    ],
+  };
+  refreshPrivateItems(v002);
+
+  // V003: 승인된 단어 팩 -> V001 다음에 packId 순으로 들어가고 품사·collocation·example을 포함
+  const v003 = {
+    packId: 'V003',
+    stage: 3,
+    topic: '일정과 보고',
+    license: 'CC-BY-SA-4.0',
+    sources: [
+      { id: 'V003-R-01', title: '가짜 출처', url: 'https://example.test/v003', checkedOn: '2026-12-03' },
+    ],
+    words: [
+      {
+        id: 'V003-W01',
+        english: 'agenda',
+        partOfSpeech: '명사',
+        meaning: '안건, 의제',
+        sourceList: 'TSL',
+        sourceRank: 70,
+        legacyWordId: null,
+        collocation: 'meeting agenda',
+        example: { en: 'Please read the meeting agenda carefully.', ko: '회의 안건을 주의 깊게 읽어 주세요.' },
+        audioKey: 'vocab/V003-W01.mp3',
+        status: 'approved',
+        reviewMode: 'sample-sol',
+        review: {
+          draftModel: 'dummy-draft-model',
+          reviewModel: 'dummy-review-model',
+          reviewedOn: '2026-12-03',
+          sourceIds: ['V003-R-01'],
+          changes: [],
+          sha256: '',
+        },
+      },
+    ],
+  };
+  refreshPrivateItems(v003);
+
+  await writeFile(join(privDir, 'vocab', 'V002.json'), JSON.stringify(v002, null, 2));
+  await writeFile(join(privDir, 'vocab', 'V003.json'), JSON.stringify(v003, null, 2));
+
+  const exp = runWithEnv(root, { EB_CONTENT_DIR: privDir }, 'export');
+  assert.equal(exp.status, 0, exp.stderr);
+  assert.match(exp.stdout, /vocab\/V002\.json · 승인된 단어가 없어 제외합니다/);
+
+  const workerIndex = JSON.parse(await readFile(join(root, 'dist', 'worker-index.json'), 'utf8'));
+  assert.deepEqual(workerIndex.vocab.map((p) => p.packId), ['V001', 'V003']);
+  assert.equal(workerIndex.vocab[0].words[0].partOfSpeech, '명사');
+  assert.equal(workerIndex.vocab[0].words[0].collocation, 'new student');
+  assert.deepEqual(workerIndex.vocab[0].words[0].example, {
+    en: 'The dummy student reads a short note.',
+    ko: '가짜 예시 학생이 짧은 메모를 읽는다.',
+  });
+  assert.equal(workerIndex.vocab[1].stage, 3);
+  assert.equal(workerIndex.vocab[1].words[0].collocation, 'meeting agenda');
+
+  // 정적 청크에도 V002는 없고 V001(stage2), V003(stage3)만 있음
+  const stage2Chunk = JSON.parse(await readFile(join(root, 'build', 'content', 'vocab', 'stage2.json'), 'utf8'));
+  assert.deepEqual(stage2Chunk.packs.map((p) => p.packId), ['V001']);
+  const stage3Chunk = JSON.parse(await readFile(join(root, 'build', 'content', 'vocab', 'stage3.json'), 'utf8'));
+  assert.deepEqual(stage3Chunk.packs.map((p) => p.packId), ['V003']);
+});
+
+test('Phase 2b 리뷰 1: 일부 단어만 승인된 팩은 check에서 경고를 표시하고 export에서 통째로 제외한다', async (t) => {
+  const root = await workspace(t, makeLesson(1, 'approved'));
+  const privDir = await copyPrivateFixture(t);
+
+  // V001: 2개 중 1개만 approved (부분 승인) -> check 경고 + export 통째로 제외
+  const v001Path = join(privDir, 'vocab', 'V001.json');
+  const v001 = JSON.parse(await readFile(v001Path, 'utf8'));
+  v001.words[1].status = 'reviewed';
+  refreshPrivateItems(v001);
+  await writeFile(v001Path, JSON.stringify(v001, null, 2));
+
+  // V002: 전부 draft (미승인 팩) -> check 부분 승인 경고 없음 + export 제외
+  const v002 = {
+    packId: 'V002',
+    stage: 2,
+    topic: '전부 미승인 팩',
+    license: 'CC-BY-SA-4.0',
+    sources: [
+      { id: 'V002-R-01', title: '가짜 출처', url: 'https://example.test/v002', checkedOn: '2026-12-03' },
+    ],
+    words: [
+      {
+        id: 'V002-W01',
+        english: 'budget',
+        partOfSpeech: '명사',
+        meaning: '예산',
+        sourceList: 'NGSL',
+        sourceRank: 50,
+        legacyWordId: null,
+        collocation: 'annual budget',
+        example: { en: 'We reviewed the annual budget today.', ko: '우리는 오늘 연간 예산을 검토했다.' },
+        audioKey: 'vocab/V002-W01.mp3',
+        status: 'draft',
+      },
+    ],
+  };
+
+  // V003: 모든 단어가 approved -> 경고 없이 정상 내보내기
+  const v003 = {
+    packId: 'V003',
+    stage: 3,
+    topic: '전부 승인 팩',
+    license: 'CC-BY-SA-4.0',
+    sources: [
+      { id: 'V003-R-01', title: '가짜 출처', url: 'https://example.test/v003', checkedOn: '2026-12-03' },
+    ],
+    words: [
+      {
+        id: 'V003-W01',
+        english: 'agenda',
+        partOfSpeech: '명사',
+        meaning: '안건, 의제',
+        sourceList: 'TSL',
+        sourceRank: 70,
+        legacyWordId: null,
+        collocation: 'meeting agenda',
+        example: { en: 'Please read the meeting agenda carefully.', ko: '회의 안건을 주의 깊게 읽어 주세요.' },
+        audioKey: 'vocab/V003-W01.mp3',
+        status: 'approved',
+        reviewMode: 'auto',
+        review: {
+          draftModel: 'dummy-draft-model',
+          reviewModel: 'auto-check',
+          reviewedOn: '2026-12-03',
+          sourceIds: ['V003-R-01'],
+          changes: [],
+          sha256: '',
+        },
+      },
+    ],
+  };
+  refreshPrivateItems(v003);
+
+  await writeFile(join(privDir, 'vocab', 'V002.json'), JSON.stringify(v002, null, 2));
+  await writeFile(join(privDir, 'vocab', 'V003.json'), JSON.stringify(v003, null, 2));
+
+  // check는 오류 없이 통과하되 부분 승인 팩 V001에 경고를 표시한다.
+  const chk = runWithEnv(root, { EB_CONTENT_DIR: privDir }, 'check');
+  assert.equal(chk.status, 0, chk.stderr);
+  assert.match(chk.stderr, /경고: vocab\/V001\.json · \(부분 승인\) · 승인된 단어 1\/2개만 있어 내보내기에서 팩 전체가 제외됩니다\. V001-W02\(reviewed\)/);
+  assert.doesNotMatch(chk.stderr, /V002\.json · \(부분 승인\)/);
+  assert.doesNotMatch(chk.stderr, /V003\.json · \(부분 승인\)/);
+
+  // export는 V001(부분 승인)과 V002(미승인)를 모두 제외하고 전부 승인된 V003만 내보낸다.
+  const exp = runWithEnv(root, { EB_CONTENT_DIR: privDir }, 'export');
+  assert.equal(exp.status, 0, exp.stderr);
+  assert.match(exp.stdout, /vocab\/V001\.json · 승인 대기 단어로 팩 전체를 제외합니다\. V001-W02\(reviewed\)/);
+  assert.match(exp.stdout, /vocab\/V002\.json · 승인된 단어가 없어 제외합니다/);
+
+  const workerIndex = JSON.parse(await readFile(join(root, 'dist', 'worker-index.json'), 'utf8'));
+  assert.deepEqual(workerIndex.vocab.map((p) => p.packId), ['V003']);
+  await assert.rejects(stat(join(root, 'build', 'content', 'vocab', 'stage2.json')), { code: 'ENOENT' });
+  const stage3Chunk = JSON.parse(await readFile(join(root, 'build', 'content', 'vocab', 'stage3.json'), 'utf8'));
+  assert.deepEqual(stage3Chunk.packs.map((p) => p.packId), ['V003']);
 });
 

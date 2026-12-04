@@ -1,4 +1,17 @@
 import rawContent from '../dist/content.json' with { type: 'json' };
-import type { ContentData } from '../shared/types.ts';
+import rawWorkerIndex from '../dist/worker-index.json' with { type: 'json' };
+import type { ContentData, VocabPack } from '../shared/types.ts';
 
-export const defaultContent: ContentData = rawContent;
+type WorkerIndexVocabEntry = VocabPack & { chunk?: string };
+
+const rawVocab = (rawWorkerIndex as { vocab?: WorkerIndexVocabEntry[] }).vocab ?? [];
+
+export const defaultContent: ContentData = {
+  lessons: rawContent.lessons,
+  vocabPacks: rawVocab.map(({ packId, stage, topic, words }) => ({
+    packId,
+    stage,
+    topic,
+    words,
+  })),
+};

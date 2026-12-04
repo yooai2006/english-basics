@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Dispatch, Ref, RefObject } from 'react';
 import { isQuestion, stepProgress, summarizeSession } from '../shared/learning.ts';
-import { estimateStudySeconds } from '../shared/review.ts';
+import { CORE_LESSON_COUNT, estimateStudySeconds, formatVocabPackLabel } from '../shared/review.ts';
 import type {
   ExportRecordsPayload,
   NextReviewInfo,
   Question,
   SentenceQuestion,
+  Word,
 } from '../shared/types.ts';
 import { createFetchApiClient } from './api.ts';
 import type { ApiClient } from './api.ts';
@@ -27,6 +28,7 @@ import {
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
+  shouldShowStudyPartOfSpeech,
   stepKey,
 } from './client.ts';
 import type {
@@ -52,11 +54,38 @@ function MixedText({ text }: { text: string }) {
   );
 }
 
-function formatEstimatedTime(reviewCount: number, hasLesson: boolean): string {
-  const totalSeconds = estimateStudySeconds(reviewCount, hasLesson);
+function formatEstimatedTime(
+  reviewCount: number,
+  hasLesson: boolean,
+  vocabPackWordCount: number = 0,
+): string {
+  const totalSeconds = estimateStudySeconds(reviewCount, hasLesson, vocabPackWordCount);
   if (totalSeconds <= 0) return '0분';
   if (totalSeconds < 60) return `약 ${totalSeconds}초`;
   return `약 ${Math.round(totalSeconds / 60)}분`;
+}
+
+function WordDetails({ word }: { word: Word }) {
+  if (!word.collocation && !word.example) return null;
+  return (
+    <div className="word-extra">
+      {word.collocation && (
+        <p className="word-collocation">
+          <span className="word-extra-label">자주 쓰는 표현</span>{' '}
+          <strong lang="en">{word.collocation}</strong>
+        </p>
+      )}
+      {word.example && (
+        <div className="word-example">
+          <p className="word-example-en">
+            <span className="word-extra-label">예문</span>{' '}
+            <span lang="en">{word.example.en}</span>
+          </p>
+          <p className="word-example-ko">{word.example.ko}</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function formatDuration(seconds: number | null): string {
@@ -135,10 +164,35 @@ function Home({
       : null
     : appState.nextLesson;
 
+  const activeVocabPack = activeSession
+    ? activeSession.plan.vocabPack
+      ? {
+          packId: activeSession.plan.vocabPack.packId,
+          stage: activeSession.plan.vocabPack.stage,
+          topic: activeSession.plan.vocabPack.topic,
+          wordCount: activeSession.plan.vocabPack.wordIds.length,
+        }
+      : null
+    : (appState.nextVocabPack ?? null);
+
   const hasWorkToday =
-    Boolean(activeSession) || appState.dueReviewCount > 0 || appState.nextLesson !== null;
+    Boolean(activeSession) ||
+    appState.dueReviewCount > 0 ||
+    appState.nextLesson !== null ||
+    (appState.nextVocabPack ?? null) !== null;
   const showNextLessonButton = canStartNextLesson(appState);
   const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
+  const totalVocabPackCount = appState.totalVocabPackCount ?? 0;
+  const completedVocabPackCount = appState.completedVocabPackCount ?? 0;
+  const showVocabPackProgress =
+    totalVocabPackCount > 0 &&
+    (appState.nextVocabPack != null ||
+      completedVocabPackCount > 0 ||
+      appState.completedLessonCount >= CORE_LESSON_COUNT);
+  const isVocabPhase =
+    completedSession?.plan.vocabPack != null ||
+    appState.nextVocabPack != null ||
+    completedVocabPackCount > 0;
 
   let title = '오늘의 학습';
   let eyebrow = appState.today;
@@ -149,6 +203,9 @@ function Home({
   } else if (activeLesson) {
     eyebrow = `${activeLesson.number}강`;
     title = activeLesson.title;
+  } else if (activeVocabPack) {
+    eyebrow = formatVocabPackLabel(activeVocabPack);
+    title = activeVocabPack.topic;
   } else {
     title = '오늘의 복습';
   }
@@ -174,7 +231,10 @@ function Home({
           <>
             <dl className="lesson-facts">
               {todayCompletedLessons > 0 && (
-                <div><dt>오늘 마친 강</dt><dd>{todayCompletedLessons}강</dd></div>
+                <div>
+                  <dt>{isVocabPhase ? '오늘 마친 학습' : '오늘 마친 강'}</dt>
+                  <dd>{isVocabPhase ? `${todayCompletedLessons}회` : `${todayCompletedLessons}강`}</dd>
+                </div>
               )}
               {showNextLessonButton && appState.nextLesson && (
                 <div>
@@ -182,9 +242,20 @@ function Home({
                   <dd>{appState.nextLesson.number}강 · 문장 {appState.nextLesson.sentenceCount}개</dd>
                 </div>
               )}
+              {showNextLessonButton && !appState.nextLesson && appState.nextVocabPack && (
+                <div>
+                  <dt>다음 학습</dt>
+                  <dd>
+                    {formatVocabPackLabel(appState.nextVocabPack)} · 단어 {appState.nextVocabPack.wordCount}개
+                  </dd>
+                </div>
+              )}
               <div><dt>다음 복습일</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
               <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
               <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
+              {showVocabPackProgress && (
+                <div><dt>완료한 단어 팩</dt><dd>{completedVocabPackCount} / {totalVocabPackCount}팩</dd></div>
+              )}
             </dl>
             {showNextLessonButton ? (
               <div className="panel-actions">
@@ -194,7 +265,11 @@ function Home({
                   disabled={state.starting}
                   onClick={onStart}
                 >
-                  {state.starting ? '준비 중...' : '다음 강 시작'}
+                  {state.starting
+                    ? '준비 중...'
+                    : appState.nextLesson
+                      ? '다음 강 시작'
+                      : '다음 단어 팩 시작'}
                 </button>
                 <button
                   className="secondary-btn full-width"
@@ -216,6 +291,9 @@ function Home({
             <div><dt>다음 복습일</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
             <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
             <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
+            {showVocabPackProgress && (
+              <div><dt>완료한 단어 팩</dt><dd>{completedVocabPackCount} / {totalVocabPackCount}팩</dd></div>
+            )}
           </dl>
         ) : (
           <>
@@ -232,12 +310,29 @@ function Home({
               {activeLesson && (
                 <div><dt>새 강의</dt><dd>{activeLesson.number}강 · 문장 {activeLesson.sentenceCount}개</dd></div>
               )}
+              {!activeLesson && activeVocabPack && (
+                <div>
+                  <dt>다음 학습</dt>
+                  <dd>
+                    {formatVocabPackLabel(activeVocabPack)} · 단어 {activeVocabPack.wordCount}개
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>예상 시간</dt>
-                <dd>{formatEstimatedTime(activeReviewCount, activeLesson !== null)}</dd>
+                <dd>
+                  {formatEstimatedTime(
+                    activeReviewCount,
+                    activeLesson !== null,
+                    activeVocabPack?.wordCount ?? 0,
+                  )}
+                </dd>
               </div>
               <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
               <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
+              {showVocabPackProgress && (
+                <div><dt>완료한 단어 팩</dt><dd>{completedVocabPackCount} / {totalVocabPackCount}팩</dd></div>
+              )}
             </dl>
             {!activeSession && appState.totalDueReviewCount > 80 && (
               <p className="inline-note">
@@ -571,11 +666,13 @@ function Arrangement({
 
 function SkipWordsConfirmDialog({
   wordCount,
+  hasSentences,
   onConfirm,
   onCancel,
   returnFocusTo,
 }: {
   wordCount: number;
+  hasSentences: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   returnFocusTo: RefObject<HTMLButtonElement | null>;
@@ -642,10 +739,13 @@ function SkipWordsConfirmDialog({
         aria-describedby="skip-words-dialog-desc"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="skip-words-dialog-title">단어 건너뛰고 문장으로</h2>
+        <h2 id="skip-words-dialog-title">
+          {hasSentences ? '단어 건너뛰고 문장으로' : '새 단어 건너뛰기'}
+        </h2>
         <p id="skip-words-dialog-desc">
-          오늘 새 단어 {wordCount}개를 아는 것으로 기록하고 문장으로 넘어갈까요? 건너뛴 단어는 내일
-          복습에 나와요.
+          {hasSentences
+            ? `오늘 새 단어 ${wordCount}개를 아는 것으로 기록하고 문장으로 넘어갈까요? 건너뛴 단어는 내일 복습에 나와요.`
+            : `오늘 새 단어 ${wordCount}개를 아는 것으로 기록하고 건너뛸까요? 건너뛴 단어는 내일 복습에 나와요.`}
         </p>
         <div className="dialog-actions">
           <button
@@ -714,6 +814,8 @@ function Study({
   const allowNext = !question || answered;
   const showSkipButton = state.skipStatus === 'idle' && canShowSkipWords(state);
   const skipWordCount = getUnansweredWordQuestions(state.session).length;
+  const hasSentences = state.session.plan.steps.some((item) => item.kind === 'sentence');
+  const showPartOfSpeech = shouldShowStudyPartOfSpeech(state.session.plan);
   const showSkipArea =
     showSkipButton ||
     state.skipStatus === 'saving' ||
@@ -822,7 +924,17 @@ function Study({
           </div>
         </div>
         <div className="interaction">
-          {step.kind === 'study' && <p className="meaning">{step.word.meaning}</p>}
+          {step.kind === 'study' && (
+            <>
+              <p className="meaning">
+                {showPartOfSpeech && step.word.partOfSpeech && (
+                  <span className="word-pos">{step.word.partOfSpeech}</span>
+                )}
+                {step.word.meaning}
+              </p>
+              {showPartOfSpeech && <WordDetails word={step.word} />}
+            </>
+          )}
           {step.kind === 'pattern' && <p className="meaning"><MixedText text={step.pattern.description} /></p>}
           {(step.kind === 'review' || step.kind === 'word') && (
             <div
@@ -893,7 +1005,7 @@ function Study({
                 disabled={state.deletedSyncError !== null || state.authError !== null}
                 onClick={() => setShowSkipDialog(true)}
               >
-                단어 건너뛰고 문장으로
+                {hasSentences ? '단어 건너뛰고 문장으로' : '단어 건너뛰기'}
               </button>
             )}
           </div>
@@ -931,6 +1043,7 @@ function Study({
                 </button>
               )}
               {step.kind === 'sentence' && <p><MixedText text={step.explanation} /></p>}
+              {(step.kind === 'word' || step.kind === 'review') && <WordDetails word={step.word} />}
             </div>
           )}
         </div>
@@ -970,6 +1083,7 @@ function Study({
       {showSkipDialog && showSkipButton && (
         <SkipWordsConfirmDialog
           wordCount={skipWordCount}
+          hasSentences={hasSentences}
           returnFocusTo={skipTriggerRef}
           onCancel={handleCancelSkipDialog}
           onConfirm={() => {
@@ -1036,9 +1150,15 @@ function Complete({
   );
   const eyebrow = session.plan.lesson
     ? `${session.plan.lesson.number}강 · ${session.plan.lesson.title}`
-    : `${session.day} · 복습`;
+    : session.plan.vocabPack
+      ? `${formatVocabPackLabel(session.plan.vocabPack)} · ${session.plan.vocabPack.topic}`
+      : `${session.day} · 복습`;
   const showNextLessonButton = canStartNextLesson(appState, session);
   const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
+  const isVocabPhase =
+    session.plan.vocabPack != null ||
+    appState.nextVocabPack != null ||
+    (appState.completedVocabPackCount ?? 0) > 0;
 
   return (
     <>
@@ -1061,7 +1181,10 @@ function Complete({
           <div><dt>첫 답변 정답률</dt><dd>{summary.accuracy}%</dd></div>
           <div><dt>학습 시간</dt><dd>{formatDuration(session.durationSeconds)}</dd></div>
           {todayCompletedLessons > 0 && (
-            <div><dt>오늘 마친 강</dt><dd>{todayCompletedLessons}강</dd></div>
+            <div>
+              <dt>{isVocabPhase ? '오늘 마친 학습' : '오늘 마친 강'}</dt>
+              <dd>{isVocabPhase ? `${todayCompletedLessons}회` : `${todayCompletedLessons}강`}</dd>
+            </div>
           )}
           <div><dt>다음 복습</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
         </dl>
@@ -1081,7 +1204,11 @@ function Complete({
               disabled={state.starting}
               onClick={onStartNext}
             >
-              {state.starting ? '준비 중...' : '다음 강 시작'}
+              {state.starting
+                ? '준비 중...'
+                : appState.nextLesson
+                  ? '다음 강 시작'
+                  : '다음 단어 팩 시작'}
             </button>
             <button
               type="button"

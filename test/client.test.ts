@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { buildSessionPlan, validateAndGradeAnswer } from '../shared/learning.ts';
 import type {
   AnswerRequestPayload,
@@ -8,6 +10,7 @@ import type {
   ExportRecordsV2Payload,
   Lesson,
   SessionPayload,
+  VocabPack,
   Word,
   WordProgressRecord,
   WordQuestion,
@@ -38,6 +41,7 @@ import {
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
+  shouldShowStudyPartOfSpeech,
   stepKey,
 } from '../src/client.ts';
 import type {
@@ -2445,4 +2449,195 @@ test('Phase 1a 2차 리뷰 3: v2 기록 검증이 units·items·mockExams·mockE
   );
   const res = await client.exportRecords();
   assert.equal(res.kind, 'error');
+});
+
+test('Phase 2b: 단어 팩 완료 후 다음 팩 시작 허용, 단어 건너뛰기(문장 없이 바로 완료), 화면 문구 금지어 없음을 확인한다', async () => {
+  const packWords: Word[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `V001-W0${i + 1}`,
+    english: `packword${i + 1}`,
+    partOfSpeech: '명사',
+    meaning: `팩 뜻 ${i + 1}`,
+    collocation: `good packword${i + 1}`,
+    example: {
+      en: `We checked packword${i + 1} carefully.`,
+      ko: `우리는 팩 뜻 ${i + 1} 항목을 주의 깊게 확인했다.`,
+    },
+  }));
+  const pack: VocabPack = {
+    packId: 'V001',
+    stage: 2,
+    topic: '기초 업무 어휘',
+    words: packWords,
+  };
+  const plan = buildSessionPlan({
+    reviews: [],
+    lesson: null,
+    vocabPack: pack,
+    pools: { dueWords: [], learnedWords: [], allWords: [...words, ...packWords] },
+    random: () => 0.4,
+  });
+
+  const activeSession: SessionPayload = {
+    sessionId: 'sess-vocab-1',
+    day: '2026-12-01',
+    status: 'active',
+    startedAt: 1000,
+    lastActivityAt: 1000,
+    completedAt: null,
+    durationSeconds: null,
+    lessonCompletedAt: null,
+    plan,
+    answers: [],
+  };
+  const appState: AppStatePayload = {
+    today: '2026-12-01',
+    dueReviewCount: 0,
+    totalDueReviewCount: 0,
+    nextLesson: null,
+    nextVocabPack: { packId: 'V001', stage: 2, topic: '기초 업무 어휘', wordCount: 5 },
+    nextLessonSkippedByReviews: false,
+    masteredWordCount: 300,
+    completedLessonCount: 20,
+    totalLessonCount: 20,
+    completedVocabPackCount: 0,
+    totalVocabPackCount: 2,
+    todayCompletedLessonCount: 0,
+    nextReview: null,
+    session: activeSession,
+    logoutUrl: null,
+  };
+
+  let state: ClientState = enterActiveSession(appState, activeSession);
+  assert.equal(state.view, 'active');
+  assert.equal(canShowSkipWords(state), true);
+
+  // 단어 팩에서 "단어 건너뛰기"를 실행하면 5문항을 모두 정답 전송한 뒤 바로 완료 화면으로 넘어간다.
+  let savedAnswers: SessionPayload['answers'] = [];
+  const wordQuestions = plan.steps.filter((s): s is WordQuestion => s.kind === 'word');
+  const api = makeMockApi({
+    async submitAnswer(payload: AnswerRequestPayload) {
+      const q = wordQuestions.find((item) => item.slot === payload.slot)!;
+      const graded = validateAndGradeAnswer(q, payload.response);
+      assert.equal(graded.valid, true);
+      assert.equal(graded.correct, true);
+      savedAnswers = [
+        ...savedAnswers,
+        { slot: payload.slot, answerId: payload.answerId, correct: true, answeredAt: 2000 + savedAnswers.length * 100 },
+      ];
+      const completed = savedAnswers.length === wordQuestions.length;
+      const updatedSession: SessionPayload = {
+        ...activeSession,
+        status: completed ? 'completed' : 'active',
+        completedAt: completed ? 2500 : null,
+        durationSeconds: completed ? 1 : null,
+        lessonCompletedAt: completed ? 2500 : null,
+        answers: savedAnswers,
+      };
+      const completedState: AppStatePayload | null = completed
+        ? {
+            ...appState,
+            nextVocabPack: { packId: 'V002', stage: 2, topic: '다음 팩', wordCount: 20 },
+            completedVocabPackCount: 1,
+            todayCompletedLessonCount: 1,
+            session: updatedSession,
+          }
+        : null;
+      return {
+        kind: 'ok',
+        data: {
+          correct: true,
+          session: updatedSession,
+          nextReview: { day: '2026-12-02', count: 5 },
+          completedState,
+        },
+      };
+    },
+  });
+
+  let seq = 0;
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  const current = (): ClientState => state;
+  await runSkipWords(
+    state,
+    api,
+    dispatch,
+    () => `30000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`,
+  );
+  const doneState = current();
+  assert.equal(doneState.view, 'complete');
+  assert.equal(canStartNextLesson(doneState.appState, doneState.session), true);
+
+  // 다음 팩이 없으면 다음 시작 버튼이 숨겨진다.
+  assert.equal(
+    canStartNextLesson({ ...doneState.appState, nextVocabPack: null }, doneState.session),
+    false,
+  );
+
+  // UI 소스(src/App.tsx)에 금지 표현이 없는지 검증한다.
+  const appSource = await readFile(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
+  assert.doesNotMatch(appSource, /toeic|토익/i);
+  assert.match(appSource, /formatVocabPackLabel/);
+  assert.match(appSource, /word-collocation/);
+  assert.match(appSource, /word-example-en/);
+  assert.match(appSource, /word-example-ko/);
+});
+
+test('Phase 2b 리뷰 7: 품사 표시는 단어 팩 학습 세션에만 적용되고 기존 1~20강 세션에는 표시되지 않는다', async () => {
+  const lessonPlan = buildSessionPlan({
+    reviews: [],
+    lesson: sampleLesson,
+    pools: { dueWords: [], learnedWords: [], allWords: sampleLesson.words },
+    random: () => 0.4,
+  });
+  const reviewOnlyPlan = buildSessionPlan({
+    reviews: [
+      {
+        progress: {
+          wordId: sampleLesson.words[0].id,
+          stage: 0,
+          mastered: false,
+          nextReviewDay: '2026-12-01',
+          reviewCount: 0,
+        },
+        word: sampleLesson.words[0],
+      },
+    ],
+    lesson: null,
+    vocabPack: null,
+    pools: { dueWords: [sampleLesson.words[0]], learnedWords: [], allWords: sampleLesson.words },
+    random: () => 0.4,
+  });
+  const vocabPackPlan = buildSessionPlan({
+    reviews: [],
+    lesson: null,
+    vocabPack: {
+      packId: 'V001',
+      stage: 2,
+      topic: '기초 업무 어휘',
+      words: [
+        {
+          id: 'V001-W01',
+          english: 'agenda',
+          partOfSpeech: '명사',
+          meaning: '안건',
+          collocation: 'meeting agenda',
+          example: { en: 'Please check the meeting agenda.', ko: '회의 안건을 확인해 주세요.' },
+        },
+      ],
+    },
+    pools: { dueWords: [], learnedWords: [], allWords: sampleLesson.words },
+    random: () => 0.4,
+  });
+
+  // 기존 1~20강과 복습 전용 세션은 품사 배지를 표시하지 않고, 단어 팩 세션에서만 표시한다.
+  assert.equal(shouldShowStudyPartOfSpeech(lessonPlan), false);
+  assert.equal(shouldShowStudyPartOfSpeech(reviewOnlyPlan), false);
+  assert.equal(shouldShowStudyPartOfSpeech(vocabPackPlan), true);
+
+  // App.tsx의 study 카드 품사 표시가 shouldShowStudyPartOfSpeech로 제어되는지 확인한다.
+  const appSource = await readFile(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
+  assert.match(appSource, /const showPartOfSpeech = shouldShowStudyPartOfSpeech\(state\.session\.plan\);/);
+  assert.match(appSource, /\{showPartOfSpeech && step\.word\.partOfSpeech && \(/);
 });

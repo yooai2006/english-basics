@@ -1,8 +1,24 @@
+export type WordExample = {
+  en: string;
+  ko: string;
+};
+
 export type Word = {
   id: string;
   english: string;
   meaning: string;
   partOfSpeech?: string;
+  collocation?: string;
+  example?: WordExample;
+  legacyWordId?: string | null;
+  audioKey?: string;
+};
+
+export type VocabPack = {
+  packId: string;
+  stage: number;
+  topic: string;
+  words: Word[];
 };
 
 export type Pattern = {
@@ -34,6 +50,7 @@ export type Lesson = {
 
 export type ContentData = {
   lessons: Lesson[];
+  vocabPacks?: VocabPack[];
 };
 
 export type Tile = {
@@ -81,8 +98,17 @@ export type SessionLessonMeta = {
   sentenceCount: number;
 };
 
+export type SessionVocabPackMeta = {
+  packId: string;
+  stage: number;
+  topic: string;
+  wordIds: string[];
+};
+
 export type SessionPlan = {
+  planVersion?: 1 | 2;
   lesson: SessionLessonMeta | null;
+  vocabPack?: SessionVocabPackMeta | null;
   steps: Step[];
   retries: Record<string, [Question, Question]>;
 };
@@ -129,15 +155,25 @@ export type LessonBrief = {
   sentenceCount: number;
 };
 
+export type VocabPackBrief = {
+  packId: string;
+  stage: number;
+  topic: string;
+  wordCount: number;
+};
+
 export type AppStatePayload = {
   today: string;
   dueReviewCount: number;
   totalDueReviewCount: number;
   nextLesson: LessonBrief | null;
+  nextVocabPack?: VocabPackBrief | null;
   nextLessonSkippedByReviews: boolean;
   masteredWordCount: number;
   completedLessonCount: number;
   totalLessonCount: number;
+  completedVocabPackCount?: number;
+  totalVocabPackCount?: number;
   todayCompletedLessonCount?: number;
   nextReview: NextReviewInfo | null;
   session: SessionPayload | null;

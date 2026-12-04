@@ -1019,6 +1019,20 @@ export function validateAllContent(lessonFiles, privateData = null) {
         }
       }
     }
+    const approvedCount = words.filter((word) => word?.status === 'approved').length;
+    if (approvedCount > 0 && approvedCount < words.length) {
+      const pending = words
+        .map((word, idx) => ({
+          id: isText(word?.id) ? word.id : 'words[' + idx + ']',
+          status: word?.status,
+        }))
+        .filter(({ status }) => status !== 'approved');
+      warnings.push(
+        file + ' · (부분 승인) · 승인된 단어 ' + approvedCount + '/' + words.length +
+        '개만 있어 내보내기에서 팩 전체가 제외됩니다. ' +
+        pending.map(({ id, status }) => id + '(' + status + ')').join(', '),
+      );
+    }
     privateContent.vocab.push({ file, data });
   }
 
@@ -1653,17 +1667,24 @@ function buildSplitExportArtifacts(exportedLessons, privateContent, messages) {
     return { workerIndex, chunks, privateCounts };
   }
 
-  // Vocab packs: group approved words by stage
+  // Vocab packs: require whole pack approved, grouped by stage, ordered by packId
   const vocabByStage = new Map();
-  for (const { file, data } of privateContent.vocab) {
-    const approvedWords = data.words.filter((word) => word.status === 'approved');
-    if (!approvedWords.length) {
+  const sortedVocab = [...privateContent.vocab].sort((a, b) =>
+    a.data.packId < b.data.packId ? -1 : a.data.packId > b.data.packId ? 1 : 0);
+  for (const { file, data } of sortedVocab) {
+    const pending = data.words.filter((word) => word.status !== 'approved');
+    if (pending.length === data.words.length) {
       messages.push(file + ' · 승인된 단어가 없어 제외합니다.');
       continue;
     }
-    if (approvedWords.length < data.words.length) {
-      messages.push(file + ' · 승인된 단어 ' + approvedWords.length + '/' + data.words.length + '개만 내보냅니다.');
+    if (pending.length) {
+      messages.push(
+        file + ' · 승인 대기 단어로 팩 전체를 제외합니다. ' +
+        pending.map(({ id, status }) => id + '(' + status + ')').join(', '),
+      );
+      continue;
     }
+    const approvedWords = data.words;
     const chunkPath = 'vocab/stage' + data.stage + '.json';
     const stagePacks = vocabByStage.get(data.stage) ?? [];
     stagePacks.push({
@@ -1679,11 +1700,14 @@ function buildSplitExportArtifacts(exportedLessons, privateContent, messages) {
       stage: data.stage,
       topic: data.topic,
       chunk: chunkPath,
-      words: approvedWords.map(({ id, english, meaning, legacyWordId, audioKey }) => ({
+      words: approvedWords.map(({ id, english, partOfSpeech, meaning, legacyWordId, collocation, example, audioKey }) => ({
         id,
         english,
+        partOfSpeech,
         meaning,
         legacyWordId,
+        collocation,
+        example,
         audioKey,
       })),
     });
