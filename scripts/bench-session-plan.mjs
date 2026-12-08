@@ -158,6 +158,7 @@ const exemptLegacyIdSet = new Set(exemptLegacyIds);
 
 function createMemoryD1({ dueRows, completedPacksSet, legacyWordIds, learnedRows }) {
   const vocabUnitRows = [...completedPacksSet].map((unit_id) => ({
+    unit_type: 'vocab',
     unit_id,
     stage: 2,
     completed_at: 2000,
@@ -173,6 +174,7 @@ function createMemoryD1({ dueRows, completedPacksSet, legacyWordIds, learnedRows
     { results: [{ revision: 10 }], success: true }, // user_sync
     { results: [{ has_records: 1 }], success: true }, // has_records
     { results: vocabUnitRows, success: true }, // unit_progress
+    { results: [], success: true }, // dueItemProgress
     { results: legacyRows, success: true }, // existingLegacyWordIds
   ];
 

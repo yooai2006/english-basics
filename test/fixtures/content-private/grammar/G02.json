@@ -1,0 +1,106 @@
+{
+  "unitId": "G02",
+  "stage": 2,
+  "title": "동사 시제와 수일치",
+  "grammarTag": "verb-tense",
+  "sources": [
+    {
+      "id": "G02-R-01",
+      "title": "테스트 문법 시제 참고",
+      "url": "https://example.test/grammar-tense",
+      "checkedOn": "2026-12-08"
+    }
+  ],
+  "lessonCards": [
+    {
+      "id": "G02-C01",
+      "heading": "과거 시점 부사와 과거 시제",
+      "body": "yesterday, last week 같은 명확한 과거 표현이 있으면 동사는 과거형을 씁니다.",
+      "exampleEn": "The team submitted the quarterly report yesterday.",
+      "exampleKo": "팀은 어제 분기 보고서를 제출했다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["G02-R-01"],
+        "changes": [],
+        "sha256": "2213c43be0a926831941fca0141f92386d98ce0954bce09211c83930026cb10f"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "G02-Q01",
+      "stem": "The director _____ the final schedule last Friday.",
+      "options": ["approve", "approved", "approving", "approval"],
+      "answerIndex": 1,
+      "translation": "이사는 지난 금요일에 최종 일정을 승인했다.",
+      "explanation": "last Friday라는 과거 시점 표현이 있으므로 과거형 동사 approved가 알맞다.",
+      "grammarTag": "verb-tense",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["G02-R-01"],
+        "changes": [],
+        "sha256": "f455db5e6358a8860679a5d5bf6d6f0e0e33b6ef772d5cca85e5207e56405ee9"
+      }
+    },
+    {
+      "id": "G02-Q02",
+      "stem": "Every department _____ a weekly summary every Monday.",
+      "options": ["sends", "send", "sending", "to send"],
+      "answerIndex": 0,
+      "translation": "모든 부서는 매주 월요일마다 주간 요약을 보낸다.",
+      "explanation": "Every + 단수명사 주어는 단수 취급하고, every Monday는 반복 습관이므로 현재 단수 동사 sends가 온다.",
+      "grammarTag": "subject-verb-agreement",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["G02-R-01"],
+        "changes": [],
+        "sha256": "7119097da7fe104cd5a1e61ac0d441a7f3dde876da929aa49f9fecb3b00260f4"
+      }
+    },
+    {
+      "id": "G02-Q03",
+      "stem": "The new branch _____ in central Busan next month.",
+      "options": ["opened", "opening", "will open", "has opened"],
+      "answerIndex": 2,
+      "translation": "새 지점은 다음 달 부산 중심가에 문을 열 예정이다.",
+      "explanation": "next month라는 미래 시점 표현과 어울리는 미래 시제 will open이 정답이다.",
+      "grammarTag": "verb-tense",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["G02-R-01"],
+        "changes": [],
+        "sha256": "dfd9332ea79a16836a6af10df92f66b85c04c862e076d74e76851c798f80a786"
+      }
+    },
+    {
+      "id": "G02-Q04",
+      "stem": "Our engineers _____ the server issue right now.",
+      "options": ["fixes", "fixed", "to fix", "are fixing"],
+      "answerIndex": 3,
+      "translation": "우리 엔지니어들은 지금 서버 문제를 해결하고 있다.",
+      "explanation": "right now는 현재 진행 중인 동작을 나타내므로 복수 주어에 맞는 are fixing이 알맞다.",
+      "grammarTag": "verb-tense",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["G02-R-01"],
+        "changes": [],
+        "sha256": "c9598e4cd57069eff78a604d95b033b821043517d84867b48cbfc3e5c83f6daf"
+      }
+    }
+  ]
+}

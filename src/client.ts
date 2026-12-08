@@ -1,9 +1,11 @@
 import { deriveSessionProgress, expectedChoiceAnswer, isQuestion } from '../shared/learning.ts';
+import { CORE_LESSON_COUNT } from '../shared/review.ts';
 import type {
   AnswerResponsePayload,
   AnswerValue,
   AppStatePayload,
   ExportRecordsPayload,
+  SessionMode,
   SessionPayload,
   SessionPlan,
   Step,
@@ -38,6 +40,7 @@ export type ActiveClientState = ClientMeta & {
   choiceIndex: number | null;
   selected: number[];
   feedback: boolean | null;
+  correctIndex: number | null;
   saveStatus: 'idle' | 'saving' | 'error';
   saveErrorMessage: string | null;
   pendingAttempt: PendingAttempt | null;
@@ -184,14 +187,42 @@ export function stepKey(state: Pick<ActiveClientState, 'session' | 'round' | 'in
   return `${state.session.sessionId}-${state.round}-${state.index}`;
 }
 
+export function shouldShowPostCoreTracks(appState: AppStatePayload): boolean {
+  if (appState.completedLessonCount < CORE_LESSON_COUNT || appState.nextLesson !== null) {
+    return false;
+  }
+  const hasGrammar =
+    (appState.totalGrammarUnitCount ?? 0) > 0 || (appState.dueGrammarReviewCount ?? 0) > 0;
+  const hasReading =
+    (appState.totalReadingSetCount ?? 0) > 0 || (appState.dueReadingReviewCount ?? 0) > 0;
+  return hasGrammar || hasReading;
+}
+
+export function nextStartModeForCompletedSession(
+  appState: AppStatePayload,
+  completedSession?: SessionPayload | null,
+): SessionMode | null {
+  const session = completedSession ?? appState.session;
+  if (!session || session.status !== 'completed') return null;
+  if (appState.session?.status === 'active') return null;
+  if (session.plan.sessionType === 'grammar' || session.plan.grammarUnit != null) {
+    return appState.nextGrammarUnit != null || (appState.dueGrammarReviewCount ?? 0) > 0
+      ? 'grammar'
+      : null;
+  }
+  if (session.plan.sessionType === 'reading' || session.plan.readingSet != null) {
+    return appState.nextReadingSet != null || (appState.dueReadingReviewCount ?? 0) > 0
+      ? 'reading'
+      : null;
+  }
+  return appState.nextLesson !== null || (appState.nextVocabPack ?? null) !== null ? 'vocab' : null;
+}
+
 export function canStartNextLesson(
   appState: AppStatePayload,
   completedSession?: SessionPayload | null,
 ): boolean {
-  const session = completedSession ?? appState.session;
-  if (!session || session.status !== 'completed') return false;
-  if (appState.session?.status === 'active') return false;
-  return appState.nextLesson !== null || (appState.nextVocabPack ?? null) !== null;
+  return nextStartModeForCompletedSession(appState, completedSession) !== null;
 }
 
 export function enterActiveSession(
@@ -228,6 +259,7 @@ export function enterActiveSession(
     choiceIndex: null,
     selected: [],
     feedback: null,
+    correctIndex: null,
     saveStatus: 'idle',
     saveErrorMessage: null,
     pendingAttempt: null,
@@ -304,7 +336,14 @@ export function canConfirmAnswer(state: ActiveClientState): boolean {
   if (state.pendingAttempt !== null) return true;
   const step = state.queue[state.index];
   if (!step || !isQuestion(step)) return false;
-  if (step.kind === 'review' || step.kind === 'word') return state.choiceIndex !== null;
+  if (
+    step.kind === 'review' ||
+    step.kind === 'word' ||
+    step.kind === 'grammar-question' ||
+    step.kind === 'reading-question'
+  ) {
+    return state.choiceIndex !== null;
+  }
   return state.selected.length === step.tiles.length;
 }
 
@@ -325,7 +364,12 @@ export function buildPendingAttempt(
   if (state.pendingAttempt && state.pendingAttempt.slot === step.slot) {
     return state.pendingAttempt;
   }
-  if (step.kind === 'review' || step.kind === 'word') {
+  if (
+    step.kind === 'review' ||
+    step.kind === 'word' ||
+    step.kind === 'grammar-question' ||
+    step.kind === 'reading-question'
+  ) {
     if (state.choiceIndex === null) return null;
     return { slot: step.slot, answerId: generateId(), response: state.choiceIndex };
   }
@@ -752,14 +796,20 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
 
   switch (action.type) {
     case 'choose': {
+      const optionCount =
+        step.kind === 'review' || step.kind === 'word'
+          ? step.options.length
+          : step.kind === 'grammar-question' || step.kind === 'reading-question'
+            ? step.optionCount
+            : 0;
       if (
         state.feedback !== null ||
         state.saveStatus !== 'idle' ||
         state.pendingAttempt !== null ||
         state.deletedSyncError !== null ||
-        (step.kind !== 'review' && step.kind !== 'word') ||
+        optionCount === 0 ||
         action.index < 0 ||
-        action.index >= step.options.length
+        action.index >= optionCount
       ) {
         return state;
       }
@@ -816,6 +866,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         appState: updatedAppState,
         session: action.data.session,
         feedback: action.data.correct,
+        correctIndex: action.data.correctIndex ?? null,
         saveStatus: 'idle',
         saveErrorMessage: null,
         deletedSyncError: null,
@@ -998,6 +1049,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         choiceIndex: null,
         selected: [],
         feedback: null,
+        correctIndex: null,
         saveStatus: 'idle',
         saveErrorMessage: null,
         pendingAttempt: null,
@@ -1026,6 +1078,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
             choiceIndex: null,
             selected: [],
             feedback: null,
+            correctIndex: null,
             saveStatus: 'idle',
             saveErrorMessage: null,
             pendingAttempt: null,
@@ -1061,6 +1114,7 @@ export function clientReducer(state: ClientState, action: ClientAction): ClientS
         choiceIndex: null,
         selected: [],
         feedback: null,
+        correctIndex: null,
         saveStatus: 'idle',
         saveErrorMessage: null,
         pendingAttempt: null,
@@ -1098,9 +1152,10 @@ export async function runStartSession(
   dispatch: (action: ClientAction) => void,
   requestId: number,
   isCancelled: () => boolean = () => false,
+  mode?: SessionMode,
 ): Promise<void> {
   dispatch({ type: 'start_pending', requestId });
-  const result = await api.startSession();
+  const result = await api.startSession(mode);
   if (isCancelled()) return;
   if (result.kind === 'ok') {
     dispatch({ type: 'start_ok', requestId, appState: result.state });

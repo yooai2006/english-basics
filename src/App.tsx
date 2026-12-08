@@ -1,12 +1,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Dispatch, Ref, RefObject } from 'react';
-import { isQuestion, stepProgress, summarizeSession } from '../shared/learning.ts';
-import { CORE_LESSON_COUNT, estimateStudySeconds, formatVocabPackLabel } from '../shared/review.ts';
+import {
+  buildPassageEvidenceSegments,
+  isQuestion,
+  passageHasEvidenceMatch,
+  stepProgress,
+  summarizeSession,
+} from '../shared/learning.ts';
+import {
+  CORE_LESSON_COUNT,
+  estimateStudySeconds,
+  formatGrammarUnitLabel,
+  formatReadingPassageTypeLabel,
+  formatReadingSetLabel,
+  formatVocabPackLabel,
+} from '../shared/review.ts';
 import type {
   ExportRecordsPayload,
   NextReviewInfo,
   Question,
   SentenceQuestion,
+  SessionMode,
   Word,
 } from '../shared/types.ts';
 import { createFetchApiClient } from './api.ts';
@@ -20,6 +34,7 @@ import {
   hasUnsavedAnswer,
   initialClientState,
   createExportGuard,
+  nextStartModeForCompletedSession,
   runDeleteRecords,
   runExportRecords,
   runLoadState,
@@ -28,6 +43,7 @@ import {
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
+  shouldShowPostCoreTracks,
   shouldShowStudyPartOfSpeech,
   stepKey,
 } from './client.ts';
@@ -38,6 +54,11 @@ import type {
   HomeClientState,
   SettingsClientState,
 } from './client.ts';
+import {
+  createChunkStore,
+  extractSessionChunkPaths,
+} from './contentChunks.ts';
+import type { ChunkFetcher, ChunkStore } from './contentChunks.ts';
 import { createSpeechController, speakableTextForStep } from './speech.ts';
 import type { SpeechController } from './speech.ts';
 
@@ -51,6 +72,66 @@ function topMargin() {
 function MixedText({ text }: { text: string }) {
   return text.split(/([A-Za-z]+(?:[ /'-][A-Za-z]+)*)/g).map((part, index) =>
     index % 2 ? <span key={index} lang="en">{part}</span> : part,
+  );
+}
+
+function GrammarStemText({ stem }: { stem: string }) {
+  return stem.split(/(_____)/g).map((part, index) =>
+    part === '_____' ? (
+      <span key={index} className="grammar-blank" aria-label="빈칸">
+        _____
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+function renderBlankMarkers(text: string, activeBlank: number | null, keyPrefix: string) {
+  return text.split(/(\[[1-4]\])/g).map((part, index) => {
+    const match = /^\[([1-4])\]$/.exec(part);
+    if (!match) return part;
+    const num = Number(match[1]);
+    const isCurrent = activeBlank === num;
+    return (
+      <span
+        key={`${keyPrefix}-b-${index}`}
+        className={isCurrent ? 'blank-marker current' : 'blank-marker'}
+      >
+        {part}
+      </span>
+    );
+  });
+}
+
+function ReadingPassageBody({
+  body,
+  passageIndex,
+  activeBlank,
+  evidenceQuotes,
+}: {
+  body: string;
+  passageIndex: number;
+  activeBlank: number | null;
+  evidenceQuotes: readonly string[];
+}) {
+  const segments = buildPassageEvidenceSegments(body, passageIndex, evidenceQuotes);
+  return (
+    <>
+      {segments.map((segment, index) => {
+        const content =
+          activeBlank !== null
+            ? renderBlankMarkers(segment.text, activeBlank, `s${index}`)
+            : segment.text;
+        return segment.highlighted ? (
+          <mark key={index} className="evidence-mark">
+            {content}
+          </mark>
+        ) : (
+          <span key={index}>{content}</span>
+        );
+      })}
+    </>
   );
 }
 
@@ -143,12 +224,13 @@ function Home({
 }: {
   state: HomeClientState;
   heading: Ref<HTMLHeadingElement>;
-  onStart: () => void;
+  onStart: (mode?: SessionMode) => void;
   onOpenComplete: () => void;
 }) {
   const { appState } = state;
   const activeSession = appState.session?.status === 'active' ? appState.session : null;
   const completedSession = appState.session?.status === 'completed' ? appState.session : null;
+  const showTracks = !activeSession && shouldShowPostCoreTracks(appState);
 
   const activeReviewCount = activeSession
     ? activeSession.plan.steps.filter((step) => step.kind === 'review').length
@@ -175,6 +257,13 @@ function Home({
       : null
     : (appState.nextVocabPack ?? null);
 
+  const activeGrammarUnit = activeSession?.plan.grammarUnit ?? null;
+  const activeReadingSet = activeSession?.plan.readingSet ?? null;
+  const activeIsGrammar =
+    activeSession?.plan.sessionType === 'grammar' || activeGrammarUnit !== null;
+  const activeIsReading =
+    activeSession?.plan.sessionType === 'reading' || activeReadingSet !== null;
+
   const hasWorkToday =
     Boolean(activeSession) ||
     appState.dueReviewCount > 0 ||
@@ -184,6 +273,13 @@ function Home({
   const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
   const totalVocabPackCount = appState.totalVocabPackCount ?? 0;
   const completedVocabPackCount = appState.completedVocabPackCount ?? 0;
+  const totalGrammarUnitCount = appState.totalGrammarUnitCount ?? 0;
+  const completedGrammarUnitCount = appState.completedGrammarUnitCount ?? 0;
+  const dueGrammarReviewCount = appState.dueGrammarReviewCount ?? 0;
+  const totalReadingSetCount = appState.totalReadingSetCount ?? 0;
+  const completedReadingSetCount = appState.completedReadingSetCount ?? 0;
+  const dueReadingReviewCount = appState.dueReadingReviewCount ?? 0;
+
   const showVocabPackProgress =
     totalVocabPackCount > 0 &&
     (appState.nextVocabPack != null ||
@@ -191,12 +287,39 @@ function Home({
       appState.completedLessonCount >= CORE_LESSON_COUNT);
   const isVocabPhase =
     completedSession?.plan.vocabPack != null ||
+    completedSession?.plan.grammarUnit != null ||
+    completedSession?.plan.readingSet != null ||
     appState.nextVocabPack != null ||
-    completedVocabPackCount > 0;
+    completedVocabPackCount > 0 ||
+    showTracks;
 
   let title = '오늘의 학습';
   let eyebrow = appState.today;
-  if (completedSession) {
+  if (activeSession) {
+    if (activeLesson) {
+      eyebrow = `${activeLesson.number}강`;
+      title = activeLesson.title;
+    } else if (activeVocabPack) {
+      eyebrow = formatVocabPackLabel(activeVocabPack);
+      title = activeVocabPack.topic;
+    } else if (activeGrammarUnit) {
+      eyebrow = formatGrammarUnitLabel(activeGrammarUnit);
+      title = activeGrammarUnit.title;
+    } else if (activeIsGrammar) {
+      eyebrow = appState.today;
+      title = '문법 오답 복습';
+    } else if (activeReadingSet) {
+      eyebrow = formatReadingSetLabel(activeReadingSet);
+      title = `Part ${activeReadingSet.part} 독해`;
+    } else if (activeIsReading) {
+      eyebrow = appState.today;
+      title = '독해 오답 복습';
+    } else {
+      title = '오늘의 복습';
+    }
+  } else if (showTracks) {
+    title = completedSession ? '오늘 학습을 마쳤어요' : '오늘의 학습';
+  } else if (completedSession) {
     title = '오늘 학습을 마쳤어요';
   } else if (!hasWorkToday) {
     title = '오늘 할 학습이 없어요';
@@ -209,6 +332,21 @@ function Home({
   } else {
     title = '오늘의 복습';
   }
+
+  const showVocabTrack = totalVocabPackCount > 0 || appState.dueReviewCount > 0;
+  const canStartVocabTrack =
+    appState.nextVocabPack != null ||
+    (appState.dueReviewCount > 0 && !completedSession) ||
+    (appState.dueReviewCount > 0 &&
+      completedSession !== null &&
+      (completedSession.plan.sessionType === 'grammar' ||
+        completedSession.plan.sessionType === 'reading' ||
+        completedSession.plan.grammarUnit != null ||
+        completedSession.plan.readingSet != null));
+  const showGrammarTrack = totalGrammarUnitCount > 0 || dueGrammarReviewCount > 0;
+  const canStartGrammarTrack = appState.nextGrammarUnit != null || dueGrammarReviewCount > 0;
+  const showReadingTrack = totalReadingSetCount > 0 || dueReadingReviewCount > 0;
+  const canStartReadingTrack = appState.nextReadingSet != null || dueReadingReviewCount > 0;
 
   return (
     <>
@@ -227,7 +365,140 @@ function Home({
         <p className="eyebrow">{eyebrow}</p>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
 
-        {completedSession ? (
+        {showTracks ? (
+          <>
+            <dl className="lesson-facts">
+              {todayCompletedLessons > 0 && (
+                <div>
+                  <dt>오늘 마친 학습</dt>
+                  <dd>{todayCompletedLessons}회</dd>
+                </div>
+              )}
+              <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
+              <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
+              <div><dt>다음 단어 복습</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
+            </dl>
+            <div className="track-list" role="region" aria-label="학습 영역 선택">
+              {showVocabTrack && (
+                <div className="track-row">
+                  <div className="track-info">
+                    <h2>단어 팩</h2>
+                    <p className="track-detail">
+                      {appState.nextVocabPack
+                        ? `${formatVocabPackLabel(appState.nextVocabPack)} · ${appState.nextVocabPack.topic} (${appState.nextVocabPack.wordCount}개)`
+                        : appState.dueReviewCount > 0
+                          ? `오늘 복습 ${appState.dueReviewCount}개`
+                          : '모든 단어 팩을 마쳤어요.'}
+                    </p>
+                    <p className="track-meta">
+                      {appState.dueReviewCount > 0 && appState.nextVocabPack
+                        ? `복습 ${appState.dueReviewCount}개 포함 · `
+                        : ''}
+                      완료 {completedVocabPackCount} / {totalVocabPackCount}팩
+                    </p>
+                    {appState.totalDueReviewCount > 80 && (
+                      <p className="track-note">복습할 단어가 80개를 넘어 복습만 진행해요.</p>
+                    )}
+                  </div>
+                  <button
+                    className="primary track-btn"
+                    type="button"
+                    disabled={state.starting || !canStartVocabTrack}
+                    onClick={() => onStart('vocab')}
+                  >
+                    {state.starting
+                      ? '준비 중...'
+                      : appState.nextVocabPack
+                        ? '단어 팩 시작'
+                        : canStartVocabTrack
+                          ? '단어 복습 시작'
+                          : '완료'}
+                  </button>
+                </div>
+              )}
+              {showGrammarTrack && (
+                <div className="track-row">
+                  <div className="track-info">
+                    <h2>문법</h2>
+                    <p className="track-detail">
+                      {appState.nextGrammarUnit
+                        ? `${formatGrammarUnitLabel(appState.nextGrammarUnit)} · ${appState.nextGrammarUnit.title} (${appState.nextGrammarUnit.questionCount}문항)`
+                        : dueGrammarReviewCount > 0
+                          ? `오늘 오답 복습 ${dueGrammarReviewCount}문항`
+                          : '모든 문법 단원을 마쳤어요.'}
+                    </p>
+                    <p className="track-meta">
+                      {dueGrammarReviewCount > 0 && appState.nextGrammarUnit
+                        ? `오답 복습 ${dueGrammarReviewCount}문항 먼저 출제 · `
+                        : ''}
+                      완료 {completedGrammarUnitCount} / {totalGrammarUnitCount}단원
+                    </p>
+                  </div>
+                  <button
+                    className="primary track-btn"
+                    type="button"
+                    disabled={state.starting || !canStartGrammarTrack}
+                    onClick={() => onStart('grammar')}
+                  >
+                    {state.starting
+                      ? '준비 중...'
+                      : appState.nextGrammarUnit
+                        ? '문법 시작'
+                        : dueGrammarReviewCount > 0
+                          ? '문법 복습 시작'
+                          : '완료'}
+                  </button>
+                </div>
+              )}
+              {showReadingTrack && (
+                <div className="track-row">
+                  <div className="track-info">
+                    <h2>독해</h2>
+                    <p className="track-detail">
+                      {appState.nextReadingSet
+                        ? `${formatReadingSetLabel(appState.nextReadingSet)} (${appState.nextReadingSet.questionCount}문항)`
+                        : dueReadingReviewCount > 0
+                          ? `오늘 오답 복습 ${dueReadingReviewCount}문항`
+                          : '모든 독해 세트를 마쳤어요.'}
+                    </p>
+                    <p className="track-meta">
+                      {dueReadingReviewCount > 0 && appState.nextReadingSet
+                        ? `오답 복습 ${dueReadingReviewCount}문항 먼저 출제 · `
+                        : ''}
+                      완료 {completedReadingSetCount} / {totalReadingSetCount}세트
+                    </p>
+                  </div>
+                  <button
+                    className="primary track-btn"
+                    type="button"
+                    disabled={state.starting || !canStartReadingTrack}
+                    onClick={() => onStart('reading')}
+                  >
+                    {state.starting
+                      ? '준비 중...'
+                      : appState.nextReadingSet
+                        ? '독해 시작'
+                        : dueReadingReviewCount > 0
+                          ? '독해 복습 시작'
+                          : '완료'}
+                  </button>
+                </div>
+              )}
+            </div>
+            {completedSession && (
+              <div className="track-footer">
+                <button
+                  className="secondary-btn full-width"
+                  type="button"
+                  disabled={state.starting}
+                  onClick={onOpenComplete}
+                >
+                  오늘 결과 보기
+                </button>
+              </div>
+            )}
+          </>
+        ) : completedSession ? (
           <>
             <dl className="lesson-facts">
               {todayCompletedLessons > 0 && (
@@ -263,7 +534,7 @@ function Home({
                   className="primary"
                   type="button"
                   disabled={state.starting}
-                  onClick={onStart}
+                  onClick={() => onStart()}
                 >
                   {state.starting
                     ? '준비 중...'
@@ -298,15 +569,17 @@ function Home({
         ) : (
           <>
             <dl className="lesson-facts">
-              <div>
-                <dt>오늘 복습</dt>
-                <dd>
-                  {activeReviewCount}개
-                  {!activeSession && appState.totalDueReviewCount > activeReviewCount && (
-                    <span className="fact-sub"> (전체 {appState.totalDueReviewCount}개)</span>
-                  )}
-                </dd>
-              </div>
+              {!activeIsGrammar && !activeIsReading && (
+                <div>
+                  <dt>오늘 복습</dt>
+                  <dd>
+                    {activeReviewCount}개
+                    {!activeSession && appState.totalDueReviewCount > activeReviewCount && (
+                      <span className="fact-sub"> (전체 {appState.totalDueReviewCount}개)</span>
+                    )}
+                  </dd>
+                </div>
+              )}
               {activeLesson && (
                 <div><dt>새 강의</dt><dd>{activeLesson.number}강 · 문장 {activeLesson.sentenceCount}개</dd></div>
               )}
@@ -318,16 +591,34 @@ function Home({
                   </dd>
                 </div>
               )}
-              <div>
-                <dt>예상 시간</dt>
-                <dd>
-                  {formatEstimatedTime(
-                    activeReviewCount,
-                    activeLesson !== null,
-                    activeVocabPack?.wordCount ?? 0,
-                  )}
-                </dd>
-              </div>
+              {activeIsGrammar && activeSession && (
+                <div>
+                  <dt>진행 중인 문법</dt>
+                  <dd>
+                    {activeSession.plan.steps.filter((s) => s.kind === 'grammar-question').length}문항
+                  </dd>
+                </div>
+              )}
+              {activeIsReading && activeSession && (
+                <div>
+                  <dt>진행 중인 독해</dt>
+                  <dd>
+                    {activeSession.plan.steps.filter((s) => s.kind === 'reading-question').length}문항
+                  </dd>
+                </div>
+              )}
+              {!activeIsGrammar && !activeIsReading && (
+                <div>
+                  <dt>예상 시간</dt>
+                  <dd>
+                    {formatEstimatedTime(
+                      activeReviewCount,
+                      activeLesson !== null,
+                      activeVocabPack?.wordCount ?? 0,
+                    )}
+                  </dd>
+                </div>
+              )}
               <div><dt>익힌 단어</dt><dd>{appState.masteredWordCount}개</dd></div>
               <div><dt>완료한 강의</dt><dd>{appState.completedLessonCount} / {appState.totalLessonCount}강</dd></div>
               {showVocabPackProgress && (
@@ -343,7 +634,7 @@ function Home({
               className="primary"
               type="button"
               disabled={state.starting}
-              onClick={onStart}
+              onClick={() => onStart()}
             >
               {state.starting ? '준비 중...' : activeSession ? '이어하기' : '시작하기'}
             </button>
@@ -780,6 +1071,11 @@ function Study({
   dispatch,
   speech,
   speechAvailable,
+  chunkStore,
+  chunkVersion,
+  chunkError,
+  onRetryChunks,
+  modalOpen,
   onSubmit,
   onSkipWords,
   onRetryDeletedSync,
@@ -789,6 +1085,11 @@ function Study({
   dispatch: Dispatch<ClientAction>;
   speech: SpeechController;
   speechAvailable: boolean;
+  chunkStore: ChunkStore;
+  chunkVersion: number;
+  chunkError: string | null;
+  onRetryChunks: () => void;
+  modalOpen: boolean;
   onSubmit: () => void;
   onSkipWords: () => void;
   onRetryDeletedSync: () => void;
@@ -798,11 +1099,36 @@ function Study({
   const step = state.queue[state.index];
   const confirm = useRef<HTMLButtonElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const passageSectionRef = useRef<HTMLElement>(null);
+  const questionSectionRef = useRef<HTMLElement>(null);
   const actionBar = useRef<HTMLDivElement>(null);
   const lockedAt = useRef<{ key: string; time: number } | null>(null);
   const skipTriggerRef = useRef<HTMLButtonElement>(null);
   const [showSkipDialog, setShowSkipDialog] = useState(false);
+  const [passageExpanded, setPassageExpanded] = useState(true);
+  const [activePassageIndex, setActivePassageIndex] = useState(0);
   const handleCancelSkipDialog = useCallback(() => setShowSkipDialog(false), []);
+
+  // Re-evaluate chunk lookups whenever chunkVersion increments.
+  void chunkVersion;
+  const requiredChunk =
+    step.kind === 'grammar-card' ||
+    step.kind === 'grammar-question' ||
+    step.kind === 'reading-question'
+      ? step.chunk
+      : null;
+  const chunkReady = requiredChunk === null || chunkStore.has(requiredChunk);
+
+  const grammarCardData =
+    step.kind === 'grammar-card' ? chunkStore.data.grammarCards.get(step.cardId) ?? null : null;
+  const grammarQuestionData =
+    step.kind === 'grammar-question'
+      ? chunkStore.data.grammarQuestions.get(step.questionId) ?? null
+      : null;
+  const readingQuestionData =
+    step.kind === 'reading-question'
+      ? chunkStore.data.readingQuestions.get(step.questionId) ?? null
+      : null;
 
   const question = isQuestion(step);
   const answered = state.feedback !== null;
@@ -810,7 +1136,8 @@ function Study({
     answered ||
     state.saveStatus !== 'idle' ||
     state.pendingAttempt !== null ||
-    state.deletedSyncError !== null;
+    state.deletedSyncError !== null ||
+    !chunkReady;
   const allowNext = !question || answered;
   const showSkipButton = state.skipStatus === 'idle' && canShowSkipWords(state);
   const skipWordCount = getUnansweredWordQuestions(state.session).length;
@@ -831,6 +1158,12 @@ function Study({
       ? speakable
       : null;
 
+  const readingSetId = step.kind === 'reading-question' ? step.setId : null;
+  useEffect(() => {
+    setActivePassageIndex(0);
+    setPassageExpanded(true);
+  }, [readingSetId]);
+
   useEffect(() => {
     setShowSkipDialog(false);
     speech.stop();
@@ -839,16 +1172,46 @@ function Study({
     };
   }, [key, speech]);
 
+  const readingEvidenceMatches = useMemo(() => {
+    if (step.kind !== 'reading-question' || !readingQuestionData || !answered) return [];
+    const quotes = readingQuestionData.question.evidenceQuotes ?? [];
+    if (quotes.length === 0) return [];
+    return readingQuestionData.set.passages.map((passage, index) =>
+      passageHasEvidenceMatch(passage.body, index, quotes),
+    );
+  }, [step.kind, readingQuestionData, answered]);
+
+  useEffect(() => {
+    if (step.kind !== 'reading-question' || !answered) return;
+    if (readingEvidenceMatches.some(Boolean)) {
+      setPassageExpanded(true);
+      if (!readingEvidenceMatches[activePassageIndex]) {
+        const firstMatch = readingEvidenceMatches.findIndex(Boolean);
+        if (firstMatch >= 0) setActivePassageIndex(firstMatch);
+      }
+    }
+  }, [step.kind, answered, readingEvidenceMatches, activePassageIndex]);
+
   const instruction =
     step.kind === 'study'
       ? '새 단어 익히기'
       : step.kind === 'pattern'
         ? '새 문장 형태'
-        : step.kind === 'sentence'
-          ? '쉼표 없이 한 문장을 완성하세요'
-          : step.kind === 'review' && step.direction === 'ko-to-en'
-            ? '알맞은 영어를 고르세요.'
-            : '알맞은 뜻을 고르세요.';
+        : step.kind === 'grammar-card'
+          ? `${step.unitId} · 문법 개념`
+          : step.kind === 'grammar-question'
+            ? step.isReview
+              ? '문법 오답 복습 · 빈칸에 알맞은 표현을 고르세요.'
+              : `${step.unitId} · 빈칸에 알맞은 표현을 고르세요.`
+            : step.kind === 'reading-question'
+              ? step.isReview
+                ? `독해 오답 복습 · Part ${step.part}`
+                : `${step.setId} · Part ${step.part}${step.part === 7 ? ' · ' + formatReadingPassageTypeLabel(step.passageType) : ''}`
+              : step.kind === 'sentence'
+                ? '쉼표 없이 한 문장을 완성하세요'
+                : step.kind === 'review' && step.direction === 'ko-to-en'
+                  ? '알맞은 영어를 고르세요.'
+                  : '알맞은 뜻을 고르세요.';
 
   useLayoutEffect(() => {
     if (!question || !answered) {
@@ -874,10 +1237,291 @@ function Study({
     }
   }, [key, question, answered]);
 
+  const handlePrimaryAction = useCallback(() => {
+    if (!chunkReady) return;
+    if (allowNext) {
+      if (question && lockedAt.current?.key === key && performance.now() - lockedAt.current.time < 400) {
+        return;
+      }
+      speech.stop();
+      dispatch({ type: 'next', key });
+      return;
+    }
+    if (!canConfirmAnswer(state)) return;
+    onSubmit();
+  }, [chunkReady, allowNext, question, key, speech, dispatch, state, onSubmit]);
+
+  useEffect(() => {
+    if (modalOpen || showSkipDialog) return;
+    const optionCount =
+      step.kind === 'review' || step.kind === 'word'
+        ? step.options.length
+        : step.kind === 'grammar-question' || step.kind === 'reading-question'
+          ? step.optionCount
+          : 0;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (optionCount > 0 && !inputLocked && event.key >= '1' && event.key <= '4') {
+        const idx = Number(event.key) - 1;
+        if (idx >= 0 && idx < optionCount) {
+          event.preventDefault();
+          dispatch({ type: 'choose', key, index: idx });
+        }
+        return;
+      }
+      if (event.key === 'Enter') {
+        const target = event.target as HTMLElement | null;
+        if (target && target.closest('button, a, input, textarea, select, [role="tab"]')) {
+          return;
+        }
+        if (
+          state.deletedSyncError !== null ||
+          state.skipStatus !== 'idle' ||
+          state.skipPendingAttempt !== null ||
+          !chunkReady
+        ) {
+          return;
+        }
+        if (allowNext || canConfirmAnswer(state)) {
+          event.preventDefault();
+          handlePrimaryAction();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    modalOpen,
+    showSkipDialog,
+    step,
+    inputLocked,
+    dispatch,
+    key,
+    state,
+    chunkReady,
+    allowNext,
+    handlePrimaryAction,
+  ]);
+
   let buttonText = '확인';
   if (allowNext) buttonText = '다음';
   else if (state.saveStatus === 'saving') buttonText = '저장 중';
   else if (state.saveStatus === 'error') buttonText = '다시 저장';
+
+  const primaryDisabled =
+    !chunkReady ||
+    state.deletedSyncError !== null ||
+    state.skipStatus !== 'idle' ||
+    state.skipPendingAttempt !== null ||
+    (!allowNext && !canConfirmAnswer(state));
+
+  const renderChoiceFeedback = (
+    options: readonly string[],
+    explanation: string,
+    translation?: string,
+    evidenceQuotes?: readonly string[],
+  ) => {
+    const resolvedIndex = state.correctIndex;
+    const correctOption =
+      resolvedIndex !== null && resolvedIndex >= 0 && resolvedIndex < options.length
+        ? options[resolvedIndex]
+        : null;
+    return (
+      <div ref={feedbackRef} className={state.feedback ? 'feedback correct' : 'feedback incorrect'}>
+        <p className="verdict">
+          <span aria-hidden="true">{state.feedback ? '✓' : '×'}</span>
+          {state.feedback ? '맞았어요' : '틀렸어요'}
+        </p>
+        {correctOption !== null && resolvedIndex !== null && (
+          <p className="answer">
+            <span>정답</span>{' '}
+            <strong>{resolvedIndex + 1}번</strong>{' '}
+            <strong lang="en">{correctOption}</strong>
+          </p>
+        )}
+        {translation && (
+          <p className="feedback-detail">
+            <span className="word-extra-label">해석</span> {translation}
+          </p>
+        )}
+        <p className="feedback-detail">
+          <span className="word-extra-label">해설</span> <MixedText text={explanation} />
+        </p>
+        {evidenceQuotes && evidenceQuotes.length > 0 && (
+          <div className="evidence-box">
+            <p className="word-extra-label">지문 근거 (지문에 강조 표시됨)</p>
+            <ul>
+              {evidenceQuotes.map((quote, idx) => (
+                <li key={idx} lang="en">{quote}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderReadingStep = () => {
+    if (!chunkReady) {
+      return (
+        <section className="panel study">
+          <h1 ref={heading} tabIndex={-1}>
+            {chunkError ? '독해 지문을 불러오지 못했어요' : '문제를 불러오는 중이에요'}
+          </h1>
+          {chunkError && (
+            <>
+              <p className="inline-note">{chunkError}</p>
+              <button type="button" className="secondary-btn" onClick={onRetryChunks}>
+                다시 시도
+              </button>
+            </>
+          )}
+        </section>
+      );
+    }
+    if (step.kind !== 'reading-question' || !readingQuestionData) {
+      return (
+        <section className="panel study">
+          <h1 ref={heading} tabIndex={-1}>독해 문항을 찾지 못했어요</h1>
+          <p className="inline-note">새로고침하거나 다시 시도해 주세요.</p>
+          <button type="button" className="secondary-btn" onClick={onRetryChunks}>
+            다시 시도
+          </button>
+        </section>
+      );
+    }
+
+    const { set, question: q } = readingQuestionData;
+    const safePassageIdx = Math.min(activePassageIndex, Math.max(0, set.passages.length - 1));
+    const currentPassage = set.passages[safePassageIdx];
+    const quotes = answered ? (q.evidenceQuotes ?? []) : [];
+
+    return (
+      <div className="reading-layout">
+        <section
+          ref={passageSectionRef}
+          className="panel reading-passage-panel"
+          aria-label="독해 지문"
+        >
+          <div className="mobile-reading-bar">
+            <button
+              type="button"
+              className="secondary-btn reading-toggle-btn"
+              aria-expanded={passageExpanded}
+              onClick={() => setPassageExpanded((prev) => !prev)}
+            >
+              {passageExpanded ? '지문 접기' : '지문 펼치기'}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn reading-jump-btn"
+              onClick={() => questionSectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })}
+            >
+              문항으로
+            </button>
+          </div>
+          {set.passages.length > 1 && (
+            <div className="reading-tabs" role="tablist" aria-label="지문 선택">
+              {set.passages.map((passage, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={safePassageIdx === idx}
+                  className={safePassageIdx === idx ? 'reading-tab active' : 'reading-tab'}
+                  onClick={() => {
+                    setActivePassageIndex(idx);
+                    setPassageExpanded(true);
+                  }}
+                >
+                  <span>지문 {idx + 1} · {passage.label}</span>
+                  {answered && readingEvidenceMatches[idx] && (
+                    <span className="evidence-pill">근거</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={passageExpanded ? 'passage-content' : 'passage-content collapsed-mobile'}>
+            <p className="passage-label">{currentPassage.label}</p>
+            <h2 className="passage-title" lang="en">{currentPassage.title}</h2>
+            {currentPassage.meta && (
+              <p className="passage-meta" lang="en">{currentPassage.meta}</p>
+            )}
+            <div className="passage-body" lang="en">
+              <ReadingPassageBody
+                body={currentPassage.body}
+                passageIndex={safePassageIdx}
+                activeBlank={step.part === 6 ? (step.blankNumber ?? null) : null}
+                evidenceQuotes={quotes}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section
+          ref={questionSectionRef}
+          className="panel study reading-question-panel"
+          aria-label="독해 문항"
+        >
+          <div className="mobile-question-jump">
+            <button
+              type="button"
+              className="secondary-btn reading-jump-btn"
+              onClick={() => {
+                setPassageExpanded(true);
+                passageSectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+              }}
+            >
+              지문 보기
+            </button>
+          </div>
+          <div className="prompt">
+            <p className="eyebrow">{instruction}</p>
+            <h1 ref={heading} tabIndex={-1} className="question-stem" lang="en">
+              {step.part === 6 && step.blankNumber ? `[${step.blankNumber}] ` : ''}
+              {q.stem}
+            </h1>
+          </div>
+          <div className="interaction">
+            <div className="options options-stack" role="group" aria-label="보기 선택 (1~4 숫자키 사용 가능)">
+              {q.options.map((option, idx) => {
+                const isCorrectOpt = answered && state.correctIndex === idx;
+                const isWrongChosen = answered && state.choiceIndex === idx && !state.feedback;
+                const optionClass = isCorrectOpt
+                  ? 'option-correct'
+                  : isWrongChosen
+                    ? 'option-wrong'
+                    : undefined;
+                return (
+                  <button
+                    type="button"
+                    key={`${step.slot}-${idx}`}
+                    className={optionClass}
+                    aria-pressed={state.choiceIndex === idx}
+                    aria-disabled={inputLocked}
+                    onClick={() => dispatch({ type: 'choose', key, index: idx })}
+                  >
+                    <span className="option-key" aria-hidden="true">{idx + 1}</span>
+                    <span lang="en">{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div role="status" aria-atomic="true" className="feedback-space">
+            {state.saveStatus === 'error' && !state.authError && (
+              <div ref={feedbackRef} className="feedback incorrect">
+                <p className="verdict">저장하지 못했어요</p>
+                <p>{state.saveErrorMessage ?? '네트워크 상태를 확인한 뒤 다시 저장해 주세요.'}</p>
+              </div>
+            )}
+            {answered && renderChoiceFeedback(q.options, q.explanation, undefined, q.evidenceQuotes)}
+          </div>
+        </section>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -899,182 +1543,290 @@ function Study({
         <div className="progress-label"><span>{label}</span><span>{current} / {total}</span></div>
         <progress aria-label={label + ' 진행률'} value={current} max={total} />
       </div>
-      <section className="panel study">
-        <div className="prompt">
-          <p className="eyebrow">{instruction}</p>
-          <div className="prompt-row">
-            {step.kind === 'sentence' ? (
-              <h1 ref={heading} tabIndex={-1}>{step.sentence.meaning}</h1>
-            ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
-              <h1 ref={heading} tabIndex={-1}>{step.word.meaning}</h1>
-            ) : (
-              <h1 ref={heading} tabIndex={-1} lang="en">
-                {step.kind === 'pattern' ? step.pattern.form : step.word.english}
-              </h1>
-            )}
-            {promptSpeakable && (
-              <button
-                type="button"
-                className="speak-btn"
-                onClick={() => speech.speak(promptSpeakable)}
-              >
-                발음 듣기
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="interaction">
-          {step.kind === 'study' && (
+
+      {step.kind === 'reading-question' ? (
+        renderReadingStep()
+      ) : (step.kind === 'grammar-card' || step.kind === 'grammar-question') && !chunkReady ? (
+        <section className="panel study">
+          <h1 ref={heading} tabIndex={-1}>
+            {chunkError ? '문법 내용을 불러오지 못했어요' : '문제를 불러오는 중이에요'}
+          </h1>
+          {chunkError && (
             <>
-              <p className="meaning">
-                {showPartOfSpeech && step.word.partOfSpeech && (
-                  <span className="word-pos">{step.word.partOfSpeech}</span>
-                )}
-                {step.word.meaning}
-              </p>
-              {showPartOfSpeech && <WordDetails word={step.word} />}
+              <p className="inline-note">{chunkError}</p>
+              <button type="button" className="secondary-btn" onClick={onRetryChunks}>
+                다시 시도
+              </button>
             </>
           )}
-          {step.kind === 'pattern' && <p className="meaning"><MixedText text={step.pattern.description} /></p>}
-          {(step.kind === 'review' || step.kind === 'word') && (
-            <div
-              className="options"
-              role="group"
-              aria-label={step.kind === 'review' && step.direction === 'ko-to-en' ? '영어 보기' : '뜻 보기'}
-            >
-              {step.options.map((option, idx) => (
-                <button
-                  type="button"
-                  key={`${step.slot}-${idx}`}
-                  aria-pressed={state.choiceIndex === idx}
-                  aria-disabled={inputLocked}
-                  onClick={() => dispatch({ type: 'choose', key, index: idx })}
-                >
-                  {step.kind === 'review' && step.direction === 'ko-to-en' ? (
-                    <span lang="en">{option}</span>
-                  ) : (
-                    option
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-          {step.kind === 'sentence' && (
-            <Arrangement
-              key={key}
-              step={step}
-              state={state}
-              confirm={confirm}
-              onTile={(id) => dispatch({ type: 'tile', key, id })}
-            />
-          )}
-        </div>
-        {showSkipArea && (
-          <div className="skip-words">
-            {state.skipStatus === 'saving' ? (
-              <div role="status" aria-live="polite">
-                <button type="button" className="secondary-btn" disabled>
-                  {state.skipProgress
-                    ? `단어 기록 저장 중... (${state.skipProgress.done} / ${state.skipProgress.total})`
-                    : '단어 기록 저장 중...'}
-                </button>
+        </section>
+      ) : step.kind === 'grammar-card' ? (
+        <section className="panel study">
+          {grammarCardData ? (
+            <>
+              <div className="prompt">
+                <p className="eyebrow">{grammarCardData.unit.unitId} · {grammarCardData.unit.title}</p>
+                <h1 ref={heading} tabIndex={-1} className="concept-heading">
+                  {grammarCardData.card.heading}
+                </h1>
               </div>
-            ) : state.skipStatus === 'error' ? (
-              <div role="alert" className="banner danger skip-error-banner">
-                <p>{state.skipErrorMessage ?? '단어 건너뛰기를 저장하지 못했어요.'}</p>
-                {state.skipProgress && state.skipProgress.done > 0 && (
-                  <p>
-                    이미 저장된 {state.skipProgress.done}개는 그대로 두고 남은 단어부터 이어서
-                    저장해요.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  disabled={state.deletedSyncError !== null}
-                  onClick={onSkipWords}
-                >
-                  다시 시도
-                </button>
+              <div className="interaction">
+                <p className="concept-body"><MixedText text={grammarCardData.card.body} /></p>
+                <div className="word-extra">
+                  <div className="prompt-row">
+                    <p className="word-example-en">
+                      <span className="word-extra-label">예문</span>{' '}
+                      <span lang="en">{grammarCardData.card.exampleEn}</span>
+                    </p>
+                    {speechAvailable && (
+                      <button
+                        type="button"
+                        className="speak-btn"
+                        onClick={() => speech.speak(grammarCardData.card.exampleEn)}
+                      >
+                        발음 듣기
+                      </button>
+                    )}
+                  </div>
+                  <p className="word-example-ko">{grammarCardData.card.exampleKo}</p>
+                </div>
               </div>
-            ) : (
-              <button
-                ref={skipTriggerRef}
-                type="button"
-                className="secondary-btn"
-                disabled={state.deletedSyncError !== null || state.authError !== null}
-                onClick={() => setShowSkipDialog(true)}
-              >
-                {hasSentences ? '단어 건너뛰고 문장으로' : '단어 건너뛰기'}
+            </>
+          ) : (
+            <>
+              <h1 ref={heading} tabIndex={-1}>개념 카드를 찾지 못했어요</h1>
+              <button type="button" className="secondary-btn" onClick={onRetryChunks}>
+                다시 시도
               </button>
-            )}
-          </div>
-        )}
-        <div role="status" aria-atomic="true" className="feedback-space">
-          {question && state.saveStatus === 'error' && !state.authError && (
-            <div ref={feedbackRef} className="feedback incorrect">
-              <p className="verdict">저장하지 못했어요</p>
-              <p>{state.saveErrorMessage ?? '네트워크 상태를 확인한 뒤 다시 저장해 주세요.'}</p>
-            </div>
+            </>
           )}
-          {question && answered && (
-            <div ref={feedbackRef} className={state.feedback ? 'feedback correct' : 'feedback incorrect'}>
-              <p className="verdict">
-                <span aria-hidden="true">{state.feedback ? '✓' : '×'}</span>
-                {state.feedback ? '맞았어요' : '틀렸어요'}
-              </p>
-              <p className="answer">
-                <span>정답</span>{' '}
-                {step.kind === 'sentence' ? (
-                  <strong lang="en">{step.sentence.english}</strong>
-                ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
-                  <strong lang="en">{step.word.english}</strong>
-                ) : (
-                  step.word.meaning
+        </section>
+      ) : step.kind === 'grammar-question' ? (
+        <section className="panel study">
+          {grammarQuestionData ? (
+            <>
+              <div className="prompt">
+                <p className="eyebrow">
+                  {step.isReview
+                    ? `문법 오답 복습 · ${grammarQuestionData.unit.unitId}`
+                    : `${grammarQuestionData.unit.unitId} · ${grammarQuestionData.unit.title}`}
+                </p>
+                <h1 ref={heading} tabIndex={-1} className="question-stem" lang="en">
+                  <GrammarStemText stem={grammarQuestionData.question.stem} />
+                </h1>
+              </div>
+              <div className="interaction">
+                <div className="options options-stack" role="group" aria-label="보기 선택 (1~4 숫자키 사용 가능)">
+                  {grammarQuestionData.question.options.map((option, idx) => {
+                    const isCorrectOpt = answered && state.correctIndex === idx;
+                    const isWrongChosen = answered && state.choiceIndex === idx && !state.feedback;
+                    const optionClass = isCorrectOpt
+                      ? 'option-correct'
+                      : isWrongChosen
+                        ? 'option-wrong'
+                        : undefined;
+                    return (
+                      <button
+                        type="button"
+                        key={`${step.slot}-${idx}`}
+                        className={optionClass}
+                        aria-pressed={state.choiceIndex === idx}
+                        aria-disabled={inputLocked}
+                        onClick={() => dispatch({ type: 'choose', key, index: idx })}
+                      >
+                        <span className="option-key" aria-hidden="true">{idx + 1}</span>
+                        <span lang="en">{option}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div role="status" aria-atomic="true" className="feedback-space">
+                {state.saveStatus === 'error' && !state.authError && (
+                  <div ref={feedbackRef} className="feedback incorrect">
+                    <p className="verdict">저장하지 못했어요</p>
+                    <p>{state.saveErrorMessage ?? '네트워크 상태를 확인한 뒤 다시 저장해 주세요.'}</p>
+                  </div>
                 )}
-              </p>
-              {answerSpeakable && (
+                {answered &&
+                  renderChoiceFeedback(
+                    grammarQuestionData.question.options,
+                    grammarQuestionData.question.explanation,
+                    grammarQuestionData.question.translation,
+                  )}
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 ref={heading} tabIndex={-1}>문법 문항을 찾지 못했어요</h1>
+              <button type="button" className="secondary-btn" onClick={onRetryChunks}>
+                다시 시도
+              </button>
+            </>
+          )}
+        </section>
+      ) : (
+        <section className="panel study">
+          <div className="prompt">
+            <p className="eyebrow">{instruction}</p>
+            <div className="prompt-row">
+              {step.kind === 'sentence' ? (
+                <h1 ref={heading} tabIndex={-1}>{step.sentence.meaning}</h1>
+              ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
+                <h1 ref={heading} tabIndex={-1}>{step.word.meaning}</h1>
+              ) : (
+                <h1 ref={heading} tabIndex={-1} lang="en">
+                  {step.kind === 'pattern' ? step.pattern.form : step.word.english}
+                </h1>
+              )}
+              {promptSpeakable && (
                 <button
                   type="button"
                   className="speak-btn"
-                  onClick={() => speech.speak(answerSpeakable)}
+                  onClick={() => speech.speak(promptSpeakable)}
                 >
                   발음 듣기
                 </button>
               )}
-              {step.kind === 'sentence' && <p><MixedText text={step.explanation} /></p>}
-              {(step.kind === 'word' || step.kind === 'review') && <WordDetails word={step.word} />}
+            </div>
+          </div>
+          <div className="interaction">
+            {step.kind === 'study' && (
+              <>
+                <p className="meaning">
+                  {showPartOfSpeech && step.word.partOfSpeech && (
+                    <span className="word-pos">{step.word.partOfSpeech}</span>
+                  )}
+                  {step.word.meaning}
+                </p>
+                {showPartOfSpeech && <WordDetails word={step.word} />}
+              </>
+            )}
+            {step.kind === 'pattern' && <p className="meaning"><MixedText text={step.pattern.description} /></p>}
+            {(step.kind === 'review' || step.kind === 'word') && (
+              <div
+                className="options"
+                role="group"
+                aria-label={step.kind === 'review' && step.direction === 'ko-to-en' ? '영어 보기' : '뜻 보기'}
+              >
+                {step.options.map((option, idx) => (
+                  <button
+                    type="button"
+                    key={`${step.slot}-${idx}`}
+                    aria-pressed={state.choiceIndex === idx}
+                    aria-disabled={inputLocked}
+                    onClick={() => dispatch({ type: 'choose', key, index: idx })}
+                  >
+                    {step.kind === 'review' && step.direction === 'ko-to-en' ? (
+                      <span lang="en">{option}</span>
+                    ) : (
+                      option
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {step.kind === 'sentence' && (
+              <Arrangement
+                key={key}
+                step={step}
+                state={state}
+                confirm={confirm}
+                onTile={(id) => dispatch({ type: 'tile', key, id })}
+              />
+            )}
+          </div>
+          {showSkipArea && (
+            <div className="skip-words">
+              {state.skipStatus === 'saving' ? (
+                <div role="status" aria-live="polite">
+                  <button type="button" className="secondary-btn" disabled>
+                    {state.skipProgress
+                      ? `단어 기록 저장 중... (${state.skipProgress.done} / ${state.skipProgress.total})`
+                      : '단어 기록 저장 중...'}
+                  </button>
+                </div>
+              ) : state.skipStatus === 'error' ? (
+                <div role="alert" className="banner danger skip-error-banner">
+                  <p>{state.skipErrorMessage ?? '단어 건너뛰기를 저장하지 못했어요.'}</p>
+                  {state.skipProgress && state.skipProgress.done > 0 && (
+                    <p>
+                      이미 저장된 {state.skipProgress.done}개는 그대로 두고 남은 단어부터 이어서
+                      저장해요.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    disabled={state.deletedSyncError !== null}
+                    onClick={onSkipWords}
+                  >
+                    다시 시도
+                  </button>
+                </div>
+              ) : (
+                <button
+                  ref={skipTriggerRef}
+                  type="button"
+                  className="secondary-btn"
+                  disabled={state.deletedSyncError !== null || state.authError !== null}
+                  onClick={() => setShowSkipDialog(true)}
+                >
+                  {hasSentences ? '단어 건너뛰고 문장으로' : '단어 건너뛰기'}
+                </button>
+              )}
             </div>
           )}
-        </div>
-      </section>
+          <div role="status" aria-atomic="true" className="feedback-space">
+            {question && state.saveStatus === 'error' && !state.authError && (
+              <div ref={feedbackRef} className="feedback incorrect">
+                <p className="verdict">저장하지 못했어요</p>
+                <p>{state.saveErrorMessage ?? '네트워크 상태를 확인한 뒤 다시 저장해 주세요.'}</p>
+              </div>
+            )}
+            {question && answered && (
+              <div ref={feedbackRef} className={state.feedback ? 'feedback correct' : 'feedback incorrect'}>
+                <p className="verdict">
+                  <span aria-hidden="true">{state.feedback ? '✓' : '×'}</span>
+                  {state.feedback ? '맞았어요' : '틀렸어요'}
+                </p>
+                <p className="answer">
+                  <span>정답</span>{' '}
+                  {step.kind === 'sentence' ? (
+                    <strong lang="en">{step.sentence.english}</strong>
+                  ) : step.kind === 'review' && step.direction === 'ko-to-en' ? (
+                    <strong lang="en">{step.word.english}</strong>
+                  ) : (
+                    step.word.meaning
+                  )}
+                </p>
+                {answerSpeakable && (
+                  <button
+                    type="button"
+                    className="speak-btn"
+                    onClick={() => speech.speak(answerSpeakable)}
+                  >
+                    발음 듣기
+                  </button>
+                )}
+                {step.kind === 'sentence' && <p><MixedText text={step.explanation} /></p>}
+                {(step.kind === 'word' || step.kind === 'review') && <WordDetails word={step.word} />}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <div ref={actionBar} className="action-bar">
-        <div className="wrap">
+        <div className={step.kind === 'reading-question' ? 'wrap reading-wrap' : 'wrap'}>
           <button
             ref={confirm}
             className="primary"
             type="button"
-            disabled={
-              state.deletedSyncError !== null ||
-              state.skipStatus !== 'idle' ||
-              state.skipPendingAttempt !== null ||
-              (!allowNext && !canConfirmAnswer(state))
-            }
+            disabled={primaryDisabled}
             onKeyDown={(event) => {
               if (event.repeat) event.preventDefault();
             }}
-            onClick={() => {
-              if (allowNext) {
-                if (question && lockedAt.current?.key === key && performance.now() - lockedAt.current.time < 400) {
-                  return;
-                }
-                speech.stop();
-                dispatch({ type: 'next', key });
-                return;
-              }
-              if (!canConfirmAnswer(state)) return;
-              onSubmit();
-            }}
+            onClick={handlePrimaryAction}
           >
             {buttonText}
           </button>
@@ -1097,10 +1849,18 @@ function Study({
   );
 }
 
-function ReviewList({ questions }: { questions: Question[] }) {
+function ReviewList({
+  questions,
+  chunkStore,
+}: {
+  questions: Question[];
+  chunkStore?: ChunkStore;
+}) {
   if (!questions.length) return <p className="muted">없어요.</p>;
   const words = questions.filter((q) => q.kind === 'review' || q.kind === 'word');
   const sentences = questions.filter((q) => q.kind === 'sentence');
+  const grammarQuestions = questions.filter((q) => q.kind === 'grammar-question');
+  const readingQuestions = questions.filter((q) => q.kind === 'reading-question');
   return (
     <>
       {words.length > 0 && (
@@ -1128,6 +1888,38 @@ function ReviewList({ questions }: { questions: Question[] }) {
           </ul>
         </div>
       )}
+      {grammarQuestions.length > 0 && (
+        <div className="review-group">
+          <h3>문법</h3>
+          <ul>
+            {grammarQuestions.map((q) => {
+              const detail = chunkStore?.data.grammarQuestions.get(q.questionId);
+              return (
+                <li key={q.baseKey}>
+                  <strong lang="en">{detail ? detail.question.stem : q.questionId}</strong>
+                  {detail && <span>{detail.question.translation}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {readingQuestions.length > 0 && (
+        <div className="review-group">
+          <h3>독해</h3>
+          <ul>
+            {readingQuestions.map((q) => {
+              const detail = chunkStore?.data.readingQuestions.get(q.questionId);
+              return (
+                <li key={q.baseKey}>
+                  <strong lang="en">{detail ? detail.question.stem : q.questionId}</strong>
+                  <span>{q.setId} · Part {q.part}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </>
   );
 }
@@ -1135,30 +1927,61 @@ function ReviewList({ questions }: { questions: Question[] }) {
 function Complete({
   state,
   heading,
+  chunkStore,
+  chunkVersion,
   onStartNext,
   onHome,
 }: {
   state: CompleteClientState;
   heading: Ref<HTMLHeadingElement>;
-  onStartNext: () => void;
+  chunkStore: ChunkStore;
+  chunkVersion: number;
+  onStartNext: (mode?: SessionMode) => void;
   onHome: () => void;
 }) {
+  void chunkVersion;
   const { appState, session } = state;
   const summary = useMemo(
     () => summarizeSession(session.plan, session.answers),
     [session.plan, session.answers],
   );
+  const isGrammarOrReading =
+    session.plan.sessionType === 'grammar' ||
+    session.plan.sessionType === 'reading' ||
+    session.plan.grammarUnit != null ||
+    session.plan.readingSet != null;
   const eyebrow = session.plan.lesson
     ? `${session.plan.lesson.number}강 · ${session.plan.lesson.title}`
     : session.plan.vocabPack
       ? `${formatVocabPackLabel(session.plan.vocabPack)} · ${session.plan.vocabPack.topic}`
-      : `${session.day} · 복습`;
-  const showNextLessonButton = canStartNextLesson(appState, session);
+      : session.plan.grammarUnit
+        ? `${formatGrammarUnitLabel(session.plan.grammarUnit)} · ${session.plan.grammarUnit.title}`
+        : session.plan.readingSet
+          ? formatReadingSetLabel(session.plan.readingSet)
+          : session.plan.sessionType === 'grammar'
+            ? `${session.day} · 문법 복습`
+            : session.plan.sessionType === 'reading'
+              ? `${session.day} · 독해 복습`
+              : `${session.day} · 복습`;
+  const nextStartMode = nextStartModeForCompletedSession(appState, session);
+  const showNextLessonButton = nextStartMode !== null;
   const todayCompletedLessons = appState.todayCompletedLessonCount ?? 0;
   const isVocabPhase =
+    isGrammarOrReading ||
     session.plan.vocabPack != null ||
     appState.nextVocabPack != null ||
     (appState.completedVocabPackCount ?? 0) > 0;
+
+  let nextButtonLabel = '다음 강 시작';
+  if (state.starting) {
+    nextButtonLabel = '준비 중...';
+  } else if (nextStartMode === 'grammar') {
+    nextButtonLabel = appState.nextGrammarUnit ? '다음 문법 단원 시작' : '문법 복습 시작';
+  } else if (nextStartMode === 'reading') {
+    nextButtonLabel = appState.nextReadingSet ? '다음 독해 세트 시작' : '독해 복습 시작';
+  } else if (!appState.nextLesson) {
+    nextButtonLabel = '다음 단어 팩 시작';
+  }
 
   return (
     <>
@@ -1178,7 +2001,7 @@ function Complete({
         <h1 ref={heading} tabIndex={-1}>학습을 마쳤어요</h1>
         <dl className="lesson-facts">
           <div><dt>푼 문제</dt><dd>{summary.total}개</dd></div>
-          <div><dt>첫 답변 정답률</dt><dd>{summary.accuracy}%</dd></div>
+          <div><dt>{isGrammarOrReading ? '정답률' : '첫 답변 정답률'}</dt><dd>{summary.accuracy}%</dd></div>
           <div><dt>학습 시간</dt><dd>{formatDuration(session.durationSeconds)}</dd></div>
           {todayCompletedLessons > 0 && (
             <div>
@@ -1186,29 +2009,32 @@ function Complete({
               <dd>{isVocabPhase ? `${todayCompletedLessons}회` : `${todayCompletedLessons}강`}</dd>
             </div>
           )}
-          <div><dt>다음 복습</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
+          {!isGrammarOrReading && (
+            <div><dt>다음 복습</dt><dd>{formatNextReview(appState.nextReview)}</dd></div>
+          )}
         </dl>
         <section className="review">
-          <h2>처음에 틀린 문제</h2>
-          <ReviewList questions={summary.wrong} />
+          <h2>{isGrammarOrReading ? '틀린 문제' : '처음에 틀린 문제'}</h2>
+          <ReviewList questions={summary.wrong} chunkStore={chunkStore} />
+          {isGrammarOrReading && summary.wrong.length > 0 && (
+            <p className="inline-note">틀린 문항은 내일 복습에 다시 나와요.</p>
+          )}
         </section>
-        <section className="review">
-          <h2>다시 풀어도 틀린 문제</h2>
-          <ReviewList questions={summary.stillWrong} />
-        </section>
+        {!isGrammarOrReading && (
+          <section className="review">
+            <h2>다시 풀어도 틀린 문제</h2>
+            <ReviewList questions={summary.stillWrong} chunkStore={chunkStore} />
+          </section>
+        )}
         {showNextLessonButton ? (
           <div className="panel-actions">
             <button
               type="button"
               className="primary"
               disabled={state.starting}
-              onClick={onStartNext}
+              onClick={() => onStartNext(nextStartMode ?? undefined)}
             >
-              {state.starting
-                ? '준비 중...'
-                : appState.nextLesson
-                  ? '다음 강 시작'
-                  : '다음 단어 팩 시작'}
+              {nextButtonLabel}
             </button>
             <button
               type="button"
@@ -1277,12 +2103,18 @@ function ExitDialog({
 export function App({
   apiClient,
   speechController,
+  chunkFetcher,
 }: {
   apiClient?: ApiClient;
   speechController?: SpeechController;
+  chunkFetcher?: ChunkFetcher;
 }) {
   const api = useMemo(() => apiClient ?? createFetchApiClient(), [apiClient]);
   const speech = useMemo(() => speechController ?? createSpeechController(), [speechController]);
+  const chunkStore = useMemo(() => createChunkStore(chunkFetcher), [chunkFetcher]);
+  const [chunkVersion, setChunkVersion] = useState(0);
+  const [chunkError, setChunkError] = useState<string | null>(null);
+  const [chunkRetrySeq, setChunkRetrySeq] = useState(0);
   const [speechAvailable, setSpeechAvailable] = useState(() => speech.getVoice() !== null);
   const [state, dispatch] = useReducer(clientReducer, initialClientState);
   const [showExit, setShowExit] = useState(false);
@@ -1293,6 +2125,40 @@ export function App({
   const unmountedRef = useRef(false);
   const exportGuardRef = useRef(createExportGuard());
   const skipInFlightEntryRef = useRef<number | null>(null);
+
+  const activeOrCompleteSession =
+    state.view === 'active' || state.view === 'complete' ? state.session : null;
+  const sessionIdForChunks = activeOrCompleteSession?.sessionId ?? null;
+
+  useEffect(() => {
+    if (!activeOrCompleteSession) {
+      setChunkError(null);
+      return;
+    }
+    const paths = extractSessionChunkPaths(activeOrCompleteSession.plan);
+    const missing = paths.filter((p) => !chunkStore.has(p));
+    if (missing.length === 0) {
+      setChunkError(null);
+      return;
+    }
+    let cancelled = false;
+    setChunkError(null);
+    void chunkStore
+      .loadAll(missing)
+      .then(() => {
+        if (!cancelled) {
+          setChunkVersion((v) => v + 1);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setChunkError('학습 콘텐츠를 불러오지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionIdForChunks, activeOrCompleteSession, chunkStore, chunkRetrySeq]);
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -1349,14 +2215,17 @@ export function App({
     }
   }, [pageKey]);
 
-  const handleStart = useCallback(() => {
-    const current = stateRef.current;
-    if ((current.view === 'home' || current.view === 'complete') && current.starting) {
-      return Promise.resolve();
-    }
-    const requestId = nextRequestId();
-    return runStartSession(api, dispatch, requestId, () => unmountedRef.current);
-  }, [api, nextRequestId]);
+  const handleStart = useCallback(
+    (mode?: SessionMode) => {
+      const current = stateRef.current;
+      if ((current.view === 'home' || current.view === 'complete') && current.starting) {
+        return Promise.resolve();
+      }
+      const requestId = nextRequestId();
+      return runStartSession(api, dispatch, requestId, () => unmountedRef.current, mode);
+    },
+    [api, nextRequestId],
+  );
 
   const handleReturnHome = useCallback(() => {
     speech.stop();
@@ -1365,10 +2234,13 @@ export function App({
     return runReturnHome(api, dispatch, requestId, () => unmountedRef.current);
   }, [api, nextRequestId, speech]);
 
+  const isReadingView =
+    state.view === 'active' && state.queue[state.index]?.kind === 'reading-question';
+
   return (
     <>
       <header className="topbar">
-        <div className="wrap topbar-inner">
+        <div className={isReadingView ? 'wrap reading-wrap topbar-inner' : 'wrap topbar-inner'}>
           <span className="brand">{siteName}</span>
           {state.view === 'home' && (
             <button
@@ -1398,7 +2270,7 @@ export function App({
         </div>
       </header>
       <main className={state.view === 'active' ? 'main study-main' : 'main'}>
-        <div className="wrap">
+        <div className={isReadingView ? 'wrap reading-wrap' : 'wrap'}>
           {state.view === 'loading' && (
             <section className="panel">
               <h1 ref={heading} tabIndex={-1}>불러오는 중이에요</h1>
@@ -1431,7 +2303,7 @@ export function App({
             <Home
               state={state}
               heading={heading}
-              onStart={() => void handleStart()}
+              onStart={(mode) => void handleStart(mode)}
               onOpenComplete={() => dispatch({ type: 'open_complete' })}
             />
           )}
@@ -1463,6 +2335,11 @@ export function App({
               dispatch={dispatch}
               speech={speech}
               speechAvailable={speechAvailable}
+              chunkStore={chunkStore}
+              chunkVersion={chunkVersion}
+              chunkError={chunkError}
+              onRetryChunks={() => setChunkRetrySeq((n) => n + 1)}
+              modalOpen={showExit}
               onSubmit={() =>
                 void runSubmitAnswer(state, api, dispatch, undefined, {
                   getCurrentState: () => stateRef.current,
@@ -1498,7 +2375,9 @@ export function App({
             <Complete
               state={state}
               heading={heading}
-              onStartNext={() => void handleStart()}
+              chunkStore={chunkStore}
+              chunkVersion={chunkVersion}
+              onStartNext={(mode) => void handleStart(mode)}
               onHome={() => void handleReturnHome()}
             />
           )}

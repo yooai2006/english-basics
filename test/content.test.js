@@ -418,9 +418,9 @@ test('Phase 1b: 비공개 fixture 전체가 EB_CONTENT_DIR로 검사·해시 통
   assert.equal(check.status, 0, check.stderr);
   assert.match(check.stdout, /lessons: draft 0개 · reviewed 0개 · approved 680개/);
   assert.match(check.stdout, /vocab: draft 0개 · reviewed 0개 · approved 2개/);
-  assert.match(check.stdout, /grammar: draft 0개 · reviewed 0개 · approved 5개/);
-  assert.match(check.stdout, /reading_p6: draft 0개 · reviewed 0개 · approved 4개/);
-  assert.match(check.stdout, /reading_p7: draft 0개 · reviewed 0개 · approved 4개/);
+  assert.match(check.stdout, /grammar: draft 0개 · reviewed 0개 · approved 10개/);
+  assert.match(check.stdout, /reading_p6: draft 0개 · reviewed 0개 · approved 8개/);
+  assert.match(check.stdout, /reading_p7: draft 0개 · reviewed 0개 · approved 8개/);
   assert.match(check.stdout, /listening_p1: draft 0개 · reviewed 0개 · approved 1개/);
   assert.match(check.stdout, /listening_p2: draft 0개 · reviewed 0개 · approved 3개/);
   assert.match(check.stdout, /listening_p3: draft 0개 · reviewed 0개 · approved 3개/);
@@ -740,7 +740,8 @@ test('Phase 1b 내보내기: 경량 Worker 색인과 정적 청크로 분할하�
   assert.equal(workerIndex.grammar[0].questions[0].answerIndex, 0);
   assert.equal(workerIndex.grammar[0].questions[1].answerIndex, 1);
   assert.equal(workerIndex.reading.part6[0].questions.length, 4);
-  assert.equal(workerIndex.reading.part7.length, 0); // R7-001은 미승인 문항으로 세트 제외
+  assert.equal(workerIndex.reading.part7.some((set) => set.setId === 'R7-001'), false); // R7-001은 미승인 문항으로 세트 제외
+  assert.equal(workerIndex.reading.part7.some((set) => set.setId === 'R7-002'), true);
   assert.equal(workerIndex.listening.part2[0].questions[0].optionCount, 3);
   assert.equal(workerIndex.exams[0].questions.length, 7);
   // 경량 색인에 본문·대본이 들어가지 않음
@@ -1027,5 +1028,43 @@ test('Phase 2b 리뷰 1: 일부 단어만 승인된 팩은 check에서 경고를
   await assert.rejects(stat(join(root, 'build', 'content', 'vocab', 'stage2.json')), { code: 'ENOENT' });
   const stage3Chunk = JSON.parse(await readFile(join(root, 'build', 'content', 'vocab', 'stage3.json'), 'utf8'));
   assert.deepEqual(stage3Chunk.packs.map((p) => p.packId), ['V003']);
+});
+
+test('Phase 3a: 문법·독해 fixture 정렬(G01→G02, stage→part6/part7→setId), 미승인 문항/단원 제외, 정적 청크 정답 미노출을 검증한다', async (t) => {
+  const root = await workspace(t, makeLesson(1, 'approved'));
+  const privDir = await copyPrivateFixture(t);
+
+  // G02의 Q04를 draft로 변경 -> 승인된 Q01~Q03만 내보내고 Q04는 제외
+  const g02Path = join(privDir, 'grammar', 'G02.json');
+  const g02 = JSON.parse(await readFile(g02Path, 'utf8'));
+  g02.questions[3].status = 'draft';
+  await writeFile(g02Path, JSON.stringify(g02, null, 2));
+
+  // R6-002의 Q01을 reviewed로 변경 -> Part 6 세트 전체 제외
+  const r602Path = join(privDir, 'reading', 'part6', 'R6-002.json');
+  const r602 = JSON.parse(await readFile(r602Path, 'utf8'));
+  r602.questions[0].status = 'reviewed';
+  await writeFile(r602Path, JSON.stringify(r602, null, 2));
+
+  const exp = runWithEnv(root, { EB_CONTENT_DIR: privDir }, 'export');
+  assert.equal(exp.status, 0, exp.stderr);
+
+  const workerIndex = JSON.parse(await readFile(join(root, 'dist', 'worker-index.json'), 'utf8'));
+  assert.deepEqual(workerIndex.grammar.map((u) => u.unitId), ['G01', 'G02']);
+  assert.deepEqual(workerIndex.grammar[1].questions.map((q) => q.id), ['G02-Q01', 'G02-Q02', 'G02-Q03']);
+  assert.deepEqual(workerIndex.reading.part6.map((s) => s.setId), ['R6-001']);
+  assert.deepEqual(workerIndex.reading.part7.map((s) => s.setId), ['R7-001', 'R7-002']);
+
+  // 정적 청크에 answerIndex가 전혀 없고, R7-002 이중 지문과 evidenceQuotes가 포함됨
+  const grammarChunk = JSON.parse(await readFile(join(root, 'build', 'content', 'grammar', 'stage2.json'), 'utf8'));
+  assert.equal(findForbiddenKeys(grammarChunk, new Set(['answerIndex', 'status', 'review'])).length, 0);
+  assert.deepEqual(grammarChunk.units.map((u) => u.unitId), ['G01', 'G02']);
+  assert.equal(grammarChunk.units[1].questions.length, 3);
+
+  const r7Stage4Chunk = JSON.parse(await readFile(join(root, 'build', 'content', 'reading', 'part7-stage4.json'), 'utf8'));
+  assert.equal(findForbiddenKeys(r7Stage4Chunk, new Set(['answerIndex', 'status', 'review'])).length, 0);
+  assert.equal(r7Stage4Chunk.sets[0].setId, 'R7-002');
+  assert.equal(r7Stage4Chunk.sets[0].passages.length, 2);
+  assert.equal(r7Stage4Chunk.sets[0].questions[2].evidenceQuotes.length, 2);
 });
 

@@ -59,6 +59,9 @@ export function speakableTextForStep(step: Step, feedbackShown: boolean): string
     case 'sentence':
       return feedbackShown ? step.sentence.english : null;
     case 'pattern':
+    case 'grammar-card':
+    case 'grammar-question':
+    case 'reading-question':
       return null;
   }
 }

@@ -1719,13 +1719,19 @@ function buildSplitExportArtifacts(exportedLessons, privateContent, messages) {
     manifestChunks.vocab.push(chunkPath);
   }
 
-  // Grammar units: group approved cards/questions by stage
+  // Grammar units: group approved cards/questions by stage, ordered by unitId
   const grammarByStage = new Map();
-  for (const { file, data } of privateContent.grammar) {
+  const sortedGrammar = [...privateContent.grammar].sort((a, b) =>
+    a.data.unitId < b.data.unitId ? -1 : a.data.unitId > b.data.unitId ? 1 : 0);
+  for (const { file, data } of sortedGrammar) {
     const approvedCards = data.lessonCards.filter((card) => card.status === 'approved');
     const approvedQuestions = data.questions.filter((q) => q.status === 'approved');
     if (!approvedCards.length && !approvedQuestions.length) {
       messages.push(file + ' · 승인된 문법 항목이 없어 제외합니다.');
+      continue;
+    }
+    if (!approvedQuestions.length) {
+      messages.push(file + ' · 승인된 문법 문항이 없어 제외합니다.');
       continue;
     }
     const chunkPath = 'grammar/stage' + data.stage + '.json';
@@ -1766,7 +1772,11 @@ function buildSplitExportArtifacts(exportedLessons, privateContent, messages) {
     const type = 'reading_p' + part;
     const partKey = 'part' + part;
     const byStage = new Map();
-    for (const { file, data } of privateContent[type]) {
+    const sortedReading = [...privateContent[type]].sort((a, b) => {
+      if (a.data.stage !== b.data.stage) return a.data.stage - b.data.stage;
+      return a.data.setId < b.data.setId ? -1 : a.data.setId > b.data.setId ? 1 : 0;
+    });
+    for (const { file, data } of sortedReading) {
       const pending = data.questions.filter((q) => q.status !== 'approved');
       if (pending.length) {
         messages.push(file + ' · 승인 대기 문항으로 세트 전체를 제외합니다. ' +
@@ -1811,7 +1821,11 @@ function buildSplitExportArtifacts(exportedLessons, privateContent, messages) {
     const type = 'listening_p' + part;
     const partKey = 'part' + part;
     const byStage = new Map();
-    for (const { file, data } of privateContent[type]) {
+    const sortedReading = [...privateContent[type]].sort((a, b) => {
+      if (a.data.stage !== b.data.stage) return a.data.stage - b.data.stage;
+      return a.data.setId < b.data.setId ? -1 : a.data.setId > b.data.setId ? 1 : 0;
+    });
+    for (const { file, data } of sortedReading) {
       const pending = data.questions.filter((q) => q.status !== 'approved');
       if (pending.length) {
         messages.push(file + ' · 승인 대기 문항으로 세트 전체를 제외합니다. ' +

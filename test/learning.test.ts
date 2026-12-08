@@ -6,11 +6,16 @@ import { fileURLToPath } from 'node:url';
 import { exportContent, loadLessons, validateLessons } from '../scripts/content.js';
 import {
   answerTiles,
+  buildGrammarSessionPlan,
+  buildPassageEvidenceSegments,
+  buildReadingSessionPlan,
   buildSessionPlan,
   deriveSessionProgress,
   groupWords,
   isQuestion,
+  parseEvidenceQuote,
   parseSessionPlan,
+  passageHasEvidenceMatch,
   questionItemId,
   reviewWordOptions,
   serializeSessionPlan,
@@ -22,8 +27,10 @@ import {
 } from '../shared/learning.ts';
 import type {
   AppStatePayload,
+  GrammarUnitIndex,
   Lesson,
   Question,
+  ReadingSetIndex,
   SavedAnswer,
   Sentence,
   SessionPayload,
@@ -130,6 +137,7 @@ function fill(state: ActiveClientState, correct: boolean): ActiveClientState {
       : question.options.findIndex((option) => option !== target);
     return active(clientReducer(state, { type: 'choose', key, index }));
   }
+  assert.equal(question.kind, 'sentence');
   const unused = [...question.tiles];
   const tileOrder = correct
     ? answerTiles(question.sentence).map(
@@ -815,4 +823,119 @@ test('Phase 2b 리뷰 7: 기존 1~20강 단어 문제는 팩 단어 풀을 오�
     lessonWords[0].meaning,
     lessonWords[75].meaning,
   ]);
+});
+
+test('Phase 3a: 문법·독해 세션 계획(planVersion 3) 직렬화·역직렬화, 서버 색인 채점, 근거 문장(evidenceQuotes) 강조 매칭을 검증한다', () => {
+  const g01: GrammarUnitIndex = {
+    unitId: 'G01',
+    stage: 2,
+    title: '명사 자리',
+    grammarTag: 'noun-position',
+    chunk: 'grammar/stage2.json',
+    cardIds: ['G01-C01'],
+    questions: [
+      { id: 'G01-Q01', answerIndex: 1, optionCount: 4, grammarTag: 'noun-position' },
+      { id: 'G01-Q02', answerIndex: 2, optionCount: 4, grammarTag: 'noun-position' },
+    ],
+  };
+  const g02: GrammarUnitIndex = {
+    unitId: 'G02',
+    stage: 2,
+    title: '동사 시제',
+    grammarTag: 'verb-tense',
+    chunk: 'grammar/stage2.json',
+    cardIds: ['G02-C01'],
+    questions: [{ id: 'G02-Q01', answerIndex: 3, optionCount: 4, grammarTag: 'verb-tense' }],
+  };
+
+  const grammarPlan = buildGrammarSessionPlan({
+    dueReviews: [{ unit: g01, question: g01.questions[0] }],
+    unit: g02,
+  });
+  assert.equal(grammarPlan.planVersion, 3);
+  assert.equal(grammarPlan.sessionType, 'grammar');
+  assert.deepEqual(
+    grammarPlan.steps.map((s) => s.kind),
+    ['grammar-question', 'grammar-card', 'grammar-question'],
+  );
+  // 직렬화된 plan_json에 answerIndex가 절대 들어가지 않는다.
+  const serializedGrammar = serializeSessionPlan(grammarPlan);
+  assert.equal(serializedGrammar.includes('answerIndex'), false);
+  const parsedGrammar = parseSessionPlan(serializedGrammar);
+  assert.deepEqual(parsedGrammar, grammarPlan);
+  assert.equal(stepProgress(parsedGrammar.steps, 0, 0).label, '문법 복습');
+  assert.equal(stepProgress(parsedGrammar.steps, 1, 0).label, '개념 카드');
+  assert.equal(stepProgress(parsedGrammar.steps, 2, 0).label, '문법 문제');
+
+  // 서버 색인 채점
+  const answerKey = new Map<string, number>([
+    ['G01-Q01', 1],
+    ['G02-Q01', 3],
+  ]);
+  const firstQ = parsedGrammar.steps[0];
+  assert(isQuestion(firstQ));
+  assert.deepEqual(validateAndGradeAnswer(firstQ, 1, answerKey), {
+    valid: true,
+    correct: true,
+    correctIndex: 1,
+  });
+  assert.deepEqual(validateAndGradeAnswer(firstQ, 0, answerKey), {
+    valid: true,
+    correct: false,
+    correctIndex: 1,
+  });
+  assert.deepEqual(validateAndGradeAnswer(firstQ, 4, answerKey), { valid: false });
+  assert.deepEqual(validateAndGradeAnswer(firstQ, 1), { valid: false });
+
+  // 독해 Part 6 (blankNumber 정렬) + 복습 문항 선출제
+  const r6: ReadingSetIndex = {
+    setId: 'R6-001',
+    part: 6,
+    stage: 2,
+    passageType: 'single',
+    chunk: 'reading/part6-stage2.json',
+    questions: [
+      { id: 'R6-001-Q02', blankNumber: 2, questionType: 'vocab', answerIndex: 1, optionCount: 4 },
+      { id: 'R6-001-Q01', blankNumber: 1, questionType: 'grammar', answerIndex: 0, optionCount: 4 },
+    ],
+  };
+  const r7: ReadingSetIndex = {
+    setId: 'R7-001',
+    part: 7,
+    stage: 3,
+    passageType: 'double',
+    chunk: 'reading/part7-stage3.json',
+    questions: [{ id: 'R7-001-Q01', questionType: 'detail', answerIndex: 2, optionCount: 4 }],
+  };
+  const readingPlan = buildReadingSessionPlan({
+    dueReviews: [{ set: r7, question: r7.questions[0] }],
+    set: r6,
+  });
+  assert.equal(readingPlan.planVersion, 3);
+  assert.equal(readingPlan.sessionType, 'reading');
+  const readingIds = readingPlan.steps.map((s) => (s.kind === 'reading-question' ? s.questionId : ''));
+  assert.deepEqual(readingIds, ['R7-001-Q01', 'R6-001-Q01', 'R6-001-Q02']);
+  const serializedReading = serializeSessionPlan(readingPlan);
+  assert.equal(serializedReading.includes('answerIndex'), false);
+  assert.deepEqual(parseSessionPlan(serializedReading), readingPlan);
+
+  // 근거 문장(evidenceQuotes) 파싱 및 지문 강조 세그먼트 생성
+  assert.deepEqual(parseEvidenceQuote('Passage 2: the toner is out of stock'), {
+    passageIndex: 1,
+    text: 'the toner is out of stock',
+  });
+  assert.deepEqual(parseEvidenceQuote('Plain quote without prefix'), {
+    passageIndex: null,
+    text: 'Plain quote without prefix',
+  });
+
+  const body1 = 'Hello Team,\nPlease deliver the items before 2:00 PM on December 9.';
+  const quotes = [
+    'Passage 1: please deliver the items before 2:00 pm on december 9',
+    'Passage 2: free express shipping',
+  ];
+  const segs1 = buildPassageEvidenceSegments(body1, 0, quotes);
+  assert.equal(segs1.some((s) => s.highlighted && s.text === 'Please deliver the items before 2:00 PM on December 9'), true);
+  assert.equal(passageHasEvidenceMatch(body1, 0, quotes), true);
+  assert.equal(passageHasEvidenceMatch(body1, 1, quotes), false);
 });

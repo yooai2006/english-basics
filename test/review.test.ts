@@ -3,20 +3,35 @@ import { test } from 'node:test';
 import { addDays, isSessionExpired, kstDay, SIX_HOURS_MS } from '../shared/date.ts';
 import { computeStudyDurationSeconds } from '../shared/learning.ts';
 import {
+  applyItemReviewResult,
   applyReviewResult,
   computeNextReview,
   estimateStudySeconds,
+  formatGrammarUnitLabel,
+  formatReadingSetLabel,
   formatVocabPackLabel,
   hasCompletedCoreLessons,
   indexContentWords,
+  MAX_DAILY_ITEM_REVIEWS,
   newWordProgress,
   reviewDirection,
+  selectDueItemReviews,
   selectDueReviews,
+  selectNextGrammarUnit,
   selectNextLesson,
+  selectNextReadingSet,
   selectNextVocabPack,
   selectNextVocabPackWithExemptions,
 } from '../shared/review.ts';
-import type { Lesson, VocabPack, Word, WordProgressRecord } from '../shared/types.ts';
+import type {
+  GrammarUnitIndex,
+  ItemProgressRecord,
+  Lesson,
+  ReadingSetIndex,
+  VocabPack,
+  Word,
+  WordProgressRecord,
+} from '../shared/types.ts';
 
 test('복습 정답은 단계 0→1→2→3→4→익힌 단어로 올라가고 간격이 3, 7, 14, 30일이다', () => {
   let progress = newWordProgress('L01-W01', '2026-12-01');
@@ -387,4 +402,230 @@ test('Phase 2b 리뷰 2·5: hasCompletedCoreLessons는 1~20강 전부 완료만 
     selAfterV1.nextPack?.words.map((w) => w.id),
     ['V002-W02'],
   );
+});
+
+test('Phase 3a: 문법 단원(G01→G02)·독해 세트(stage→part6/part7→setId) 정렬과 item_progress 1→3→7→14→30일·mastered·상한 10문항 복습 선택을 검증한다', () => {
+  const grammarUnits: GrammarUnitIndex[] = [
+    {
+      unitId: 'G02',
+      stage: 2,
+      title: '동사 시제',
+      grammarTag: 'verb-tense',
+      chunk: 'grammar/stage2.json',
+      cardIds: ['G02-C01'],
+      questions: [{ id: 'G02-Q01', answerIndex: 1, optionCount: 4, grammarTag: 'verb-tense' }],
+    },
+    {
+      unitId: 'G01',
+      stage: 2,
+      title: '명사 자리',
+      grammarTag: 'noun-position',
+      chunk: 'grammar/stage2.json',
+      cardIds: ['G01-C01'],
+      questions: [{ id: 'G01-Q01', answerIndex: 0, optionCount: 4, grammarTag: 'noun-position' }],
+    },
+  ];
+  assert.equal(selectNextGrammarUnit(grammarUnits, new Set())?.unitId, 'G01');
+  assert.equal(selectNextGrammarUnit(grammarUnits, new Set(['G01']))?.unitId, 'G02');
+  assert.equal(selectNextGrammarUnit(grammarUnits, new Set(['G01', 'G02'])), null);
+
+  const readingSets: ReadingSetIndex[] = [
+    {
+      setId: 'R7-002',
+      part: 7,
+      stage: 4,
+      passageType: 'double',
+      chunk: 'reading/part7-stage4.json',
+      questions: [{ id: 'R7-002-Q01', questionType: 'detail', answerIndex: 0, optionCount: 4 }],
+    },
+    {
+      setId: 'R7-001',
+      part: 7,
+      stage: 3,
+      passageType: 'double',
+      chunk: 'reading/part7-stage3.json',
+      questions: [{ id: 'R7-001-Q01', questionType: 'detail', answerIndex: 0, optionCount: 4 }],
+    },
+    {
+      setId: 'R6-002',
+      part: 6,
+      stage: 3,
+      passageType: 'single',
+      chunk: 'reading/part6-stage3.json',
+      questions: [{ id: 'R6-002-Q01', blankNumber: 1, questionType: 'grammar', answerIndex: 0, optionCount: 4 }],
+    },
+    {
+      setId: 'R6-001',
+      part: 6,
+      stage: 2,
+      passageType: 'single',
+      chunk: 'reading/part6-stage2.json',
+      questions: [{ id: 'R6-001-Q01', blankNumber: 1, questionType: 'grammar', answerIndex: 0, optionCount: 4 }],
+    },
+  ];
+  // stage → part6/part7 → setId 순서
+  const completed = new Set<string>();
+  const order: string[] = [];
+  while (true) {
+    const next = selectNextReadingSet(readingSets, completed);
+    if (!next) break;
+    order.push(next.setId);
+    completed.add(next.setId);
+  }
+  assert.deepEqual(order, ['R6-001', 'R6-002', 'R7-001', 'R7-002']);
+
+  // 첫 풀이 정답은 item_progress에 넣지 않고, 오답은 1일 뒤 복습(reviewStage=0)으로 등록한다.
+  assert.equal(applyItemReviewResult(null, 'G01-Q01', 'grammar', 'noun-position', true, '2026-12-01', 1000), null);
+  let rec = applyItemReviewResult(null, 'G01-Q01', 'grammar', 'noun-position', false, '2026-12-01', 1000)!;
+  assert.deepEqual(rec, {
+    itemId: 'G01-Q01',
+    skill: 'grammar',
+    tag: 'noun-position',
+    attempts: 1,
+    correctCount: 0,
+    reviewStage: 0,
+    mastered: false,
+    nextReviewDay: '2026-12-02',
+    lastAnsweredAt: 1000,
+  });
+
+  // 복습 정답 5단계: 0→1(+3일)→2(+7일)→3(+14일)→4(+30일)→mastered
+  const steps: [string, number, boolean, string | null][] = [
+    ['2026-12-02', 1, false, '2026-12-05'],
+    ['2026-12-05', 2, false, '2026-12-12'],
+    ['2026-12-12', 3, false, '2026-12-26'],
+    ['2026-12-26', 4, false, '2027-01-25'],
+    ['2027-01-25', 4, true, null],
+  ];
+  for (const [day, expectedStage, expectedMastered, expectedNext] of steps) {
+    rec = applyItemReviewResult(rec, 'G01-Q01', 'grammar', 'noun-position', true, day, 2000)!;
+    assert.equal(rec.reviewStage, expectedStage);
+    assert.equal(rec.mastered, expectedMastered);
+    assert.equal(rec.nextReviewDay, expectedNext);
+  }
+  assert.equal(rec.attempts, 6);
+  assert.equal(rec.correctCount, 5);
+
+  // 오답이면 단계 0과 다음날(+1일)로 초기화된다.
+  const reset = applyItemReviewResult(
+    { ...rec, reviewStage: 3, mastered: false, nextReviewDay: '2026-12-10' },
+    'G01-Q01',
+    'grammar',
+    'noun-position',
+    false,
+    '2026-12-10',
+    3000,
+  )!;
+  assert.equal(reset.reviewStage, 0);
+  assert.equal(reset.mastered, false);
+  assert.equal(reset.nextReviewDay, '2026-12-11');
+
+  // 복습 선택 상한 10문항 + 날짜/ID 정렬 + excludeIds 제외
+  const lookup = new Map<string, string>();
+  const dueItems: ItemProgressRecord[] = [];
+  for (let i = 1; i <= 15; i++) {
+    const id = `G01-Q${String(i).padStart(2, '0')}`;
+    lookup.set(id, id);
+    dueItems.push({
+      itemId: id,
+      skill: 'grammar',
+      tag: 'tense',
+      attempts: 1,
+      correctCount: 0,
+      reviewStage: 0,
+      mastered: false,
+      nextReviewDay: i <= 5 ? '2026-12-01' : '2026-12-02',
+      lastAnsweredAt: 1000,
+    });
+  }
+  const selected = selectDueItemReviews(dueItems, 'grammar', lookup, '2026-12-02', new Set(['G01-Q01']));
+  assert.equal(selected.totalDueCount, 14);
+  assert.equal(selected.selected.length, MAX_DAILY_ITEM_REVIEWS);
+  assert.equal(selected.selected[0].progress.itemId, 'G01-Q02');
+
+  // 라벨에 금지어 없음
+  assert.doesNotMatch(formatGrammarUnitLabel({ unitId: 'G01', stage: 2 }), /toeic|토익/i);
+  assert.doesNotMatch(
+    formatReadingSetLabel({ setId: 'R7-001', part: 7, stage: 3, passageType: 'double' }),
+    /toeic|토익/i,
+  );
+});
+
+test('Phase 3a: 예정일 전 재응시 정답은 reviewStage·nextReviewDay·mastered를 유지하고 attempts·correctCount·lastAnsweredAt만 갱신한다', () => {
+  const initial = applyItemReviewResult(null, 'G01-Q01', 'grammar', 'noun-position', false, '2026-12-02', 1000)!;
+  assert.equal(initial.reviewStage, 0);
+  assert.equal(initial.nextReviewDay, '2026-12-03');
+
+  // 예정일(2026-12-03) 전 같은 날(2026-12-02) 재응시 정답: 단계·예정일·mastered 유지, 기록만 갱신
+  const earlyCorrect = applyItemReviewResult(
+    initial,
+    'G01-Q01',
+    'grammar',
+    'noun-position',
+    true,
+    '2026-12-02',
+    2000,
+  )!;
+  assert.deepEqual(earlyCorrect, {
+    itemId: 'G01-Q01',
+    skill: 'grammar',
+    tag: 'noun-position',
+    attempts: 2,
+    correctCount: 1,
+    reviewStage: 0,
+    mastered: false,
+    nextReviewDay: '2026-12-03',
+    lastAnsweredAt: 2000,
+  });
+
+  // 높은 단계(stage=2, nextReviewDay='2026-12-10')에서 예정일 전 정답도 단계·예정일·mastered 유지
+  const earlyHigher = applyItemReviewResult(
+    { ...earlyCorrect, reviewStage: 2, nextReviewDay: '2026-12-10' },
+    'G01-Q01',
+    'grammar',
+    'noun-position',
+    true,
+    '2026-12-05',
+    3000,
+  )!;
+  assert.equal(earlyHigher.attempts, 3);
+  assert.equal(earlyHigher.correctCount, 2);
+  assert.equal(earlyHigher.reviewStage, 2);
+  assert.equal(earlyHigher.mastered, false);
+  assert.equal(earlyHigher.nextReviewDay, '2026-12-10');
+  assert.equal(earlyHigher.lastAnsweredAt, 3000);
+
+  // 예정일 전 오답은 처음 단계(0)와 +1일로 초기화
+  const earlyWrong = applyItemReviewResult(
+    earlyHigher,
+    'G01-Q01',
+    'grammar',
+    'noun-position',
+    false,
+    '2026-12-05',
+    4000,
+  )!;
+  assert.equal(earlyWrong.attempts, 4);
+  assert.equal(earlyWrong.correctCount, 2);
+  assert.equal(earlyWrong.reviewStage, 0);
+  assert.equal(earlyWrong.mastered, false);
+  assert.equal(earlyWrong.nextReviewDay, '2026-12-06');
+  assert.equal(earlyWrong.lastAnsweredAt, 4000);
+
+  // 예정일 당일 이후 정답은 정상적으로 단계 상승
+  const dueCorrect = applyItemReviewResult(
+    earlyCorrect,
+    'G01-Q01',
+    'grammar',
+    'noun-position',
+    true,
+    '2026-12-03',
+    5000,
+  )!;
+  assert.equal(dueCorrect.attempts, 3);
+  assert.equal(dueCorrect.correctCount, 2);
+  assert.equal(dueCorrect.reviewStage, 1);
+  assert.equal(dueCorrect.mastered, false);
+  assert.equal(dueCorrect.nextReviewDay, '2026-12-06');
+  assert.equal(dueCorrect.lastAnsweredAt, 5000);
 });

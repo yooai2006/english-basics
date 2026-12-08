@@ -4,6 +4,7 @@ import type {
   AppStatePayload,
   ConflictResponsePayload,
   ExportRecordsPayload,
+  SessionMode,
 } from '../shared/types.ts';
 
 export const SAVE_TIMEOUT_MS = 10_000;
@@ -53,7 +54,7 @@ export const ACCOUNT_CHANGED_MESSAGE =
 
 export interface ApiClient {
   getState(): Promise<StateApiResult>;
-  startSession(): Promise<StartSessionApiResult>;
+  startSession(mode?: SessionMode): Promise<StartSessionApiResult>;
   submitAnswer(payload: AnswerRequestPayload): Promise<AnswerApiResult>;
   exportRecords(): Promise<ExportApiResult>;
   deleteRecords(accountKey: string): Promise<DeleteApiResult>;
@@ -253,15 +254,16 @@ export function createFetchApiClient(
       }
     },
 
-    async startSession(): Promise<StartSessionApiResult> {
+    async startSession(mode?: SessionMode): Promise<StartSessionApiResult> {
       try {
+        const body = mode && mode !== 'vocab' ? JSON.stringify({ mode }) : '{}';
         const res = await fetchJsonWithTimeout(
           fetchImpl,
           '/api/session',
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: '{}',
+            body,
             cache: 'no-store',
           },
           timeoutMs,

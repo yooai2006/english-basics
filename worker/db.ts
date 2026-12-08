@@ -1,5 +1,7 @@
 import { addDays, isSessionExpired, kstDay } from '../shared/date.ts';
 import {
+  buildGrammarSessionPlan,
+  buildReadingSessionPlan,
   buildSessionPlan,
   computeStudyDurationSeconds,
   deriveSessionProgress,
@@ -10,16 +12,24 @@ import {
   validateAndGradeAnswer,
 } from '../shared/learning.ts';
 import {
+  applyItemReviewResult,
   applyReviewResult,
+  compareGrammarUnits,
+  compareReadingSets,
   CORE_LESSON_COUNT,
   hasCompletedCoreLessons,
   indexContentWords,
   indexLessonWords,
   MAX_DAILY_REVIEWS,
+  selectDueItemReviews,
   selectDueReviews,
+  selectNextGrammarUnit,
   selectNextLesson,
+  selectNextReadingSet,
   selectNextVocabPackWithExemptions,
+  toGrammarUnitBrief,
   toLessonBrief,
+  toReadingSetBrief,
   toVocabPackBrief,
 } from '../shared/review.ts';
 import type { ResolvedVocabPackSelection } from '../shared/review.ts';
@@ -38,8 +48,15 @@ import type {
   ExportUnitProgressRecord,
   ExportUserSettingsRecord,
   ExportWordRecord,
+  GrammarQuestionIndex,
+  GrammarUnitIndex,
+  ItemProgressRecord,
+  ItemSkill,
   NextReviewInfo,
+  ReadingQuestionIndex,
+  ReadingSetIndex,
   SavedAnswer,
+  SessionMode,
   SessionPayload,
   SessionPlan,
   SessionStatus,
@@ -84,9 +101,22 @@ type LessonProgressRow = {
 };
 
 type UnitProgressRow = {
+  unit_type?: string;
   unit_id: string;
   stage: number;
   completed_at: number;
+};
+
+type ItemProgressRow = {
+  item_id: string;
+  skill: string;
+  tag: string;
+  attempts: number;
+  correct_count: number;
+  review_stage: number;
+  mastered: number;
+  next_review_day: string | null;
+  last_answered_at: number;
 };
 
 type CountRow = {
@@ -121,6 +151,9 @@ const ASSERT_SESSION_UPDATED_SQL =
 const ASSERT_USER_SYNC_UPDATED_SQL =
   "INSERT INTO user_sync (user_id, revision) SELECT '', -1 WHERE changes() <> 1";
 
+const ASSERT_ITEM_PROGRESS_UPDATED_SQL =
+  "INSERT INTO item_progress (user_id, item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at) SELECT NULL, NULL, 'grammar', '', 0, 0, 0, 0, '0000-00-00', 0 WHERE changes() <> 1";
+
 function isConstraintError(error: unknown): boolean {
   let current: unknown = error;
   for (let depth = 0; depth < 4 && current !== null && current !== undefined; depth++) {
@@ -150,6 +183,20 @@ function toWordProgress(row: WordProgressRow): WordProgressRecord {
     mastered: row.mastered === 1,
     nextReviewDay: row.next_review_day,
     reviewCount: row.review_count,
+  };
+}
+
+function toItemProgress(row: ItemProgressRow): ItemProgressRecord {
+  return {
+    itemId: row.item_id,
+    skill: row.skill === 'reading' ? 'reading' : 'grammar',
+    tag: row.tag,
+    attempts: row.attempts,
+    correctCount: row.correct_count,
+    reviewStage: row.review_stage,
+    mastered: row.mastered === 1,
+    nextReviewDay: row.next_review_day,
+    lastAnsweredAt: row.last_answered_at,
   };
 }
 
@@ -196,15 +243,19 @@ type SnapshotData = {
   today: string;
   activeRow: SessionRow | null;
   todayLatestCompleted: SessionRow | null;
+  todayHasCompletedWordSession: boolean;
   todayCompletedLessonCount: number;
   answersBySession: Map<string, SavedAnswer[]>;
   dueWordProgress: WordProgressRecord[];
+  dueItemProgress: ItemProgressRecord[];
   masteredWordCount: number;
   nextFutureReview: { day: string; count: number } | null;
   lessonRows: LessonProgressRow[];
   completedLessons: Set<number>;
   vocabUnitRows: UnitProgressRow[];
   completedVocabPacks: Set<string>;
+  completedGrammarUnits: Set<string>;
+  completedReadingSets: Set<string>;
   existingLegacyWordIds: Set<string>;
   syncRevision: number | null;
   hasExistingRecords: boolean;
@@ -219,6 +270,11 @@ type ContentIndex = {
   lessonWordIdsJson: string;
   vocabLegacyWordIdsJson: string | null;
   sortedVocabPacks: VocabPack[];
+  sortedGrammarUnits: GrammarUnitIndex[];
+  sortedReadingSets: ReadingSetIndex[];
+  grammarQuestionLookup: Map<string, { unit: GrammarUnitIndex; question: GrammarQuestionIndex }>;
+  readingQuestionLookup: Map<string, { set: ReadingSetIndex; question: ReadingQuestionIndex }>;
+  answerKeyLookup: Map<string, number>;
 };
 
 const contentIndexCache = new WeakMap<ContentData, ContentIndex>();
@@ -249,6 +305,36 @@ function getContentIndex(content: ContentData): ContentIndex {
   const vocabLegacyWordIdsJson =
     legacyIdSet.size > 0 ? JSON.stringify([...legacyIdSet]) : null;
 
+  const sortedGrammarUnits = [...(content.grammarUnits ?? [])]
+    .filter((unit) => unit.questions.length > 0)
+    .sort(compareGrammarUnits);
+  const sortedReadingSets = [...(content.readingSets ?? [])]
+    .filter((set) => set.questions.length > 0)
+    .sort(compareReadingSets);
+
+  const grammarQuestionLookup = new Map<
+    string,
+    { unit: GrammarUnitIndex; question: GrammarQuestionIndex }
+  >();
+  const readingQuestionLookup = new Map<
+    string,
+    { set: ReadingSetIndex; question: ReadingQuestionIndex }
+  >();
+  const answerKeyLookup = new Map<string, number>();
+
+  for (const unit of sortedGrammarUnits) {
+    for (const question of unit.questions) {
+      grammarQuestionLookup.set(question.id, { unit, question });
+      answerKeyLookup.set(question.id, question.answerIndex);
+    }
+  }
+  for (const set of sortedReadingSets) {
+    for (const question of set.questions) {
+      readingQuestionLookup.set(question.id, { set, question });
+      answerKeyLookup.set(question.id, question.answerIndex);
+    }
+  }
+
   const index: ContentIndex = {
     contentWords,
     lessonWords,
@@ -258,6 +344,11 @@ function getContentIndex(content: ContentData): ContentIndex {
     lessonWordIdsJson,
     vocabLegacyWordIdsJson,
     sortedVocabPacks,
+    sortedGrammarUnits,
+    sortedReadingSets,
+    grammarQuestionLookup,
+    readingQuestionLookup,
+    answerKeyLookup,
   };
   contentIndexCache.set(content, index);
   return index;
@@ -402,14 +493,20 @@ function snapshotStatements(
            OR EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
            OR EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
            OR EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)
+           OR EXISTS (SELECT 1 FROM item_progress WHERE user_id = ?)
          ) AS has_records`,
       )
-      .bind(userId, userId, userId, userId),
+      .bind(userId, userId, userId, userId, userId),
     db
       .prepare(
-        "SELECT unit_id, stage, completed_at FROM unit_progress WHERE user_id = ? AND unit_type = 'vocab' ORDER BY unit_id ASC",
+        "SELECT unit_type, unit_id, stage, completed_at FROM unit_progress WHERE user_id = ? AND unit_type IN ('vocab', 'grammar', 'reading') ORDER BY unit_type ASC, unit_id ASC",
       )
       .bind(userId),
+    db
+      .prepare(
+        "SELECT item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at FROM item_progress WHERE user_id = ? AND mastered = 0 AND skill IN ('grammar', 'reading') AND next_review_day <= ? ORDER BY next_review_day ASC, item_id ASC",
+      )
+      .bind(userId, today),
   ];
 
   if (contentIndex.vocabLegacyWordIdsJson !== null) {
@@ -457,10 +554,27 @@ function parseSnapshotResults(
     (results[offset + 6].results[0] as unknown as UserSyncRow | undefined) ?? null;
   const hasRecordsRow =
     (results[offset + 7].results[0] as unknown as HasRecordsRow | undefined) ?? null;
-  const vocabUnitRows = results[offset + 8].results as unknown as UnitProgressRow[];
+  const unitRows = results[offset + 8].results as unknown as UnitProgressRow[];
+  const dueItemRows = results[offset + 9].results as unknown as ItemProgressRow[];
   const legacyWordRows = hasLegacyQuery
-    ? (results[offset + 9].results as unknown as { word_id: string }[])
+    ? (results[offset + 10].results as unknown as { word_id: string }[])
     : [];
+
+  const vocabUnitRows: UnitProgressRow[] = [];
+  const completedVocabPacks = new Set<string>();
+  const completedGrammarUnits = new Set<string>();
+  const completedReadingSets = new Set<string>();
+  for (const row of unitRows) {
+    const unitType = row.unit_type ?? 'vocab';
+    if (unitType === 'vocab') {
+      vocabUnitRows.push(row);
+      completedVocabPacks.add(row.unit_id);
+    } else if (unitType === 'grammar') {
+      completedGrammarUnits.add(row.unit_id);
+    } else if (unitType === 'reading') {
+      completedReadingSets.add(row.unit_id);
+    }
+  }
 
   const answersBySession = new Map<string, SavedAnswer[]>();
   for (const row of answerRows) {
@@ -477,6 +591,15 @@ function parseSnapshotResults(
     (row) => row.day === today && row.status === 'completed',
   );
   const todayLatestCompleted = todayCompletedRows[0] ?? null;
+  const todayHasCompletedWordSession = todayCompletedRows.some((row) => {
+    const parsed = parsePlan(row.plan_json);
+    return (
+      parsed.sessionType !== 'grammar' &&
+      parsed.sessionType !== 'reading' &&
+      parsed.grammarUnit == null &&
+      parsed.readingSet == null
+    );
+  });
   const todayCompletedLessonCount = sessionRows.filter(
     (row) => row.day === today && row.lesson_completed_at !== null,
   ).length;
@@ -485,9 +608,11 @@ function parseSnapshotResults(
     today,
     activeRow,
     todayLatestCompleted,
+    todayHasCompletedWordSession,
     todayCompletedLessonCount,
     answersBySession,
     dueWordProgress: dueWordRows.map(toWordProgress),
+    dueItemProgress: dueItemRows.map(toItemProgress),
     masteredWordCount: Number(masteredCountRow?.count ?? 0),
     nextFutureReview:
       nextFutureRow && nextFutureRow.next_review_day
@@ -496,7 +621,9 @@ function parseSnapshotResults(
     lessonRows,
     completedLessons: new Set(lessonRows.map((row) => row.lesson_number)),
     vocabUnitRows,
-    completedVocabPacks: new Set(vocabUnitRows.map((row) => row.unit_id)),
+    completedVocabPacks,
+    completedGrammarUnits,
+    completedReadingSets,
     existingLegacyWordIds: new Set(legacyWordRows.map((row) => row.word_id)),
     syncRevision: syncRow ? syncRow.revision : null,
     hasExistingRecords: Number(hasRecordsRow?.has_records ?? 0) === 1,
@@ -599,7 +726,7 @@ function buildAppStateFromSnapshot(
       ? null
       : toVocabPackBrief(nextVocabPackCandidate);
   const deferDueToTomorrow =
-    snapshot.todayLatestCompleted !== null && nextLesson === null && nextVocabPack === null;
+    snapshot.todayHasCompletedWordSession && nextLesson === null && nextVocabPack === null;
   const nextReview = computeNextReviewFromSummary(
     due.totalDueCount,
     snapshot.nextFutureReview,
@@ -614,12 +741,62 @@ function buildAppStateFromSnapshot(
     }
   }
 
+  const postCoreUnlocked =
+    hasCompletedCoreLessons(snapshot.completedLessons) && nextLessonCandidate === null;
+  const nextGrammarCandidate = postCoreUnlocked
+    ? selectNextGrammarUnit(contentIndex.sortedGrammarUnits, snapshot.completedGrammarUnits)
+    : null;
+  const excludeGrammarIds = nextGrammarCandidate
+    ? new Set(nextGrammarCandidate.questions.map((q) => q.id))
+    : undefined;
+  const dueGrammar = postCoreUnlocked
+    ? selectDueItemReviews(
+        snapshot.dueItemProgress,
+        'grammar',
+        contentIndex.grammarQuestionLookup,
+        snapshot.today,
+        excludeGrammarIds,
+      )
+    : { totalDueCount: 0, selected: [] };
+
+  let completedGrammarUnitCount = 0;
+  for (const unit of contentIndex.sortedGrammarUnits) {
+    if (snapshot.completedGrammarUnits.has(unit.unitId)) {
+      completedGrammarUnitCount++;
+    }
+  }
+
+  const nextReadingCandidate = postCoreUnlocked
+    ? selectNextReadingSet(contentIndex.sortedReadingSets, snapshot.completedReadingSets)
+    : null;
+  const excludeReadingIds = nextReadingCandidate
+    ? new Set(nextReadingCandidate.questions.map((q) => q.id))
+    : undefined;
+  const dueReading = postCoreUnlocked
+    ? selectDueItemReviews(
+        snapshot.dueItemProgress,
+        'reading',
+        contentIndex.readingQuestionLookup,
+        snapshot.today,
+        excludeReadingIds,
+      )
+    : { totalDueCount: 0, selected: [] };
+
+  let completedReadingSetCount = 0;
+  for (const set of contentIndex.sortedReadingSets) {
+    if (snapshot.completedReadingSets.has(set.setId)) {
+      completedReadingSetCount++;
+    }
+  }
+
   return {
     today: snapshot.today,
     dueReviewCount: due.selected.length,
     totalDueReviewCount: due.totalDueCount,
     nextLesson,
     nextVocabPack,
+    nextGrammarUnit: nextGrammarCandidate ? toGrammarUnitBrief(nextGrammarCandidate) : null,
+    nextReadingSet: nextReadingCandidate ? toReadingSetBrief(nextReadingCandidate) : null,
     nextLessonSkippedByReviews:
       due.skipNewLesson && (nextLessonCandidate !== null || nextVocabPackCandidate !== null),
     masteredWordCount: snapshot.masteredWordCount,
@@ -627,6 +804,12 @@ function buildAppStateFromSnapshot(
     totalLessonCount: content.lessons.length,
     completedVocabPackCount,
     totalVocabPackCount: contentIndex.sortedVocabPacks.length,
+    completedGrammarUnitCount,
+    totalGrammarUnitCount: contentIndex.sortedGrammarUnits.length,
+    dueGrammarReviewCount: dueGrammar.selected.length,
+    completedReadingSetCount,
+    totalReadingSetCount: contentIndex.sortedReadingSets.length,
+    dueReadingReviewCount: dueReading.selected.length,
     todayCompletedLessonCount: snapshot.todayCompletedLessonCount,
     nextReview,
     session: visibleSession,
@@ -664,9 +847,12 @@ function snapshotChanged(before: SnapshotData, after: SnapshotData): boolean {
     before.todayLatestCompleted?.session_id !== after.todayLatestCompleted?.session_id ||
     before.completedLessons.size !== after.completedLessons.size ||
     before.completedVocabPacks.size !== after.completedVocabPacks.size ||
+    before.completedGrammarUnits.size !== after.completedGrammarUnits.size ||
+    before.completedReadingSets.size !== after.completedReadingSets.size ||
     before.existingLegacyWordIds.size !== after.existingLegacyWordIds.size ||
     before.masteredWordCount !== after.masteredWordCount ||
-    before.dueWordProgress.length !== after.dueWordProgress.length
+    before.dueWordProgress.length !== after.dueWordProgress.length ||
+    before.dueItemProgress.length !== after.dueItemProgress.length
   );
 }
 
@@ -726,9 +912,10 @@ function buildRevisionLockStatement(
              OR EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
              OR EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
              OR EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)
+             OR EXISTS (SELECT 1 FROM item_progress WHERE user_id = ?)
            )`,
       )
-      .bind(userId, userId, userId, userId, userId, userId);
+      .bind(userId, userId, userId, userId, userId, userId, userId);
   }
   return db
     .prepare(
@@ -738,9 +925,10 @@ function buildRevisionLockStatement(
          AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = ?)
          AND NOT EXISTS (SELECT 1 FROM lesson_progress WHERE user_id = ?)
          AND NOT EXISTS (SELECT 1 FROM word_progress WHERE user_id = ?)
-         AND NOT EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)`,
+         AND NOT EXISTS (SELECT 1 FROM unit_progress WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM item_progress WHERE user_id = ?)`,
     )
-    .bind(userId, userId, userId, userId, userId, userId);
+    .bind(userId, userId, userId, userId, userId, userId, userId);
 }
 
 function withRecordedAutoExemptPacks(
@@ -769,6 +957,7 @@ export async function startOrResumeSession(
   nowMs: number,
   random: () => number,
   logoutUrl: string | null = null,
+  mode: SessionMode = 'vocab',
 ): Promise<StartSessionResult> {
   const snapshot = await readSnapshot(db, userId, content, nowMs);
 
@@ -786,27 +975,15 @@ export async function startOrResumeSession(
     };
   }
 
-  // 2. Determine reviews and next lesson or vocab pack for today from the current snapshot.
   const contentIndex = getContentIndex(content);
-  const due = selectDueReviews(snapshot.dueWordProgress, contentIndex.contentWords, snapshot.today);
   const nextLessonCandidate = selectNextLesson(content.lessons, snapshot.completedLessons);
-  const vocabSelection = resolveVocabPackSelection(
-    content,
-    contentIndex,
-    snapshot.completedLessons,
-    snapshot.completedVocabPacks,
-    snapshot.existingLegacyWordIds,
-  );
-  const lessonForSession = due.skipNewLesson ? null : nextLessonCandidate;
-  const vocabPackForSession = due.skipNewLesson ? null : vocabSelection.nextPack;
-  const autoExemptPacks = due.skipNewLesson ? [] : vocabSelection.autoExemptPacks;
-  const hasNewUnitForSession = lessonForSession !== null || vocabPackForSession !== null;
-  const shouldCreateSession = snapshot.todayLatestCompleted
-    ? hasNewUnitForSession
-    : due.selected.length > 0 || hasNewUnitForSession;
+  const postCoreUnlocked =
+    hasCompletedCoreLessons(snapshot.completedLessons) && nextLessonCandidate === null;
 
-  // If no new session is needed, still persist any fully-exempt vocab packs under revision lock.
-  if (!shouldCreateSession) {
+  let plan: SessionPlan;
+  let autoExemptPacks: VocabPack[] = [];
+
+  if (mode === 'grammar' || mode === 'reading') {
     const visible = snapshot.todayLatestCompleted
       ? toSessionPayload(
           snapshot.todayLatestCompleted,
@@ -814,98 +991,185 @@ export async function startOrResumeSession(
           snapshot.answersBySession.get(snapshot.todayLatestCompleted.session_id) ?? [],
         )
       : null;
-    if (autoExemptPacks.length === 0) {
+
+    if (!postCoreUnlocked) {
       return {
         kind: 'ok',
         state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
       };
     }
 
-    const exemptStatements: D1PreparedStatement[] = [
-      buildRevisionLockStatement(db, userId, snapshot),
-      db.prepare(ASSERT_USER_SYNC_UPDATED_SQL),
-      ...autoExemptPacks.map((pack) =>
-        db
-          .prepare(
-            "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', ?, ?, ?) ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING",
+    if (mode === 'grammar') {
+      const nextGrammarUnit = selectNextGrammarUnit(
+        contentIndex.sortedGrammarUnits,
+        snapshot.completedGrammarUnits,
+      );
+      const excludeIds = nextGrammarUnit
+        ? new Set(nextGrammarUnit.questions.map((q) => q.id))
+        : undefined;
+      const dueGrammar = selectDueItemReviews(
+        snapshot.dueItemProgress,
+        'grammar',
+        contentIndex.grammarQuestionLookup,
+        snapshot.today,
+        excludeIds,
+      );
+      if (dueGrammar.selected.length === 0 && !nextGrammarUnit) {
+        return {
+          kind: 'ok',
+          state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
+        };
+      }
+      plan = buildGrammarSessionPlan({
+        dueReviews: dueGrammar.selected.map(({ entry }) => entry),
+        unit: nextGrammarUnit,
+      });
+    } else {
+      const nextReadingSet = selectNextReadingSet(
+        contentIndex.sortedReadingSets,
+        snapshot.completedReadingSets,
+      );
+      const excludeIds = nextReadingSet
+        ? new Set(nextReadingSet.questions.map((q) => q.id))
+        : undefined;
+      const dueReading = selectDueItemReviews(
+        snapshot.dueItemProgress,
+        'reading',
+        contentIndex.readingQuestionLookup,
+        snapshot.today,
+        excludeIds,
+      );
+      if (dueReading.selected.length === 0 && !nextReadingSet) {
+        return {
+          kind: 'ok',
+          state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
+        };
+      }
+      plan = buildReadingSessionPlan({
+        dueReviews: dueReading.selected.map(({ entry }) => entry),
+        set: nextReadingSet,
+      });
+    }
+  } else {
+    // 2. Determine reviews and next lesson or vocab pack for today from the current snapshot.
+    const due = selectDueReviews(snapshot.dueWordProgress, contentIndex.contentWords, snapshot.today);
+    const vocabSelection = resolveVocabPackSelection(
+      content,
+      contentIndex,
+      snapshot.completedLessons,
+      snapshot.completedVocabPacks,
+      snapshot.existingLegacyWordIds,
+    );
+    const lessonForSession = due.skipNewLesson ? null : nextLessonCandidate;
+    const vocabPackForSession = due.skipNewLesson ? null : vocabSelection.nextPack;
+    autoExemptPacks = due.skipNewLesson ? [] : vocabSelection.autoExemptPacks;
+    const hasNewUnitForSession = lessonForSession !== null || vocabPackForSession !== null;
+    const shouldCreateSession = snapshot.todayHasCompletedWordSession
+      ? hasNewUnitForSession
+      : due.selected.length > 0 || hasNewUnitForSession;
+
+    // If no new session is needed, still persist any fully-exempt vocab packs under revision lock.
+    if (!shouldCreateSession) {
+      const visible = snapshot.todayLatestCompleted
+        ? toSessionPayload(
+            snapshot.todayLatestCompleted,
+            parsePlan(snapshot.todayLatestCompleted.plan_json),
+            snapshot.answersBySession.get(snapshot.todayLatestCompleted.session_id) ?? [],
           )
-          .bind(userId, pack.packId, pack.stage, nowMs),
-      ),
-    ];
-    try {
-      await db.batch(exemptStatements);
-    } catch (error) {
-      if (!isConstraintError(error)) {
-        throw error;
+        : null;
+      if (autoExemptPacks.length === 0) {
+        return {
+          kind: 'ok',
+          state: buildAppStateFromSnapshot(snapshot, content, visible, logoutUrl),
+        };
       }
-      const nextSnapshot = await readSnapshot(db, userId, content, nowMs);
-      if (!snapshotChanged(snapshot, nextSnapshot)) {
-        throw error;
+
+      const exemptStatements: D1PreparedStatement[] = [
+        buildRevisionLockStatement(db, userId, snapshot),
+        db.prepare(ASSERT_USER_SYNC_UPDATED_SQL),
+        ...autoExemptPacks.map((pack) =>
+          db
+            .prepare(
+              "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'vocab', ?, ?, ?) ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING",
+            )
+            .bind(userId, pack.packId, pack.stage, nowMs),
+        ),
+      ];
+      try {
+        await db.batch(exemptStatements);
+      } catch (error) {
+        if (!isConstraintError(error)) {
+          throw error;
+        }
+        const nextSnapshot = await readSnapshot(db, userId, content, nowMs);
+        if (!snapshotChanged(snapshot, nextSnapshot)) {
+          throw error;
+        }
+        return {
+          kind: 'conflict',
+          state: buildAppStateFromSnapshot(
+            nextSnapshot,
+            content,
+            selectVisibleSession(nextSnapshot, nowMs),
+            logoutUrl,
+          ),
+        };
       }
+
       return {
-        kind: 'conflict',
+        kind: 'ok',
         state: buildAppStateFromSnapshot(
-          nextSnapshot,
+          withRecordedAutoExemptPacks(snapshot, autoExemptPacks),
           content,
-          selectVisibleSession(nextSnapshot, nowMs),
+          visible,
           logoutUrl,
         ),
       };
     }
 
-    return {
-      kind: 'ok',
-      state: buildAppStateFromSnapshot(
-        withRecordedAutoExemptPacks(snapshot, autoExemptPacks),
-        content,
-        visible,
-        logoutUrl,
-      ),
-    };
-  }
+    // Only include vocab pack words in distractor pools once core lessons 1~20 are completed.
+    const vocabStageUnlocked = hasCompletedCoreLessons(snapshot.completedLessons);
+    const reviewOptionWordsMap = vocabStageUnlocked
+      ? contentIndex.contentWords
+      : contentIndex.lessonWords;
+    const reviewOptionWordIdsJson = vocabStageUnlocked
+      ? contentIndex.contentWordIdsJson
+      : contentIndex.lessonWordIdsJson;
+    const optionAllWords = vocabStageUnlocked
+      ? contentIndex.allWords
+      : contentIndex.lessonWordList;
 
-  // Only include vocab pack words in distractor pools once core lessons 1~20 are completed.
-  const vocabStageUnlocked = hasCompletedCoreLessons(snapshot.completedLessons);
-  const reviewOptionWordsMap = vocabStageUnlocked
-    ? contentIndex.contentWords
-    : contentIndex.lessonWords;
-  const reviewOptionWordIdsJson = vocabStageUnlocked
-    ? contentIndex.contentWordIdsJson
-    : contentIndex.lessonWordIdsJson;
-  const optionAllWords = vocabStageUnlocked
-    ? contentIndex.allWords
-    : contentIndex.lessonWordList;
-
-  // Only read learned content word IDs when today's due words alone cannot guarantee 3 review distractors.
-  const learnedWords: Word[] = [];
-  if (!canFillReviewOptionsFromDueWords(due.selected, due.allDueWords)) {
-    const learnedRows = await db
-      .prepare(
-        `SELECT word_id
-         FROM word_progress
-         WHERE user_id = ?
-           AND word_id IN (SELECT value FROM json_each(?))
-         ORDER BY word_id ASC`,
-      )
-      .bind(userId, reviewOptionWordIdsJson)
-      .all<{ word_id: string }>();
-    for (const row of learnedRows.results) {
-      const word = reviewOptionWordsMap.get(row.word_id);
-      if (word) learnedWords.push(word);
+    // Only read learned content word IDs when today's due words alone cannot guarantee 3 review distractors.
+    const learnedWords: Word[] = [];
+    if (!canFillReviewOptionsFromDueWords(due.selected, due.allDueWords)) {
+      const learnedRows = await db
+        .prepare(
+          `SELECT word_id
+           FROM word_progress
+           WHERE user_id = ?
+             AND word_id IN (SELECT value FROM json_each(?))
+           ORDER BY word_id ASC`,
+        )
+        .bind(userId, reviewOptionWordIdsJson)
+        .all<{ word_id: string }>();
+      for (const row of learnedRows.results) {
+        const word = reviewOptionWordsMap.get(row.word_id);
+        if (word) learnedWords.push(word);
+      }
     }
-  }
 
-  const plan = buildSessionPlan({
-    reviews: due.selected,
-    lesson: lessonForSession,
-    vocabPack: vocabPackForSession,
-    pools: {
-      dueWords: due.allDueWords,
-      learnedWords,
-      allWords: optionAllWords,
-    },
-    random,
-  });
+    plan = buildSessionPlan({
+      reviews: due.selected,
+      lesson: lessonForSession,
+      vocabPack: vocabPackForSession,
+      pools: {
+        dueWords: due.allDueWords,
+        learnedWords,
+        allWords: optionAllWords,
+      },
+      random,
+    });
+  }
   const planJson = serializeSessionPlan(plan);
   const sessionId = crypto.randomUUID();
   const expiredPrev = snapshot.activeRow;
@@ -1026,6 +1290,20 @@ export type SubmitAnswerResult =
   | { kind: 'bad_request'; message: string }
   | { kind: 'conflict'; state: AppStatePayload };
 
+function resolveCorrectIndexForSlot(
+  plan: SessionPlan,
+  slot: string,
+  contentIndex: ContentIndex,
+): number | undefined {
+  const found = findQuestionBySlot(plan, slot);
+  if (!found) return undefined;
+  const q = found.question;
+  if (q.kind === 'grammar-question' || q.kind === 'reading-question') {
+    return contentIndex.answerKeyLookup.get(q.questionId);
+  }
+  return undefined;
+}
+
 function buildIdempotentPayloadFromConsistentData(
   sessionRow: SessionRow,
   sessionAnswers: SavedAnswer[],
@@ -1036,6 +1314,8 @@ function buildIdempotentPayloadFromConsistentData(
   logoutUrl: string | null,
 ): SubmitAnswerResult {
   const plan = parsePlan(sessionRow.plan_json);
+  const contentIndex = getContentIndex(content);
+  const correctIndex = resolveCorrectIndexForSlot(plan, existingAnswer.slot, contentIndex);
   const session = toSessionPayload(sessionRow, plan, sessionAnswers);
   const completedState =
     sessionRow.status === 'completed' && snapshot
@@ -1050,6 +1330,7 @@ function buildIdempotentPayloadFromConsistentData(
     kind: 'ok',
     payload: {
       correct: existingAnswer.correct === 1,
+      ...(correctIndex !== undefined ? { correctIndex } : {}),
       session,
       nextReview: completedState?.nextReview ?? null,
       completedState,
@@ -1187,7 +1468,12 @@ export async function submitAnswer(
     return { kind: 'conflict', state: await getAppState(db, userId, content, nowMs, logoutUrl) };
   }
 
-  const graded = validateAndGradeAnswer(currentProgress.nextQuestion, req.response);
+  const contentIndex = getContentIndex(content);
+  const graded = validateAndGradeAnswer(
+    currentProgress.nextQuestion,
+    req.response,
+    contentIndex.answerKeyLookup,
+  );
   if (!graded.valid) {
     return { kind: 'bad_request', message: '답변 형식이 올바르지 않습니다.' };
   }
@@ -1203,12 +1489,22 @@ export async function submitAnswer(
   const nextProgress = deriveSessionProgress(plan, nextAnswers);
 
   const vocabPack = plan.vocabPack ?? null;
+  const grammarUnit = plan.grammarUnit ?? null;
+  const readingSet = plan.readingSet ?? null;
   const lessonJustCompleted =
     plan.lesson !== null &&
     sessionRow.lesson_completed_at === null &&
     nextProgress.initialCompleted;
   const vocabPackJustCompleted =
     vocabPack !== null &&
+    sessionRow.lesson_completed_at === null &&
+    nextProgress.completed;
+  const grammarUnitJustCompleted =
+    grammarUnit !== null &&
+    sessionRow.lesson_completed_at === null &&
+    nextProgress.completed;
+  const readingSetJustCompleted =
+    readingSet !== null &&
     sessionRow.lesson_completed_at === null &&
     nextProgress.completed;
   const sessionJustCompleted = nextProgress.completed;
@@ -1221,12 +1517,19 @@ export async function submitAnswer(
       )
     : null;
   const nextLessonCompletedAt =
-    lessonJustCompleted || vocabPackJustCompleted ? answeredAt : sessionRow.lesson_completed_at;
+    lessonJustCompleted ||
+    vocabPackJustCompleted ||
+    grammarUnitJustCompleted ||
+    readingSetJustCompleted
+      ? answeredAt
+      : sessionRow.lesson_completed_at;
 
   const isFirstReview =
     currentProgress.nextQuestion.kind === 'review' && currentProgress.round === 0;
   let reviewWordId: string | null = null;
   let readWordProgress: WordProgressRow | null = null;
+  let trackedItemId: string | null = null;
+  let readItemProgress: ItemProgressRow | null = null;
 
   const statements: D1PreparedStatement[] = [];
 
@@ -1276,6 +1579,87 @@ export async function submitAnswer(
     } else {
       statements.push(db.prepare(ASSERT_WORD_PROGRESS_ABSENT_SQL).bind(userId, wordId));
     }
+  } else if (
+    currentProgress.nextQuestion.kind === 'grammar-question' ||
+    currentProgress.nextQuestion.kind === 'reading-question'
+  ) {
+    const itemId = currentProgress.nextQuestion.questionId;
+    const skill: ItemSkill =
+      currentProgress.nextQuestion.kind === 'grammar-question' ? 'grammar' : 'reading';
+    const tag =
+      currentProgress.nextQuestion.kind === 'grammar-question'
+        ? currentProgress.nextQuestion.grammarTag
+        : currentProgress.nextQuestion.questionType;
+    trackedItemId = itemId;
+    const ipRow = await db
+      .prepare(
+        'SELECT item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at FROM item_progress WHERE user_id = ? AND item_id = ?',
+      )
+      .bind(userId, itemId)
+      .first<ItemProgressRow>();
+
+    readItemProgress = ipRow;
+    const updatedItem = applyItemReviewResult(
+      ipRow ? toItemProgress(ipRow) : null,
+      itemId,
+      skill,
+      tag,
+      graded.correct,
+      kstDay(answeredAt),
+      answeredAt,
+    );
+    if (updatedItem) {
+      if (ipRow) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE item_progress
+               SET tag = ?, attempts = ?, correct_count = ?, review_stage = ?, mastered = ?, next_review_day = ?, last_answered_at = ?
+               WHERE user_id = ? AND item_id = ?
+                 AND attempts = ? AND correct_count = ? AND review_stage = ? AND mastered = ? AND next_review_day IS ? AND last_answered_at = ?`,
+            )
+            .bind(
+              updatedItem.tag,
+              updatedItem.attempts,
+              updatedItem.correctCount,
+              updatedItem.reviewStage,
+              updatedItem.mastered ? 1 : 0,
+              updatedItem.nextReviewDay,
+              updatedItem.lastAnsweredAt,
+              userId,
+              itemId,
+              ipRow.attempts,
+              ipRow.correct_count,
+              ipRow.review_stage,
+              ipRow.mastered,
+              ipRow.next_review_day,
+              ipRow.last_answered_at,
+            ),
+        );
+        statements.push(db.prepare(ASSERT_ITEM_PROGRESS_UPDATED_SQL));
+      } else {
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO item_progress (
+                user_id, item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              userId,
+              updatedItem.itemId,
+              updatedItem.skill,
+              updatedItem.tag,
+              updatedItem.attempts,
+              updatedItem.correctCount,
+              updatedItem.reviewStage,
+              updatedItem.mastered ? 1 : 0,
+              updatedItem.nextReviewDay,
+              updatedItem.lastAnsweredAt,
+            ),
+        );
+      }
+    }
   }
 
   if (lessonJustCompleted && plan.lesson) {
@@ -1314,6 +1698,22 @@ export async function submitAnswer(
           .bind(userId, wordId, firstReviewDay),
       );
     }
+  } else if (grammarUnitJustCompleted && grammarUnit) {
+    statements.push(
+      db
+        .prepare(
+          "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'grammar', ?, ?, ?) ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING",
+        )
+        .bind(userId, grammarUnit.unitId, grammarUnit.stage, answeredAt),
+    );
+  } else if (readingSetJustCompleted && readingSet) {
+    statements.push(
+      db
+        .prepare(
+          "INSERT INTO unit_progress (user_id, unit_type, unit_id, stage, completed_at) VALUES (?, 'reading', ?, ?, ?) ON CONFLICT(user_id, unit_type, unit_id) DO NOTHING",
+        )
+        .bind(userId, readingSet.setId, readingSet.stage, answeredAt),
+    );
   }
 
   statements.push(
@@ -1366,7 +1766,6 @@ export async function submitAnswer(
 
   const completionSnapshotOffset = statements.length;
   const today = kstDay(nowMs);
-  const contentIndex = getContentIndex(content);
   const hasLegacyQuery = contentIndex.vocabLegacyWordIdsJson !== null;
   if (sessionJustCompleted) {
     statements.push(...snapshotStatements(db, userId, today, contentIndex));
@@ -1404,6 +1803,16 @@ export async function submitAnswer(
             'SELECT word_id, stage, mastered, next_review_day, review_count FROM word_progress WHERE user_id = ? AND word_id = ?',
           )
           .bind(userId, reviewWordId),
+      );
+    }
+    const trackedItemRecheckIndex = trackedItemId !== null ? recheckStatements.length : -1;
+    if (trackedItemId !== null) {
+      recheckStatements.push(
+        db
+          .prepare(
+            'SELECT item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at FROM item_progress WHERE user_id = ? AND item_id = ?',
+          )
+          .bind(userId, trackedItemId),
       );
     }
 
@@ -1451,6 +1860,23 @@ export async function submitAnswer(
           latestWpRow.review_count !== readWordProgress.review_count;
       } else {
         reviewProgressChanged = latestWpRow !== null;
+      }
+    }
+    if (!reviewProgressChanged && trackedItemRecheckIndex >= 0) {
+      const latestIpRow =
+        (recheck[trackedItemRecheckIndex].results[0] as unknown as ItemProgressRow | undefined) ??
+        null;
+      if (readItemProgress) {
+        reviewProgressChanged =
+          !latestIpRow ||
+          latestIpRow.attempts !== readItemProgress.attempts ||
+          latestIpRow.correct_count !== readItemProgress.correct_count ||
+          latestIpRow.review_stage !== readItemProgress.review_stage ||
+          latestIpRow.mastered !== readItemProgress.mastered ||
+          latestIpRow.next_review_day !== readItemProgress.next_review_day ||
+          latestIpRow.last_answered_at !== readItemProgress.last_answered_at;
+      } else {
+        reviewProgressChanged = latestIpRow !== null;
       }
     }
 
@@ -1508,6 +1934,7 @@ export async function submitAnswer(
     kind: 'ok',
     payload: {
       correct: graded.correct,
+      ...(graded.correctIndex !== undefined ? { correctIndex: graded.correctIndex } : {}),
       session: updatedSession,
       nextReview: completedState?.nextReview ?? null,
       completedState,

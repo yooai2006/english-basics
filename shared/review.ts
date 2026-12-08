@@ -1,9 +1,16 @@
 import { addDays } from './date.ts';
 import type {
   ContentData,
+  GrammarUnitBrief,
+  GrammarUnitIndex,
+  ItemProgressRecord,
+  ItemSkill,
   Lesson,
   LessonBrief,
   NextReviewInfo,
+  ReadingPassageType,
+  ReadingSetBrief,
+  ReadingSetIndex,
   ReviewDirection,
   VocabPack,
   VocabPackBrief,
@@ -14,6 +21,7 @@ import type {
 export const REVIEW_INTERVALS = [1, 3, 7, 14, 30] as const;
 export const CORE_LESSON_COUNT = 20;
 export const MAX_DAILY_REVIEWS = 80;
+export const MAX_DAILY_ITEM_REVIEWS = 10;
 export const REVIEW_SECONDS_PER_WORD = 12;
 export const NEW_LESSON_MINUTES = 26;
 export const NEW_VOCAB_SECONDS_PER_WORD = 45;
@@ -279,6 +287,198 @@ export function computeNextReview(
     if (day === earliestDay) count++;
   }
   return { day: earliestDay, count: Math.min(count, MAX_DAILY_REVIEWS) };
+}
+
+export function applyItemReviewResult(
+  existing: ItemProgressRecord | null,
+  itemId: string,
+  skill: ItemSkill,
+  tag: string,
+  correct: boolean,
+  answerDay: string,
+  answeredAt: number,
+): ItemProgressRecord | null {
+  if (!existing) {
+    if (correct) return null;
+    return {
+      itemId,
+      skill,
+      tag,
+      attempts: 1,
+      correctCount: 0,
+      reviewStage: 0,
+      mastered: false,
+      nextReviewDay: addDays(answerDay, REVIEW_INTERVALS[0]),
+      lastAnsweredAt: answeredAt,
+    };
+  }
+  const attempts = existing.attempts + 1;
+  if (!correct) {
+    return {
+      itemId: existing.itemId,
+      skill: existing.skill,
+      tag,
+      attempts,
+      correctCount: existing.correctCount,
+      reviewStage: 0,
+      mastered: false,
+      nextReviewDay: addDays(answerDay, REVIEW_INTERVALS[0]),
+      lastAnsweredAt: answeredAt,
+    };
+  }
+  const correctCount = existing.correctCount + 1;
+  if (existing.nextReviewDay !== null && answerDay < existing.nextReviewDay) {
+    return {
+      itemId: existing.itemId,
+      skill: existing.skill,
+      tag,
+      attempts,
+      correctCount,
+      reviewStage: existing.reviewStage,
+      mastered: existing.mastered,
+      nextReviewDay: existing.nextReviewDay,
+      lastAnsweredAt: answeredAt,
+    };
+  }
+  if (existing.reviewStage >= REVIEW_INTERVALS.length - 1) {
+    return {
+      itemId: existing.itemId,
+      skill: existing.skill,
+      tag,
+      attempts,
+      correctCount,
+      reviewStage: REVIEW_INTERVALS.length - 1,
+      mastered: true,
+      nextReviewDay: null,
+      lastAnsweredAt: answeredAt,
+    };
+  }
+  const nextStage = existing.reviewStage + 1;
+  return {
+    itemId: existing.itemId,
+    skill: existing.skill,
+    tag,
+    attempts,
+    correctCount,
+    reviewStage: nextStage,
+    mastered: false,
+    nextReviewDay: addDays(answerDay, REVIEW_INTERVALS[nextStage]),
+    lastAnsweredAt: answeredAt,
+  };
+}
+
+export function compareGrammarUnits(a: GrammarUnitIndex, b: GrammarUnitIndex): number {
+  return compareAscii(a.unitId, b.unitId);
+}
+
+export function selectNextGrammarUnit(
+  units: readonly GrammarUnitIndex[],
+  completedUnitIds: ReadonlySet<string>,
+): GrammarUnitIndex | null {
+  const sorted = [...units].sort(compareGrammarUnits);
+  for (const unit of sorted) {
+    if (unit.questions.length > 0 && !completedUnitIds.has(unit.unitId)) {
+      return unit;
+    }
+  }
+  return null;
+}
+
+export function compareReadingSets(a: ReadingSetIndex, b: ReadingSetIndex): number {
+  if (a.stage !== b.stage) return a.stage - b.stage;
+  if (a.part !== b.part) return a.part - b.part;
+  return compareAscii(a.setId, b.setId);
+}
+
+export function selectNextReadingSet(
+  sets: readonly ReadingSetIndex[],
+  completedSetIds: ReadonlySet<string>,
+): ReadingSetIndex | null {
+  const sorted = [...sets].sort(compareReadingSets);
+  for (const set of sorted) {
+    if (set.questions.length > 0 && !completedSetIds.has(set.setId)) {
+      return set;
+    }
+  }
+  return null;
+}
+
+export type DueItemReviewSelection<T> = {
+  totalDueCount: number;
+  selected: { progress: ItemProgressRecord; entry: T }[];
+};
+
+export function selectDueItemReviews<T>(
+  items: readonly ItemProgressRecord[],
+  skill: ItemSkill,
+  lookup: ReadonlyMap<string, T>,
+  today: string,
+  excludeIds?: ReadonlySet<string>,
+): DueItemReviewSelection<T> {
+  const due: { progress: ItemProgressRecord; entry: T }[] = [];
+  for (const item of items) {
+    if (item.skill !== skill || item.mastered || item.nextReviewDay === null) continue;
+    if (item.nextReviewDay > today) continue;
+    if (excludeIds && excludeIds.has(item.itemId)) continue;
+    const entry = lookup.get(item.itemId);
+    if (!entry) continue;
+    due.push({ progress: item, entry });
+  }
+  due.sort((a, b) => {
+    const dayDiff = compareAscii(a.progress.nextReviewDay!, b.progress.nextReviewDay!);
+    if (dayDiff !== 0) return dayDiff;
+    return compareAscii(a.progress.itemId, b.progress.itemId);
+  });
+  return {
+    totalDueCount: due.length,
+    selected: due.slice(0, MAX_DAILY_ITEM_REVIEWS),
+  };
+}
+
+export function toGrammarUnitBrief(unit: GrammarUnitIndex): GrammarUnitBrief {
+  return {
+    unitId: unit.unitId,
+    stage: unit.stage,
+    title: unit.title,
+    grammarTag: unit.grammarTag,
+    cardCount: unit.cardIds.length,
+    questionCount: unit.questions.length,
+  };
+}
+
+export function toReadingSetBrief(set: ReadingSetIndex): ReadingSetBrief {
+  return {
+    setId: set.setId,
+    part: set.part,
+    stage: set.stage,
+    passageType: set.passageType,
+    questionCount: set.questions.length,
+  };
+}
+
+export function formatGrammarUnitLabel(unit: Pick<GrammarUnitBrief, 'unitId' | 'stage'>): string {
+  return `문법 ${unit.unitId} · ${formatVocabStageLabel(unit.stage)}`;
+}
+
+export function formatReadingPassageTypeLabel(passageType: ReadingPassageType): string {
+  switch (passageType) {
+    case 'double':
+      return '이중 지문';
+    case 'triple':
+      return '삼중 지문';
+    default:
+      return '단일 지문';
+  }
+}
+
+export function formatReadingSetLabel(
+  set: Pick<ReadingSetBrief, 'setId' | 'part' | 'stage' | 'passageType'>,
+): string {
+  const partLabel =
+    set.part === 6
+      ? 'Part 6'
+      : `Part 7 (${formatReadingPassageTypeLabel(set.passageType)})`;
+  return `독해 ${set.setId} · ${partLabel} · ${formatVocabStageLabel(set.stage)}`;
 }
 
 export function estimateStudySeconds(

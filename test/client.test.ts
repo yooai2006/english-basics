@@ -2,13 +2,23 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildSessionPlan, validateAndGradeAnswer } from '../shared/learning.ts';
+import {
+  buildGrammarSessionPlan,
+  buildReadingSessionPlan,
+  buildSessionPlan,
+  validateAndGradeAnswer,
+} from '../shared/learning.ts';
 import type {
   AnswerRequestPayload,
   AppStatePayload,
   ExportRecordsPayload,
   ExportRecordsV2Payload,
+  GrammarChunkPayload,
+  GrammarUnitIndex,
   Lesson,
+  ReadingChunkPayload,
+  ReadingSetIndex,
+  SessionMode,
   SessionPayload,
   VocabPack,
   Word,
@@ -23,6 +33,7 @@ import {
 } from '../src/api.ts';
 import type { AnswerApiResult, ApiClient, DeleteApiResult, StateApiResult } from '../src/api.ts';
 import {
+  canConfirmAnswer,
   canShowSkipWords,
   canStartNextLesson,
   clientReducer,
@@ -33,6 +44,7 @@ import {
   enterActiveSession,
   hasUnsavedAnswer,
   initialClientState,
+  nextStartModeForCompletedSession,
   runDeleteRecords,
   runExportRecords,
   runLoadState,
@@ -41,9 +53,15 @@ import {
   runStartSession,
   runSubmitAnswer,
   runSyncAfterDeletedSession,
+  shouldShowPostCoreTracks,
   shouldShowStudyPartOfSpeech,
   stepKey,
 } from '../src/client.ts';
+import {
+  createChunkStore,
+  extractSessionChunkPaths,
+  isValidChunkPath,
+} from '../src/contentChunks.ts';
 import type {
   ActiveClientState,
   ClientAction,
@@ -2640,4 +2658,255 @@ test('Phase 2b 리뷰 7: 품사 표시는 단어 팩 학습 세션에만 적용�
   const appSource = await readFile(fileURLToPath(new URL('../src/App.tsx', import.meta.url)), 'utf8');
   assert.match(appSource, /const showPartOfSpeech = shouldShowStudyPartOfSpeech\(state\.session\.plan\);/);
   assert.match(appSource, /\{showPartOfSpeech && step\.word\.partOfSpeech && \(/);
+});
+
+test('Phase 3a: 3개 학습 트랙 노출/숨김, 문법·독해 클라이언트 상태·correctIndex·정적 청크 로더 검증 및 금지어 부재 확인', async () => {
+  const basePostCore: AppStatePayload = {
+    today: '2026-12-08',
+    dueReviewCount: 0,
+    totalDueReviewCount: 0,
+    nextLesson: null,
+    nextVocabPack: { packId: 'V001', stage: 2, topic: '어휘 1', wordCount: 20 },
+    nextGrammarUnit: null,
+    nextReadingSet: null,
+    nextLessonSkippedByReviews: false,
+    masteredWordCount: 300,
+    completedLessonCount: 20,
+    totalLessonCount: 20,
+    completedVocabPackCount: 0,
+    totalVocabPackCount: 1,
+    completedGrammarUnitCount: 0,
+    totalGrammarUnitCount: 0,
+    dueGrammarReviewCount: 0,
+    completedReadingSetCount: 0,
+    totalReadingSetCount: 0,
+    dueReadingReviewCount: 0,
+    todayCompletedLessonCount: 0,
+    nextReview: null,
+    session: null,
+    logoutUrl: null,
+  };
+
+  // 문법·독해 콘텐츠가 없으면 기존 단일 흐름(3개 트랙 숨김)으로 동작한다.
+  assert.equal(shouldShowPostCoreTracks(basePostCore), false);
+  // 20강 미완료면 문법·독해가 있어도 트랙을 숨긴다.
+  assert.equal(
+    shouldShowPostCoreTracks({
+      ...basePostCore,
+      completedLessonCount: 19,
+      nextLesson: { number: 20, title: '20강', wordCount: 15, sentenceCount: 8 },
+      totalGrammarUnitCount: 2,
+    }),
+    false,
+  );
+  // 20강 완료 + 문법 또는 독해 콘텐츠가 있으면 3개 트랙을 보여 준다.
+  assert.equal(shouldShowPostCoreTracks({ ...basePostCore, totalGrammarUnitCount: 2 }), true);
+  assert.equal(shouldShowPostCoreTracks({ ...basePostCore, totalReadingSetCount: 2 }), true);
+
+  // startSession(mode) 요청 본문 검증 ('grammar' / 'reading'은 mode 전송, 'vocab'/생략은 '{}')
+  const seenBodies: string[] = [];
+  const fetchClient = createFetchApiClient((async (_url: string, init?: RequestInit) => {
+    seenBodies.push(String(init?.body ?? ''));
+    return new Response(JSON.stringify(basePostCore), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch);
+  await fetchClient.startSession();
+  await fetchClient.startSession('vocab');
+  await fetchClient.startSession('grammar');
+  await fetchClient.startSession('reading');
+  assert.deepEqual(seenBodies, ['{}', '{}', '{"mode":"grammar"}', '{"mode":"reading"}']);
+
+  // 문법 세션: 개념 카드 → 문항 선택 → 저장 시 correctIndex 반영 → 완료 후 다음 문법 단원 시작 허용
+  const g01: GrammarUnitIndex = {
+    unitId: 'G01',
+    stage: 2,
+    title: '명사 자리',
+    grammarTag: 'noun-position',
+    chunk: 'grammar/stage2.json',
+    cardIds: ['G01-C01'],
+    questions: [{ id: 'G01-Q01', answerIndex: 1, optionCount: 4, grammarTag: 'noun-position' }],
+  };
+  const gPlan = buildGrammarSessionPlan({ dueReviews: [], unit: g01 });
+  const gSession: SessionPayload = {
+    sessionId: 'sess-g-1',
+    day: '2026-12-08',
+    status: 'active',
+    startedAt: 1000,
+    lastActivityAt: 1000,
+    completedAt: null,
+    durationSeconds: null,
+    lessonCompletedAt: null,
+    plan: gPlan,
+    answers: [],
+  };
+  const gAppState: AppStatePayload = {
+    ...basePostCore,
+    totalGrammarUnitCount: 2,
+    nextGrammarUnit: {
+      unitId: 'G01',
+      stage: 2,
+      title: '명사 자리',
+      grammarTag: 'noun-position',
+      cardCount: 1,
+      questionCount: 1,
+    },
+    session: gSession,
+  };
+
+  let state: ClientState = enterActiveSession(gAppState, gSession);
+  assert.equal(state.view, 'active');
+  assert.equal(state.queue[state.index].kind, 'grammar-card');
+  // 개념 카드에서 다음으로 이동
+  state = clientReducer(state, { type: 'next', key: stepKey(state) });
+  assert.equal(state.view, 'active');
+  assert.equal(state.queue[state.index].kind, 'grammar-question');
+  assert.equal(canConfirmAnswer(state), false);
+
+  state = clientReducer(state, { type: 'choose', key: stepKey(state), index: 0 });
+  assert.equal(state.view, 'active');
+  assert.equal(canConfirmAnswer(state), true);
+
+  let startModeSeen: SessionMode | undefined;
+  const mockApi = makeMockApi({
+    async startSession(mode?: SessionMode) {
+      startModeSeen = mode;
+      return { kind: 'ok', state: gAppState };
+    },
+    async submitAnswer(payload: AnswerRequestPayload) {
+      const doneSession: SessionPayload = {
+        ...gSession,
+        status: 'completed',
+        completedAt: 2000,
+        durationSeconds: 1,
+        lessonCompletedAt: 2000,
+        answers: [{ slot: payload.slot, answerId: payload.answerId, correct: false, answeredAt: 2000 }],
+      };
+      return {
+        kind: 'ok',
+        data: {
+          correct: false,
+          correctIndex: 1,
+          session: doneSession,
+          nextReview: null,
+          completedState: {
+            ...gAppState,
+            completedGrammarUnitCount: 1,
+            nextGrammarUnit: {
+              unitId: 'G02',
+              stage: 2,
+              title: '동사 시제',
+              grammarTag: 'verb-tense',
+              cardCount: 1,
+              questionCount: 4,
+            },
+            session: doneSession,
+          },
+        },
+      };
+    },
+  });
+
+  const dispatch = (action: ClientAction) => {
+    state = clientReducer(state, action);
+  };
+  await runSubmitAnswer(state, mockApi, dispatch, () => '40000000-0000-4000-8000-000000000001');
+  assert.equal(state.view, 'active');
+  assert.equal(state.feedback, false);
+  assert.equal(state.correctIndex, 1);
+
+  state = clientReducer(state, { type: 'next', key: stepKey(state) });
+  assert.equal(state.view, 'complete');
+  assert.equal(nextStartModeForCompletedSession(state.appState, state.session), 'grammar');
+  await runStartSession(mockApi, dispatch, 99, () => false, 'grammar');
+  assert.equal(startModeSeen, 'grammar');
+
+  // 청크 로더: 안전한 경로만 허용하고 문법·독해 청크를 캐시한다.
+  assert.equal(isValidChunkPath('grammar/stage2.json'), true);
+  assert.equal(isValidChunkPath('reading/part7-stage4.json'), true);
+  assert.equal(isValidChunkPath('../secret.json'), false);
+  assert.equal(isValidChunkPath('grammar/stage9.json'), false);
+
+  const rSet: ReadingSetIndex = {
+    setId: 'R7-001',
+    part: 7,
+    stage: 3,
+    passageType: 'double',
+    chunk: 'reading/part7-stage3.json',
+    questions: [{ id: 'R7-001-Q01', questionType: 'detail', answerIndex: 0, optionCount: 4 }],
+  };
+  const rPlan = buildReadingSessionPlan({ dueReviews: [], set: rSet });
+  assert.deepEqual(extractSessionChunkPaths(rPlan), ['reading/part7-stage3.json']);
+
+  let fetchCalls = 0;
+  const store = createChunkStore(async (path) => {
+    fetchCalls++;
+    if (path === 'grammar/stage2.json') {
+      const payload: GrammarChunkPayload = {
+        stage: 2,
+        units: [
+          {
+            unitId: 'G01',
+            stage: 2,
+            title: '명사 자리',
+            grammarTag: 'noun-position',
+            lessonCards: [
+              { id: 'G01-C01', heading: '개념', body: '설명', exampleEn: 'A plan.', exampleKo: '계획.' },
+            ],
+            questions: [
+              {
+                id: 'G01-Q01',
+                stem: 'The _____ is ready.',
+                options: ['a', 'b', 'c', 'd'],
+                translation: '해석',
+                explanation: '해설',
+                grammarTag: 'noun-position',
+              },
+            ],
+          },
+        ],
+      };
+      return payload;
+    }
+    const payload: ReadingChunkPayload = {
+      part: 7,
+      stage: 3,
+      sets: [
+        {
+          setId: 'R7-001',
+          part: 7,
+          stage: 3,
+          passageType: 'double',
+          passages: [
+            { label: '이메일', title: 'P1', body: 'Body 1' },
+            { label: '안내', title: 'P2', body: 'Body 2' },
+          ],
+          questions: [
+            {
+              id: 'R7-001-Q01',
+              questionType: 'detail',
+              stem: 'Q1?',
+              options: ['1', '2', '3', '4'],
+              explanation: '해설',
+              evidenceQuotes: ['Passage 1: Body 1'],
+            },
+          ],
+        },
+      ],
+    };
+    return payload;
+  });
+
+  await store.loadAll(['grammar/stage2.json', 'reading/part7-stage3.json']);
+  await store.load('grammar/stage2.json'); // 캐시 재사용
+  assert.equal(fetchCalls, 2);
+  assert.equal(store.data.grammarCards.get('G01-C01')?.card.heading, '개념');
+  assert.equal(store.data.readingQuestions.get('R7-001-Q01')?.set.passages.length, 2);
+
+  // 모든 신규 화면/공유 파일에 금지 표현(/toeic|토익/i)이 없음을 확인
+  for (const rel of ['../src/App.tsx', '../src/client.ts', '../src/contentChunks.ts', '../shared/review.ts']) {
+    const src = await readFile(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+    assert.doesNotMatch(src, /toeic|토익/i, `${rel}에 금지어 발견`);
+  }
 });

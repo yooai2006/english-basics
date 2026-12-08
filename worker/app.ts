@@ -1,4 +1,10 @@
-import type { AnswerRequestPayload, AnswerValue, AppStatePayload, ContentData } from '../shared/types.ts';
+import type {
+  AnswerRequestPayload,
+  AnswerValue,
+  AppStatePayload,
+  ContentData,
+  SessionMode,
+} from '../shared/types.ts';
 import type { WorkerEnv } from './d1.ts';
 import {
   deleteAllUserRecords,
@@ -150,6 +156,18 @@ function parseDeletePayload(raw: unknown): { accountKey: string } | null {
   return { accountKey: raw.accountKey };
 }
 
+function parseStartSessionMode(raw: unknown): SessionMode | null {
+  if (!isPlainObject(raw)) return null;
+  const keys = Object.keys(raw);
+  if (keys.length === 0) return 'vocab';
+  if (keys.length !== 1 || keys[0] !== 'mode') return null;
+  const mode = raw.mode;
+  if (mode === 'vocab' || mode === 'grammar' || mode === 'reading') {
+    return mode;
+  }
+  return null;
+}
+
 function resolveAuthResult(raw: AuthResult): { ok: true; userId: string } | { ok: false; status: 401 | 503 } {
   if (typeof raw === 'string') {
     return raw.length > 0 && raw.length <= 128
@@ -251,6 +269,7 @@ export function createApp(options: AppOptions) {
         }
 
         if (path === '/api/session') {
+          let mode: SessionMode = 'vocab';
           if (bodyResult.text.trim() !== '') {
             let parsed: unknown;
             try {
@@ -258,9 +277,11 @@ export function createApp(options: AppOptions) {
             } catch {
               return jsonResponse({ error: 'bad_request', message: '올바른 JSON 형식이 아니에요.' }, 400);
             }
-            if (!isPlainObject(parsed)) {
+            const parsedMode = parseStartSessionMode(parsed);
+            if (!parsedMode) {
               return jsonResponse({ error: 'bad_request', message: '요청 본문이 올바르지 않아요.' }, 400);
             }
+            mode = parsedMode;
           }
           const result = await startOrResumeSession(
             env.DB,
@@ -269,6 +290,7 @@ export function createApp(options: AppOptions) {
             getNow(),
             getRandom,
             logoutUrl,
+            mode,
           );
           if (result.kind === 'conflict') {
             return jsonResponse(

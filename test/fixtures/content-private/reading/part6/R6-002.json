@@ -1,0 +1,105 @@
+{
+  "setId": "R6-002",
+  "part": 6,
+  "stage": 3,
+  "passageType": "single",
+  "passages": [
+    {
+      "label": "사내 공지",
+      "title": "Conference Room Reservation Update",
+      "meta": "To: All Staff / Date: December 8",
+      "body": "Starting Monday, all staff must reserve conference rooms [1] the online portal. Please enter the meeting title and expected attendance [2] your booking. [3] If your meeting ends early, remember to release the room so colleagues can use it [4]."
+    }
+  ],
+  "questions": [
+    {
+      "id": "R6-002-Q01",
+      "blankNumber": 1,
+      "questionType": "grammar",
+      "stem": "Select the best word for blank [1].",
+      "options": ["through", "although", "because", "unless"],
+      "answerIndex": 0,
+      "evidenceQuotes": ["all staff must reserve conference rooms [1] the online portal."],
+      "explanation": "온라인 포털을 '통해' 예약해야 하므로 수단을 나타내는 전치사 through가 알맞다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["R6-002-R-01"],
+        "changes": [],
+        "sha256": "8c8fd9336c12d8d0677ea4cd9cd60f415544f2a316c6b173a3f913a9bc517821"
+      }
+    },
+    {
+      "id": "R6-002-Q02",
+      "blankNumber": 2,
+      "questionType": "vocab",
+      "stem": "Select the best word for blank [2].",
+      "options": ["canceling", "confirming", "delaying", "replacing"],
+      "answerIndex": 1,
+      "evidenceQuotes": ["Please enter the meeting title and expected attendance [2] your booking."],
+      "explanation": "회의 제목과 예상 인원을 입력해 예약을 '확정'하는 맥락이므로 confirming이 자연스럽다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["R6-002-R-01"],
+        "changes": [],
+        "sha256": "7149ff8dfccd78740f32f4bcc328d102ef65ff0f2412b50887b6934ccb2919bd"
+      }
+    },
+    {
+      "id": "R6-002-Q03",
+      "blankNumber": 3,
+      "questionType": "sentence-insert",
+      "stem": "Select the best sentence for blank [3].",
+      "options": [
+        "The cafeteria will serve a new lunch menu.",
+        "Parking permits expire at the end of June.",
+        "Bookings made without a title will be removed automatically.",
+        "The lobby elevator is closed for painting."
+      ],
+      "answerIndex": 2,
+      "evidenceQuotes": ["Please enter the meeting title and expected attendance"],
+      "explanation": "앞 문장에서 회의 제목 입력을 안내했으므로 제목이 없는 예약은 자동 삭제된다는 문장이 자연스럽게 이어진다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["R6-002-R-01"],
+        "changes": [],
+        "sha256": "788deb2ca8ba6db8f0a66b37be058af9c26dbfc4682ce500fb94c61f4d4f20bc"
+      }
+    },
+    {
+      "id": "R6-002-Q04",
+      "blankNumber": 4,
+      "questionType": "vocab",
+      "stem": "Select the best word for blank [4].",
+      "options": ["rarely", "briefly", "quietly", "promptly"],
+      "answerIndex": 3,
+      "evidenceQuotes": ["remember to release the room so colleagues can use it [4]."],
+      "explanation": "동료들이 바로 사용할 수 있도록 '즉시' 회의실을 반납하라는 맥락이므로 promptly가 알맞다.",
+      "status": "approved",
+      "review": {
+        "draftModel": "dummy-draft-model",
+        "reviewModel": "dummy-review-model",
+        "reviewedOn": "2026-12-08",
+        "sourceIds": ["R6-002-R-01"],
+        "changes": [],
+        "sha256": "e62d6c760b4534852a84299fb8cd24eab09185ff0dc4836f40161ced21b12419"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "R6-002-R-01",
+      "title": "테스트 Part 6 참고",
+      "url": "https://example.test/reading-p6-002",
+      "checkedOn": "2026-12-08"
+    }
+  ]
+}

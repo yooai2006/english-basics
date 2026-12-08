@@ -12,6 +12,7 @@ import { exportContent, hashItem, loadAllContent, validateAllContent } from '../
 import { SIX_HOURS_MS } from '../shared/date.ts';
 import {
   answerTiles,
+  buildPassageEvidenceSegments,
   buildSessionPlan,
   deriveSessionProgress,
   isQuestion,
@@ -25,8 +26,12 @@ import type {
   ContentData,
   ExportRecordsPayload,
   ExportRecordsV2Payload,
+  GrammarChunkPayload,
+  GrammarUnitIndex,
   Lesson,
   Question,
+  ReadingChunkPayload,
+  ReadingSetIndex,
   VocabPack,
   Word,
   WordProgressRecord,
@@ -291,7 +296,16 @@ async function createTestHarness(options?: {
   };
 }
 
-function responseForQuestion(question: Question, correct: boolean): AnswerValue {
+function responseForQuestion(
+  question: Question,
+  correct: boolean,
+  answerKey?: ReadonlyMap<string, number>,
+): AnswerValue {
+  if (question.kind === 'grammar-question' || question.kind === 'reading-question') {
+    const answerIndex = answerKey?.get(question.questionId);
+    assert(answerIndex !== undefined, `missing answerIndex for ${question.questionId}`);
+    return correct ? answerIndex : (answerIndex + 1) % question.optionCount;
+  }
   if (question.kind === 'sentence') {
     const target = answerTiles(question.sentence);
     const pool = [...question.tiles];
@@ -6003,4 +6017,731 @@ test('Phase 2b 2차 리뷰 3: 완료한 팩 중 일부가 공개 목록에서 �
     unitRows.results.map((r) => r.unit_id),
     ['V001', 'V002'],
   );
+});
+
+async function exportPrivateFixtureToTemp(
+  t: { after: (fn: () => Promise<void> | void) => void },
+  mutatePrivateDir?: (privDir: string) => Promise<void>,
+) {
+  const workDir = await mkdtemp(join(ROOT, 'test', 'tmp-phase3a-'));
+  t.after(() => rm(workDir, { recursive: true, force: true }));
+  const privDir = join(workDir, 'private');
+  await cp(join(ROOT, 'content'), join(workDir, 'content'), { recursive: true });
+  await cp(join(ROOT, 'test', 'fixtures', 'content-private'), privDir, { recursive: true });
+  if (mutatePrivateDir) {
+    await mutatePrivateDir(privDir);
+  }
+  const loaded = await loadAllContent(workDir, { EB_CONTENT_DIR: privDir });
+  const validated = validateAllContent(loaded.lessonFiles, loaded.privateData);
+  assert.deepEqual(validated.errors, []);
+  const exp = await exportContent(workDir, validated);
+  assert.equal(exp.count, 20);
+
+  const rawContent = JSON.parse(await readFile(join(workDir, 'dist', 'content.json'), 'utf8')) as {
+    lessons: Lesson[];
+  };
+  const rawWorkerIndex = JSON.parse(
+    await readFile(join(workDir, 'dist', 'worker-index.json'), 'utf8'),
+  ) as {
+    vocab: (VocabPack & { chunk?: string })[];
+    grammar: GrammarUnitIndex[];
+    reading: {
+      part6: Omit<ReadingSetIndex, 'part'>[];
+      part7: Omit<ReadingSetIndex, 'part'>[];
+    };
+  };
+
+  const readingSets: ReadingSetIndex[] = [
+    ...rawWorkerIndex.reading.part6.map((entry) => ({ ...entry, part: 6 as const })),
+    ...rawWorkerIndex.reading.part7.map((entry) => ({ ...entry, part: 7 as const })),
+  ];
+  const content: ContentData = {
+    lessons: rawContent.lessons,
+    vocabPacks: rawWorkerIndex.vocab.map(({ packId, stage, topic, words }) => ({
+      packId,
+      stage,
+      topic,
+      words,
+    })),
+    grammarUnits: rawWorkerIndex.grammar,
+    readingSets,
+  };
+  const answerKey = new Map<string, number>();
+  for (const unit of content.grammarUnits ?? []) {
+    for (const q of unit.questions) answerKey.set(q.id, q.answerIndex);
+  }
+  for (const set of content.readingSets ?? []) {
+    for (const q of set.questions) answerKey.set(q.id, q.answerIndex);
+  }
+  return { workDir, content, answerKey };
+}
+
+async function seedCompletedCoreLessons(db: D1Database, userId = 'user-a') {
+  await db.batch(
+    Array.from({ length: 20 }, (_, i) =>
+      db
+        .prepare('INSERT INTO lesson_progress (user_id, lesson_number, completed_at) VALUES (?, ?, ?)')
+        .bind(userId, i + 1, 1000 + i),
+    ),
+  );
+}
+
+test('Phase 3a: fixture 문법 세션(G01→G02 카드·서버 채점·완료·unit_progress)과 독해 세션(Part 6·Part 7 이중 지문 순서·근거 데이터·정답 사전 미노출)', async (t) => {
+  const { workDir, content, answerKey } = await exportPrivateFixtureToTemp(t);
+
+  // 정적 청크에 answerIndex가 없고, 지문·근거·해설·번역은 포함돼 있는지 검증
+  const grammarChunk = JSON.parse(
+    await readFile(join(workDir, 'build', 'content', 'grammar', 'stage2.json'), 'utf8'),
+  ) as GrammarChunkPayload;
+  assert.equal(JSON.stringify(grammarChunk).includes('answerIndex'), false);
+  assert.deepEqual(
+    grammarChunk.units.map((u) => u.unitId),
+    ['G01', 'G02'],
+  );
+
+  const r6Stage2 = JSON.parse(
+    await readFile(join(workDir, 'build', 'content', 'reading', 'part6-stage2.json'), 'utf8'),
+  ) as ReadingChunkPayload;
+  const r7Stage4 = JSON.parse(
+    await readFile(join(workDir, 'build', 'content', 'reading', 'part7-stage4.json'), 'utf8'),
+  ) as ReadingChunkPayload;
+  assert.equal(JSON.stringify(r6Stage2).includes('answerIndex'), false);
+  assert.equal(JSON.stringify(r7Stage4).includes('answerIndex'), false);
+
+  const h = await createTestHarness({ content });
+  t.after(() => h.dispose());
+
+  // 20강 완료 전에는 문법·독해가 열리지 않고 mode='grammar' 요청도 새 세션을 만들지 않는다.
+  const preState = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(preState.nextGrammarUnit, null);
+  assert.equal(preState.nextReadingSet, null);
+  const preGrammarStart = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  assert.equal(preGrammarStart.session, null);
+
+  // 20강 완료 후 홈 상태: 단어 팩 V001, 문법 G01, 독해 R6-001(stage 2 -> part6) 노출
+  await seedCompletedCoreLessons(h.rawDb);
+  const stateRes = await h.request('/api/state');
+  const stateText = await stateRes.text();
+  assert.equal(stateText.includes('answerIndex'), false, '답 제출 전 /api/state 응답에 정답이 있으면 안 된다');
+  const state = JSON.parse(stateText) as AppStatePayload;
+  assert.equal(state.nextVocabPack?.packId, 'V001');
+  assert.equal(state.nextGrammarUnit?.unitId, 'G01');
+  assert.equal(state.totalGrammarUnitCount, 2);
+  assert.equal(state.nextReadingSet?.setId, 'R6-001');
+  assert.equal(state.totalReadingSetCount, 4);
+
+  // 1) 문법 G01 시작: 응답 텍스트에 answerIndex 없음, 개념 카드 → 4문항 순서
+  const g1StartRes = await h.request('/api/session', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'grammar' }),
+  });
+  assert.equal(g1StartRes.status, 200);
+  const g1StartText = await g1StartRes.text();
+  assert.equal(g1StartText.includes('answerIndex'), false, '답 제출 전 /api/session 응답에 정답이 있으면 안 된다');
+  const g1Start = JSON.parse(g1StartText) as AppStatePayload;
+  const g1Session = g1Start.session!;
+  assert.equal(g1Session.plan.planVersion, 3);
+  assert.equal(g1Session.plan.grammarUnit?.unitId, 'G01');
+  assert.deepEqual(
+    g1Session.plan.steps.map((s) => s.kind),
+    ['grammar-card', 'grammar-question', 'grammar-question', 'grammar-question', 'grammar-question'],
+  );
+
+  // G01 4문항을 서버 색인으로 채점하며 완료 -> unit_progress('grammar', 'G01', 2) 기록 & 다음 단원 G02
+  let curSession = g1Session;
+  let lastCompletedState: AppStatePayload | null = null;
+  while (true) {
+    const derived = deriveSessionProgress(curSession.plan, curSession.answers);
+    if (derived.completed) break;
+    const q = derived.nextQuestion!;
+    assert.equal(q.kind, 'grammar-question');
+    h.advance(2_000);
+    const ansRes = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: curSession.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true, answerKey),
+      }),
+    });
+    assert.equal(ansRes.status, 200);
+    const ansBody = (await ansRes.json()) as AnswerResponsePayload;
+    assert.equal(ansBody.correct, true);
+    assert.equal(ansBody.correctIndex, answerKey.get(q.questionId));
+    curSession = ansBody.session;
+    lastCompletedState = ansBody.completedState;
+  }
+  assert.equal(curSession.status, 'completed');
+  assert.equal(lastCompletedState?.completedGrammarUnitCount, 1);
+  assert.equal(lastCompletedState?.nextGrammarUnit?.unitId, 'G02');
+
+  const gUnitRows = await h.rawDb
+    .prepare("SELECT unit_type, unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'grammar'")
+    .bind('user-a')
+    .all<{ unit_type: string; unit_id: string; stage: number }>();
+  assert.deepEqual(gUnitRows.results, [{ unit_type: 'grammar', unit_id: 'G01', stage: 2 }]);
+
+  // 다음 문법 단원 G02 시작 확인
+  const g2Start = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  assert.equal(g2Start.session?.plan.grammarUnit?.unitId, 'G02');
+  // G02 완료
+  curSession = g2Start.session!;
+  while (true) {
+    const derived = deriveSessionProgress(curSession.plan, curSession.answers);
+    if (derived.completed) break;
+    const q = derived.nextQuestion!;
+    h.advance(2_000);
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: curSession.sessionId,
+        slot: derived.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true, answerKey),
+      }),
+    });
+    curSession = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  // 2) 독해 세션: stage → part6/part7 → setId 순서(R6-001 → R6-002 → R7-001 → R7-002)로 완료
+  const expectedReadingOrder: { setId: string; part: 6 | 7; stage: number }[] = [
+    { setId: 'R6-001', part: 6, stage: 2 },
+    { setId: 'R6-002', part: 6, stage: 3 },
+    { setId: 'R7-001', part: 7, stage: 3 },
+    { setId: 'R7-002', part: 7, stage: 4 },
+  ];
+
+  for (const expected of expectedReadingOrder) {
+    const rStartRes = await h.request('/api/session', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'reading' }),
+    });
+    const rStartText = await rStartRes.text();
+    assert.equal(rStartText.includes('answerIndex'), false);
+    const rStart = JSON.parse(rStartText) as AppStatePayload;
+    const rSession = rStart.session!;
+    assert.equal(rSession.plan.planVersion, 3);
+    assert.equal(rSession.plan.readingSet?.setId, expected.setId);
+    assert.equal(rSession.plan.readingSet?.part, expected.part);
+    assert.equal(rSession.plan.readingSet?.stage, expected.stage);
+
+    curSession = rSession;
+    while (true) {
+      const derived = deriveSessionProgress(curSession.plan, curSession.answers);
+      if (derived.completed) break;
+      const q = derived.nextQuestion!;
+      assert.equal(q.kind, 'reading-question');
+      h.advance(2_000);
+      const ansRes = await h.request('/api/answer', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: curSession.sessionId,
+          slot: derived.expectedSlot,
+          answerId: crypto.randomUUID(),
+          response: responseForQuestion(q, true, answerKey),
+        }),
+      });
+      assert.equal(ansRes.status, 200);
+      const ansBody = (await ansRes.json()) as AnswerResponsePayload;
+      assert.equal(ansBody.correct, true);
+      assert.equal(ansBody.correctIndex, answerKey.get(q.questionId));
+      curSession = ansBody.session;
+    }
+    assert.equal(curSession.status, 'completed');
+  }
+
+  // R7-002 이중 지문 정적 청크의 evidenceQuotes가 두 지문에 정확히 강조 매칭되는지 검증
+  const r702Set = r7Stage4.sets.find((s) => s.setId === 'R7-002')!;
+  assert.equal(r702Set.passages.length, 2);
+  const q3 = r702Set.questions.find((q) => q.id === 'R7-002-Q03')!;
+  const p1Highlight = buildPassageEvidenceSegments(r702Set.passages[0].body, 0, q3.evidenceQuotes ?? []);
+  const p2Highlight = buildPassageEvidenceSegments(r702Set.passages[1].body, 1, q3.evidenceQuotes ?? []);
+  assert.equal(p1Highlight.some((seg) => seg.highlighted && seg.text.includes('4 black toner cartridges')), true);
+  assert.equal(p2Highlight.some((seg) => seg.highlighted && seg.text.includes('temporarily out of stock')), true);
+
+  const rUnitRows = await h.rawDb
+    .prepare("SELECT unit_type, unit_id, stage FROM unit_progress WHERE user_id = ? AND unit_type = 'reading' ORDER BY stage ASC, unit_id ASC")
+    .bind('user-a')
+    .all<{ unit_type: string; unit_id: string; stage: number }>();
+  assert.deepEqual(rUnitRows.results, [
+    { unit_type: 'reading', unit_id: 'R6-001', stage: 2 },
+    { unit_type: 'reading', unit_id: 'R6-002', stage: 3 },
+    { unit_type: 'reading', unit_id: 'R7-001', stage: 3 },
+    { unit_type: 'reading', unit_id: 'R7-002', stage: 4 },
+  ]);
+});
+
+test('Phase 3a: 문법·독해 오답 → item_progress → 다음날 복습 선출제(상한 10·독해 지문 포함) → 1→3→7→14→30일 단계 상승·mastered, export v2 및 전체 삭제', async (t) => {
+  const { content, answerKey } = await exportPrivateFixtureToTemp(t);
+  // Day 1: 2026-12-01 10:00 KST
+  const h = await createTestHarness({ content, initialNow: Date.UTC(2026, 11, 1, 1, 0, 0) });
+  t.after(() => h.dispose());
+  await seedCompletedCoreLessons(h.rawDb);
+
+  // 1) 문법 G01에서 Q01 오답, Q02~Q04 정답 -> G01-Q01만 item_progress(skill='grammar', tag='dummy-tag', review_stage=0, next_review_day='2026-12-02')
+  const g1Start = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  let cur = g1Start.session!;
+  while (true) {
+    const d = deriveSessionProgress(cur.plan, cur.answers);
+    if (d.completed) break;
+    const q = d.nextQuestion!;
+    assert.equal(q.kind, 'grammar-question');
+    const makeCorrect = q.questionId !== 'G01-Q01';
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, makeCorrect, answerKey),
+      }),
+    });
+    const body = (await res.json()) as AnswerResponsePayload;
+    assert.equal(body.correct, makeCorrect);
+    assert.equal(body.correctIndex, answerKey.get(q.questionId));
+    cur = body.session;
+  }
+
+  // 독해 R6-001에서 Q02 오답 -> R6-001-Q02만 item_progress(skill='reading', tag='vocab', review_stage=0, next_review_day='2026-12-02')
+  const r1Start = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'reading' }) })
+  ).json()) as AppStatePayload;
+  cur = r1Start.session!;
+  while (true) {
+    const d = deriveSessionProgress(cur.plan, cur.answers);
+    if (d.completed) break;
+    const q = d.nextQuestion!;
+    assert.equal(q.kind, 'reading-question');
+    const makeCorrect = q.questionId !== 'R6-001-Q02';
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, makeCorrect, answerKey),
+      }),
+    });
+    cur = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  const ipDay1 = await h.rawDb
+    .prepare(
+      'SELECT item_id, skill, tag, attempts, correct_count, review_stage, mastered, next_review_day FROM item_progress WHERE user_id = ? ORDER BY item_id ASC',
+    )
+    .bind('user-a')
+    .all<Record<string, unknown>>();
+  assert.deepEqual(ipDay1.results, [
+    {
+      item_id: 'G01-Q01',
+      skill: 'grammar',
+      tag: 'dummy-tag',
+      attempts: 1,
+      correct_count: 0,
+      review_stage: 0,
+      mastered: 0,
+      next_review_day: '2026-12-02',
+    },
+    {
+      item_id: 'R6-001-Q02',
+      skill: 'reading',
+      tag: 'vocab',
+      attempts: 1,
+      correct_count: 0,
+      review_stage: 0,
+      mastered: 0,
+      next_review_day: '2026-12-02',
+    },
+  ]);
+
+  // 2) 다음 날(2026-12-02): 문법 세션 시작 시 G01-Q01 복습 문항이 G02 개념 카드보다 먼저 출제된다.
+  h.setNow(Date.UTC(2026, 11, 2, 1, 0, 0));
+  const day2State = (await (await h.request('/api/state')).json()) as AppStatePayload;
+  assert.equal(day2State.dueGrammarReviewCount, 1);
+  assert.equal(day2State.dueReadingReviewCount, 1);
+
+  const g2Start = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  cur = g2Start.session!;
+  assert.equal(cur.plan.steps[0].kind, 'grammar-question');
+  assert.equal(cur.plan.steps[0].isReview, true);
+  assert.equal(cur.plan.steps[0].questionId, 'G01-Q01');
+  assert.equal(cur.plan.steps[1].kind, 'grammar-card');
+
+  // G01-Q01 복습 정답 + G02 전부 정답 완료 -> G01-Q01 review_stage=1, next_review_day='2026-12-05'(+3일)
+  while (true) {
+    const d = deriveSessionProgress(cur.plan, cur.answers);
+    if (d.completed) break;
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(d.nextQuestion!, true, answerKey),
+      }),
+    });
+    cur = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  // 독해 복습(R6-001-Q02)은 원래 지문(setId='R6-001', chunk='reading/part6-stage2.json') 정보와 함께 선출제된다.
+  const r2Start = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'reading' }) })
+  ).json()) as AppStatePayload;
+  cur = r2Start.session!;
+  assert.equal(cur.plan.steps[0].kind, 'reading-question');
+  assert.equal(cur.plan.steps[0].isReview, true);
+  assert.equal(cur.plan.steps[0].questionId, 'R6-001-Q02');
+  assert.equal(cur.plan.steps[0].setId, 'R6-001');
+  assert.equal(cur.plan.steps[0].chunk, 'reading/part6-stage2.json');
+  assert.equal(cur.plan.steps[1].kind, 'reading-question');
+  assert.equal(cur.plan.steps[1].isReview, false);
+  assert.equal(cur.plan.steps[1].setId, 'R6-002');
+
+  while (true) {
+    const d = deriveSessionProgress(cur.plan, cur.answers);
+    if (d.completed) break;
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(d.nextQuestion!, true, answerKey),
+      }),
+    });
+    cur = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  // 3) G01-Q01 나머지 단계(1→2→3→4→mastered: 12-05, 12-12, 12-26, 01-25) 완주 확인
+  const reviewDays = [
+    Date.UTC(2026, 11, 5, 1, 0, 0),  // stage 1 -> 2 (+7일: 2026-12-12)
+    Date.UTC(2026, 11, 12, 1, 0, 0), // stage 2 -> 3 (+14일: 2026-12-26)
+    Date.UTC(2026, 11, 26, 1, 0, 0), // stage 3 -> 4 (+30일: 2027-01-25)
+    Date.UTC(2027, 0, 25, 1, 0, 0),  // stage 4 -> mastered=1, next_review_day=NULL
+  ];
+  for (const ts of reviewDays) {
+    h.setNow(ts);
+    const revStart = (await (
+      await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+    ).json()) as AppStatePayload;
+    cur = revStart.session!;
+    assert.equal(cur.plan.grammarUnit, null); // 모든 단원 완료 후 복습 전용 문법 세션
+    assert.equal(cur.plan.steps.length, 1);
+    const q = cur.plan.steps[0];
+    assert(q.kind === 'grammar-question' && q.questionId === 'G01-Q01');
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: q.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true, answerKey),
+      }),
+    });
+    cur = ((await res.json()) as AnswerResponsePayload).session;
+    assert.equal(cur.status, 'completed');
+  }
+
+  const masteredRow = await h.rawDb
+    .prepare(
+      'SELECT review_stage, mastered, next_review_day, attempts, correct_count FROM item_progress WHERE user_id = ? AND item_id = ?',
+    )
+    .bind('user-a', 'G01-Q01')
+    .first<Record<string, unknown>>();
+  assert.deepEqual(masteredRow, {
+    review_stage: 4,
+    mastered: 1,
+    next_review_day: null,
+    attempts: 6,
+    correct_count: 5,
+  });
+
+  // 4) export v2에 grammar/reading unit_progress 및 item_progress 포함, 전체 삭제 시 깔끔히 제거됨
+  const exported = (await (await h.request('/api/export')).json()) as ExportRecordsV2Payload;
+  assert.equal(exported.version, 2);
+  assert.equal(exported.units.some((u) => u.unitType === 'grammar' && u.unitId === 'G01'), true);
+  assert.equal(exported.units.some((u) => u.unitType === 'reading' && u.unitId === 'R6-001'), true);
+  assert.equal(exported.items.some((i) => i.itemId === 'G01-Q01' && i.skill === 'grammar' && i.mastered), true);
+  assert.equal(exported.items.some((i) => i.itemId === 'R6-001-Q02' && i.skill === 'reading' && i.reviewStage === 1), true);
+
+  const delRes = await h.request('/api/delete', { method: 'POST', body: USER_A_DELETE_BODY });
+  assert.equal(delRes.status, 200);
+  const exportedAfterDel = (await (await h.request('/api/export')).json()) as ExportRecordsV2Payload;
+  assert.deepEqual(exportedAfterDel.units, []);
+  assert.deepEqual(exportedAfterDel.items, []);
+});
+
+test('Phase 3a: 미승인 항목 제외, 콘텐츠 없을 때 기존 동작 유지, 진행 중인 기존 v1/v2 세션 이어하기 및 revision 잠금', async (t) => {
+  // (1) 미승인 항목 제외: G02 전부 draft, R6-002 Q01 reviewed -> G01만 문법 노출, R6-002 제외
+  {
+    const { content } = await exportPrivateFixtureToTemp(t, async (privDir) => {
+      const g02Path = join(privDir, 'grammar', 'G02.json');
+      const g02 = JSON.parse(await readFile(g02Path, 'utf8'));
+      for (const q of g02.questions) q.status = 'draft';
+      await writeFile(g02Path, JSON.stringify(g02, null, 2));
+
+      const r602Path = join(privDir, 'reading', 'part6', 'R6-002.json');
+      const r602 = JSON.parse(await readFile(r602Path, 'utf8'));
+      r602.questions[0].status = 'reviewed';
+      await writeFile(r602Path, JSON.stringify(r602, null, 2));
+    });
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+    await seedCompletedCoreLessons(h.rawDb);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.totalGrammarUnitCount, 1);
+    assert.equal(state.nextGrammarUnit?.unitId, 'G01');
+    assert.equal(state.totalReadingSetCount, 3);
+    assert.equal(state.nextReadingSet?.setId, 'R6-001');
+  }
+
+  // (2) 문법·독해 콘텐츠가 없을 때 기존 동작 유지 (20강 완료 계정은 단어 팩만 노출)
+  {
+    const base = makeContent(20);
+    const v001 = makeVocabPackFixture('V001', 2, 2, 'approved');
+    const h = await createTestHarness({
+      content: {
+        lessons: base.lessons,
+        vocabPacks: [
+          { packId: v001.packId, stage: v001.stage, topic: v001.topic, words: v001.words as unknown as Word[] },
+        ],
+      },
+    });
+    t.after(() => h.dispose());
+    await seedCompletedCoreLessons(h.rawDb);
+
+    const state = (await (await h.request('/api/state')).json()) as AppStatePayload;
+    assert.equal(state.nextVocabPack?.packId, 'V001');
+    assert.equal(state.totalGrammarUnitCount, 0);
+    assert.equal(state.nextGrammarUnit, null);
+    assert.equal(state.totalReadingSetCount, 0);
+    assert.equal(state.nextReadingSet, null);
+
+    // grammar/reading 요청은 세션을 만들지 않고, 기본 요청은 V001 단어 팩 세션을 연다.
+    const emptyGrammar = (await (
+      await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+    ).json()) as AppStatePayload;
+    assert.equal(emptyGrammar.session, null);
+
+    const vocabStart = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(vocabStart.session?.plan.vocabPack?.packId, 'V001');
+    assert.equal(vocabStart.session?.plan.planVersion, 2);
+  }
+
+  // (3) 진행 중인 기존 v1 강의 세션과 v2 단어 팩 세션 이어하기 + 문법 답안 저장 시 revision 잠금(409)
+  {
+    const { content, answerKey } = await exportPrivateFixtureToTemp(t);
+    const h = await createTestHarness({ content });
+    t.after(() => h.dispose());
+
+    // 기존 v1 plan_json 세션 직접 삽입 (planVersion 필드 없음)
+    const legacyPlanV1 = buildSessionPlan({
+      reviews: [],
+      lesson: content.lessons[0],
+      pools: { dueWords: [], learnedWords: [], allWords: content.lessons[0].words },
+      random: () => 0.3,
+    });
+    const rawV1Json = JSON.stringify({
+      lesson: legacyPlanV1.lesson,
+      steps: legacyPlanV1.steps,
+      retries: legacyPlanV1.retries,
+    });
+    const nowMs = Date.UTC(2026, 11, 1, 1, 0, 0);
+    await h.rawDb
+      .prepare(
+        `INSERT INTO sessions (
+          user_id, session_id, day, status, version, plan_json,
+          started_at, last_activity_at, completed_at, duration_seconds, lesson_completed_at
+        ) VALUES (?, 'legacy-v1-sess', '2026-12-01', 'active', 0, ?, ?, ?, NULL, NULL, NULL)`,
+      )
+      .bind('user-a', rawV1Json, nowMs, nowMs)
+      .run();
+
+    const resumedV1 = (await (await h.request('/api/session', { method: 'POST' })).json()) as AppStatePayload;
+    assert.equal(resumedV1.session?.sessionId, 'legacy-v1-sess');
+    assert.equal(resumedV1.session?.plan.planVersion, 1);
+    assert.equal(resumedV1.session?.plan.lesson?.number, 1);
+
+    // v1 세션 만료 처리 후 20강 완료 + 문법 세션 시작 + revision 충돌 시 409 및 item_progress/unit_progress 미기록
+    await h.rawDb
+      .prepare("UPDATE sessions SET status = 'expired' WHERE user_id = ? AND session_id = 'legacy-v1-sess'")
+      .bind('user-a')
+      .run();
+    await seedCompletedCoreLessons(h.rawDb);
+
+    const gStart = (await (
+      await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+    ).json()) as AppStatePayload;
+    const gSess = gStart.session!;
+    const firstQ = deriveSessionProgress(gSess.plan, gSess.answers).nextQuestion!;
+
+    const racedDb = createInterceptedDb(h.rawDb, async (batchIndex) => {
+      if (batchIndex === 2) {
+        await h.rawDb
+          .prepare('UPDATE user_sync SET revision = revision + 1 WHERE user_id = ?')
+          .bind('user-a')
+          .run();
+      }
+    });
+    const conflictRes = await h.request('/api/answer', {
+      method: 'POST',
+      customDb: racedDb,
+      body: JSON.stringify({
+        sessionId: gSess.sessionId,
+        slot: firstQ.slot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(firstQ, false, answerKey),
+      }),
+    });
+    assert.equal(conflictRes.status, 409);
+    const ipCount = await h.rawDb
+      .prepare('SELECT COUNT(*) AS c FROM item_progress WHERE user_id = ?')
+      .bind('user-a')
+      .first<{ c: number }>();
+    assert.equal(ipCount?.c, 0);
+  }
+});
+
+test('Phase 3a: 23:55 문법 세션 시작 → 00:05 오답 → 같은 날 06:06 재시작 후 정답 시 복습 단계·예정일이 유지된다', async (t) => {
+  const { content, answerKey } = await exportPrivateFixtureToTemp(t);
+  // 2026-12-01 23:55 KST = 2026-12-01 14:55 UTC
+  const startMs = Date.UTC(2026, 11, 1, 14, 55, 0);
+  const h = await createTestHarness({ content, initialNow: startMs });
+  t.after(() => h.dispose());
+  await seedCompletedCoreLessons(h.rawDb);
+
+  const firstStart = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  const firstSession = firstStart.session!;
+  assert.equal(firstSession.day, '2026-12-01');
+  assert.equal(firstSession.plan.grammarUnit?.unitId, 'G01');
+
+  // 2026-12-02 00:05 KST = 2026-12-01 15:05 UTC: 첫 문항 오답 -> next_review_day='2026-12-03', review_stage=0
+  const wrongMs = Date.UTC(2026, 11, 1, 15, 5, 0);
+  h.setNow(wrongMs);
+  const firstProgress = deriveSessionProgress(firstSession.plan, firstSession.answers);
+  const firstQ = firstProgress.nextQuestion!;
+  assert.equal(firstQ.kind, 'grammar-question');
+  assert.equal(firstQ.questionId, 'G01-Q01');
+  const wrongRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: firstSession.sessionId,
+      slot: firstProgress.expectedSlot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(firstQ, false, answerKey),
+    }),
+  });
+  assert.equal(wrongRes.status, 200);
+
+  // 2026-12-02 06:06 KST = 2026-12-01 21:06 UTC: 6시간 이상 경과 + 날짜 변경으로 이전 세션 만료 -> 새 문법 세션(G01) 시작 후 첫 문항 정답
+  const retryMs = Date.UTC(2026, 11, 1, 21, 6, 0);
+  h.setNow(retryMs);
+  const secondStart = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  const secondSession = secondStart.session!;
+  assert.notEqual(secondSession.sessionId, firstSession.sessionId);
+  assert.equal(secondSession.day, '2026-12-02');
+  assert.equal(secondSession.plan.grammarUnit?.unitId, 'G01');
+
+  const secondProgress = deriveSessionProgress(secondSession.plan, secondSession.answers);
+  const retryQ = secondProgress.nextQuestion!;
+  assert.equal(retryQ.kind, 'grammar-question');
+  assert.equal(retryQ.questionId, 'G01-Q01');
+  const correctRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: secondSession.sessionId,
+      slot: secondProgress.expectedSlot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(retryQ, true, answerKey),
+    }),
+  });
+  assert.equal(correctRes.status, 200);
+
+  const row = await h.rawDb
+    .prepare(
+      'SELECT item_id, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at FROM item_progress WHERE user_id = ? AND item_id = ?',
+    )
+    .bind('user-a', 'G01-Q01')
+    .first<Record<string, unknown>>();
+  assert.deepEqual(row, {
+    item_id: 'G01-Q01',
+    attempts: 2,
+    correct_count: 1,
+    review_stage: 0,
+    mastered: 0,
+    next_review_day: '2026-12-03',
+    last_answered_at: retryMs,
+  });
+
+  // 예정일 당일(2026-12-03)에는 복습 정답 시 단계 0→1(+3일)로 정상 상승한다.
+  // 먼저 2026-12-02 세션을 완료 처리해 둔다.
+  let cur = ((await correctRes.json()) as AnswerResponsePayload).session;
+  while (true) {
+    const d = deriveSessionProgress(cur.plan, cur.answers);
+    if (d.completed) break;
+    const q = d.nextQuestion!;
+    const res = await h.request('/api/answer', {
+      method: 'POST',
+      body: JSON.stringify({
+        sessionId: cur.sessionId,
+        slot: d.expectedSlot,
+        answerId: crypto.randomUUID(),
+        response: responseForQuestion(q, true, answerKey),
+      }),
+    });
+    assert.equal(res.status, 200);
+    cur = ((await res.json()) as AnswerResponsePayload).session;
+  }
+
+  // 2026-12-03 10:00 KST = 2026-12-03 01:00 UTC
+  const dueMs = Date.UTC(2026, 11, 3, 1, 0, 0);
+  h.setNow(dueMs);
+  const dueStart = (await (
+    await h.request('/api/session', { method: 'POST', body: JSON.stringify({ mode: 'grammar' }) })
+  ).json()) as AppStatePayload;
+  const dueSession = dueStart.session!;
+  const dueProgress = deriveSessionProgress(dueSession.plan, dueSession.answers);
+  const dueQ = dueProgress.nextQuestion!;
+  assert.equal(dueQ.kind, 'grammar-question');
+  assert.equal(dueQ.questionId, 'G01-Q01');
+  const dueRes = await h.request('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      sessionId: dueSession.sessionId,
+      slot: dueProgress.expectedSlot,
+      answerId: crypto.randomUUID(),
+      response: responseForQuestion(dueQ, true, answerKey),
+    }),
+  });
+  assert.equal(dueRes.status, 200);
+
+  const rowAfterDue = await h.rawDb
+    .prepare(
+      'SELECT item_id, attempts, correct_count, review_stage, mastered, next_review_day, last_answered_at FROM item_progress WHERE user_id = ? AND item_id = ?',
+    )
+    .bind('user-a', 'G01-Q01')
+    .first<Record<string, unknown>>();
+  assert.deepEqual(rowAfterDue, {
+    item_id: 'G01-Q01',
+    attempts: 3,
+    correct_count: 2,
+    review_stage: 1,
+    mastered: 0,
+    next_review_day: '2026-12-06',
+    last_answered_at: dueMs,
+  });
 });
