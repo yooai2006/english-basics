@@ -15,7 +15,8 @@ Node.js 22에서 실행합니다.
 | `npm run build` | 콘텐츠 내보내기와 타입 검사에 성공하면 정적 파일을 `build/`에 만듭니다. |
 | `npm run deploy:check` | 네트워크 없이 `wrangler.local.jsonc`의 배포 설정과 필수 값 형식을 검사합니다. |
 | `npm run db:migrate:remote` | `deploy:check` 통과 후 원격 D1에 `migrations/` 마이그레이션을 적용합니다. |
-| `npm run deploy` | 빌드와 `deploy:check`를 통과하면 `wrangler.local.jsonc` 기준으로 Cloudflare Workers에 배포합니다. |
+| `npm run ci:check` | 커밋하지 않은 변경이 없고 현재 커밋의 GitHub Actions 검사(`check.yml`)가 성공했는지 확인합니다. `gh` 로그인(`gh auth login`)이 필요합니다. |
+| `npm run deploy` | `ci:check`, 빌드, `deploy:check`를 통과하면 `wrangler.local.jsonc` 기준으로 Cloudflare Workers에 배포합니다. |
 
 ## 강의 작성
 
@@ -87,6 +88,6 @@ Node.js 22에서 실행합니다.
 5. `wrangler.local.example.jsonc`를 `wrangler.local.jsonc`로 복사한 뒤 `database_id`, `TEAM_DOMAIN`, `POLICY_AUD` 자리표시자를 실제 값으로 채웁니다. `wrangler.local.jsonc`는 `.gitignore`에 제외되어 있어 커밋되지 않습니다.
 6. `npm run deploy:check`를 실행해 설정 파일 형식과 필수 값이 올바른지 네트워크 없이 먼저 확인합니다.
 7. `npm run db:migrate:remote`를 실행해 원격 D1에 `migrations/` 마이그레이션을 적용합니다.
-8. `npm run deploy`를 실행해 빌드·설정 검사 후 `workers.dev` 주소로 배포합니다.
+8. 현재 커밋을 푸시하고 GitHub Actions 검사가 성공한 뒤 `npm run deploy`를 실행해 GitHub 검사 확인·빌드·설정 검사 후 `workers.dev` 주소로 배포합니다. GitHub 검사 확인에는 `gh` 로그인(`gh auth login`)이 필요합니다.
    - `0003` 마이그레이션과 이 버전 배포는 사용자가 학습 중이 아닐 때 한 번에 하고, 배포 직후 열린 탭은 새로고침합니다.
 9. 로그인하지 않은 브라우저(시크릿 창)에서 화면과 `/api/state`가 Access 로그인으로 막히는지, 허용한 이메일은 로그인되는지, 허용하지 않은 이메일은 거부되는지, 로그아웃이 정상 동작하는지 확인합니다.
